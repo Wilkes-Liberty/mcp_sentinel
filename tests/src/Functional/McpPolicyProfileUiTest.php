@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_sentinel\Functional;
 
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the admin UI for MCP policy profiles.
  *
  * @group mcp_sentinel
  */
+#[Group('mcp_sentinel')]
 final class McpPolicyProfileUiTest extends BrowserTestBase {
 
   /**

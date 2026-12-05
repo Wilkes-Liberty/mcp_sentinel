@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Tests\BrowserTestBase;
 
@@ -15,6 +16,7 @@ use Drupal\Tests\BrowserTestBase;
  *
  * @runTestsInSeparateProcesses
  */
+#[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]
 final class McpAuditFilterExportTest extends BrowserTestBase {
 

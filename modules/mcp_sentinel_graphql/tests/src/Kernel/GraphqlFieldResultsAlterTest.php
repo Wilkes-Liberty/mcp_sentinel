@@ -17,6 +17,7 @@ use Drupal\mcp_sentinel_graphql\EventSubscriber\GraphqlGovernanceSubscriber;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\user\Entity\Role;
 use GraphQL\Type\Definition\ResolveInfo;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -39,9 +40,12 @@ use Symfony\Component\HttpFoundation\Request;
  * addCacheContexts() calls can be inspected.
  *
  * @group mcp_sentinel
+ * @group mcp_sentinel_graphql
  *
  * @runTestsInSeparateProcesses
  */
+#[Group('mcp_sentinel')]
+#[Group('mcp_sentinel_graphql')]
 #[RunTestsInSeparateProcesses]
 final class GraphqlFieldResultsAlterTest extends KernelTestBase {
 

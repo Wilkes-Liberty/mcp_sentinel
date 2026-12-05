@@ -21,10 +21,12 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * @coversDefaultClass \Drupal\mcp_sentinel_approval\Service\McpBreakGlassManager
  * @group mcp_sentinel
+ * @group mcp_sentinel_approval
  *
  * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
+#[Group('mcp_sentinel_approval')]
 #[RunTestsInSeparateProcesses]
 final class McpBreakGlassTest extends KernelTestBase {
 

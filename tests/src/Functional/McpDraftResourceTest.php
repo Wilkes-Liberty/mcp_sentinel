@@ -14,6 +14,7 @@ use Drupal\paragraphs\Entity\ParagraphsType;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\Tests\content_moderation\Traits\ContentModerationTestTrait;
 use Drupal\Tests\mcp_sentinel\Traits\McpGovernedRequestTrait;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
@@ -26,6 +27,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group mcp_sentinel
  * @runTestsInSeparateProcesses
  */
+#[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]
 final class McpDraftResourceTest extends BrowserTestBase {
 

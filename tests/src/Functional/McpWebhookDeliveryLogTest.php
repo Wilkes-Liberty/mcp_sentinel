@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_sentinel\Functional;
 
 use Drupal\mcp_sentinel\Service\McpWebhookQueueManager;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -13,6 +14,7 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * @group mcp_sentinel
  */
+#[Group('mcp_sentinel')]
 final class McpWebhookDeliveryLogTest extends BrowserTestBase {
 
   /**

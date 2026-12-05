@@ -9,6 +9,7 @@ use Drupal\Core\Session\UserSession;
 use Drupal\mcp_sentinel\Service\McpOauthContext;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -18,6 +19,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpOauthContext
  * @group mcp_sentinel
  */
+#[Group('mcp_sentinel')]
 final class McpOauthVerifiedClaimsTest extends UnitTestCase {
 
   /**

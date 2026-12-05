@@ -33,10 +33,12 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * the safety floor are already covered elsewhere and are not repeated.
  *
  * @group mcp_sentinel
+ * @group mcp_sentinel_approval
  *
  * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
+#[Group('mcp_sentinel_approval')]
 #[RunTestsInSeparateProcesses]
 final class McpAdversarialManifestTest extends KernelTestBase {
 

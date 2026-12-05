@@ -14,11 +14,13 @@ use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_sentinel\Service\McpContentLock;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpContentLock
  * @group mcp_sentinel
  */
+#[Group('mcp_sentinel')]
 final class McpContentLockTest extends UnitTestCase {
 
   /**

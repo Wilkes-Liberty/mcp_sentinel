@@ -8,12 +8,14 @@ use Drupal\key\Entity\Key;
 use Drupal\mcp_sentinel\Form\McpSettingsForm;
 use Drupal\mcp_sentinel\McpWebhookEvents;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the MCP Sentinel settings form.
  *
  * @group mcp_sentinel
  */
+#[Group('mcp_sentinel')]
 final class McpSettingsFormTest extends BrowserTestBase {
 
   /**

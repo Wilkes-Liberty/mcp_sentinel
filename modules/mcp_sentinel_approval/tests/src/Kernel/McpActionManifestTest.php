@@ -24,10 +24,12 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * seal is not required for execution.
  *
  * @group mcp_sentinel
+ * @group mcp_sentinel_approval
  *
  * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
+#[Group('mcp_sentinel_approval')]
 #[RunTestsInSeparateProcesses]
 final class McpActionManifestTest extends KernelTestBase {
 

@@ -7,6 +7,7 @@ namespace Drupal\Tests\mcp_sentinel\Kernel;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -16,6 +17,7 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * @runTestsInSeparateProcesses
  */
+#[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]
 final class McpAuditLoggerTest extends KernelTestBase {
 

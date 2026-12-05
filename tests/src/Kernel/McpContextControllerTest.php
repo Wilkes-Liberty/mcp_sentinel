@@ -16,6 +16,7 @@ use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -25,6 +26,7 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * @runTestsInSeparateProcesses
  */
+#[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]
 final class McpContextControllerTest extends KernelTestBase {
 

@@ -15,6 +15,7 @@ use Drupal\Tests\mcp_sentinel\Traits\McpGovernedRequestTrait;
 use Drupal\Tests\media\Traits\MediaTypeCreationTrait;
 use Drupal\Tests\TestFileCreationTrait;
 use Drupal\user\UserInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Http\Message\ResponseInterface;
 
@@ -28,6 +29,7 @@ use Psr\Http\Message\ResponseInterface;
  * @group mcp_sentinel
  * @runTestsInSeparateProcesses
  */
+#[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]
 final class McpDraftMediaTranslationTest extends BrowserTestBase {
 

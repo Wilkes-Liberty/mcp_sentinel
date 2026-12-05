@@ -17,10 +17,12 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * read-only break-glass grants list.
  *
  * @group mcp_sentinel
+ * @group mcp_sentinel_approval
  *
  * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
+#[Group('mcp_sentinel_approval')]
 #[RunTestsInSeparateProcesses]
 final class McpApprovalAdminUiTest extends BrowserTestBase {
 

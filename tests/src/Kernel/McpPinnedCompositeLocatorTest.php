@@ -12,6 +12,7 @@ use Drupal\mcp_sentinel\Service\McpPinnedCompositeLocator;
 use Drupal\node\Entity\NodeType;
 use Drupal\paragraphs\Entity\Paragraph;
 use Drupal\paragraphs\Entity\ParagraphsType;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Kernel coverage for the published-host pin locator.
@@ -26,6 +27,7 @@ use Drupal\paragraphs\Entity\ParagraphsType;
  *
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpPinnedCompositeLocator
  */
+#[Group('mcp_sentinel')]
 final class McpPinnedCompositeLocatorTest extends KernelTestBase {
 
   /**

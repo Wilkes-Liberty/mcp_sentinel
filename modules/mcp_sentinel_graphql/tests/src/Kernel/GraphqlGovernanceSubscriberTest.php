@@ -16,6 +16,7 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\user\Entity\Role;
 use GraphQL\Error\Error;
 use GraphQL\Server\OperationParams;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -35,9 +36,12 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * @coversDefaultClass \Drupal\mcp_sentinel_graphql\EventSubscriber\GraphqlGovernanceSubscriber
  * @group mcp_sentinel
+ * @group mcp_sentinel_graphql
  *
  * @runTestsInSeparateProcesses
  */
+#[Group('mcp_sentinel')]
+#[Group('mcp_sentinel_graphql')]
 #[RunTestsInSeparateProcesses]
 final class GraphqlGovernanceSubscriberTest extends KernelTestBase {
 

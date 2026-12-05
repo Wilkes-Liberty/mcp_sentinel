@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_sentinel\Functional;
 
 use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that uninstall cleans up everything the module created.
@@ -19,6 +20,7 @@ use Drupal\Tests\BrowserTestBase;
  *
  * @group mcp_sentinel
  */
+#[Group('mcp_sentinel')]
 final class McpUninstallTest extends BrowserTestBase {
 
   /**

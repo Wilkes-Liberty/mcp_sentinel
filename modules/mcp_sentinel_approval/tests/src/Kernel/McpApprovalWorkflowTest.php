@@ -26,10 +26,12 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * writes an audit row for the decision.
  *
  * @group mcp_sentinel
+ * @group mcp_sentinel_approval
  *
  * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
+#[Group('mcp_sentinel_approval')]
 #[RunTestsInSeparateProcesses]
 final class McpApprovalWorkflowTest extends KernelTestBase {
 

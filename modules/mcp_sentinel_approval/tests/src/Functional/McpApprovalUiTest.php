@@ -10,6 +10,7 @@ use Drupal\mcp_sentinel_approval\Entity\McpApprovalRequestInterface;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Functional test for the approval admin UI.
@@ -19,7 +20,10 @@ use Drupal\Tests\BrowserTestBase;
  * approved, and an audit row is written for the decision.
  *
  * @group mcp_sentinel
+ * @group mcp_sentinel_approval
  */
+#[Group('mcp_sentinel')]
+#[Group('mcp_sentinel_approval')]
 final class McpApprovalUiTest extends BrowserTestBase {
 
   /**

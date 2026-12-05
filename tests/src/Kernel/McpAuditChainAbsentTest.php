@@ -30,6 +30,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Omitting audit_chain from $modules reproduces exactly that state, which is
  * why this is a test rather than a note in an upgrade guide. Kernel tests
  * install only what they list, so this is the real thing and not a simulation.
+ *
+ * @group mcp_sentinel
  */
 #[CoversClass(McpAuditLogger::class)]
 #[Group('mcp_sentinel')]

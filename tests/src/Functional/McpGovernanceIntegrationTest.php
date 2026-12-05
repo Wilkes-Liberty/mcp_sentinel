@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_sentinel\Functional;
 
 use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Proves governance triggers on the role fallback path, not on a header.
@@ -16,6 +17,7 @@ use Drupal\Tests\BrowserTestBase;
  *
  * @group mcp_sentinel
  */
+#[Group('mcp_sentinel')]
 final class McpGovernanceIntegrationTest extends BrowserTestBase {
 
   /**

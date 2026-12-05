@@ -18,9 +18,11 @@ use PHPUnit\Framework\Attributes\Group;
  * @coversDefaultClass \Drupal\mcp_sentinel_approval\Service\McpApprovalGate
  *
  * @group mcp_sentinel
+ * @group mcp_sentinel_approval
  */
 #[CoversClass(McpApprovalGate::class)]
 #[Group('mcp_sentinel')]
+#[Group('mcp_sentinel_approval')]
 final class McpApprovalGateTest extends UnitTestCase {
 
   /**

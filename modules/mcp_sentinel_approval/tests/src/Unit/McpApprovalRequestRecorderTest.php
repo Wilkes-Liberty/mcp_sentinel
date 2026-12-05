@@ -20,9 +20,11 @@ use PHPUnit\Framework\Attributes\Group;
  * @coversDefaultClass \Drupal\mcp_sentinel_approval\Service\McpApprovalRequestRecorder
  *
  * @group mcp_sentinel
+ * @group mcp_sentinel_approval
  */
 #[CoversClass(McpApprovalRequestRecorder::class)]
 #[Group('mcp_sentinel')]
+#[Group('mcp_sentinel_approval')]
 final class McpApprovalRequestRecorderTest extends UnitTestCase {
 
   /**

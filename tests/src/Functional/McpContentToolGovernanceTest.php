@@ -8,6 +8,7 @@ use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\Tests\mcp_sentinel\Traits\McpGovernedRequestTrait;
 use Drupal\user\Entity\Role;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
@@ -36,6 +37,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * @runTestsInSeparateProcesses
  */
+#[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]
 final class McpContentToolGovernanceTest extends BrowserTestBase {
 
