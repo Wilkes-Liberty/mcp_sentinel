@@ -3,6 +3,9 @@ type: module
 description: 'Enterprise governance for AI-agent access to Drupal — policy profiles, field redaction, DLP, tamper-evident audit logging, and reliable webhooks over MCP / JSON:API / GraphQL.'
 package: 'AI / MCP'
 core_version_requirement: ^10.6 || ^11.3 || ^12
+# Drupal installer and status report refuse PHP below this floor.
+# Matches composer.json (>=8.2). Test modules omit this key.
+php: 8.2
 
 # Hard dependencies — modules whose APIs we call directly in PHP.
 dependencies:

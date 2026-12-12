@@ -15,6 +15,9 @@
 /.github            export-ignore
 /phpcs.xml.dist     export-ignore
 /phpstan.neon.dist  export-ignore
+# Operator PHPStan (level max + baseline) is GitHub CI only.
+/phpstan.operator.neon export-ignore
+/phpstan.operator-baseline.neon export-ignore
 /.cspell.json       export-ignore
 /.cspell-project-words.txt export-ignore
 /AGENTS.md          export-ignore

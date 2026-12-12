@@ -17,6 +17,9 @@ use PHPUnit\Framework\Attributes\Group;
  * Drupal 12 — hard dependencies still have to publish their own ^12
  * constraints before a next-major CI lane can resolve.
  *
+ * Shipped info.yml files also declare php: 8.2 so Drupal's installer
+ * and status report refuse 8.1. Test modules may omit that key.
+ *
  * On GitHub's path-repo job the checkout is only this module. On
  * drupal.org, Drupal is built into that same checkout (web/, vendor/),
  * and gitlab_templates moves the module composer.json onto the custom
@@ -72,6 +75,112 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
   public function testComposerJsonDeclaresDrupal12WithoutDroppingFloors(): void {
     $path = $this->composerJsonPath($this->checkoutRoot());
     $this->assertSame([], $this->composerConstraintMisses($path), $path);
+  }
+
+  /**
+   * Shipped info.yml files declare PHP 8.2 so Drupal refuses 8.1 at install.
+   *
+   * Composer already requires PHP >=8.2. Without this key, Drupal's
+   * status report and installer do not refuse 8.1 until Composer has
+   * already failed. Test modules omit it: they are export-ignored.
+   */
+  public function testShippedInfoYmlDeclaresPhp82(): void {
+    $root = $this->checkoutRoot();
+    $files = $this->shippedInfoYmlFiles($root);
+    $this->assertNotEmpty($files, 'Expected at least one shipped info.yml.');
+    $relative = [];
+    foreach ($files as $path) {
+      $relative[] = $this->relativePath($path, $root);
+      $this->assertSame([], $this->shippedInfoYmlPhpMisses($path), $path);
+    }
+    foreach ([
+      'mcp_sentinel.info.yml',
+      'modules/mcp_sentinel_server/mcp_sentinel_server.info.yml',
+      'modules/mcp_sentinel_approval/mcp_sentinel_approval.info.yml',
+      'modules/mcp_sentinel_graphql/mcp_sentinel_graphql.info.yml',
+    ] as $expected) {
+      $this->assertContains($expected, $relative, $expected . ' must ship php: 8.2.');
+    }
+  }
+
+  /**
+   * Test-module info.yml files are not required to declare php.
+   *
+   * Root tests/modules and a submodule tests/modules tree are both
+   * export-ignored harnesses. Pinning php: there would contradict
+   * the packaging rule that only shipped extensions declare the
+   * install-time floor.
+   */
+  public function testTestModuleInfoYmlMayOmitPhp(): void {
+    $checkout = $this->scratchDir();
+    file_put_contents(
+      $checkout . '/mcp_sentinel.info.yml',
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.3 || ^12'\nphp: 8.2\n",
+    );
+    mkdir($checkout . '/tests/modules/omit_php', 0777, TRUE);
+    $omit = $checkout . '/tests/modules/omit_php/omit_php.info.yml';
+    file_put_contents(
+      $omit,
+      "name: omit\ncore_version_requirement: '^10.6 || ^11.3 || ^12'\n",
+    );
+    mkdir($checkout . '/modules/example/tests/modules/nested', 0777, TRUE);
+    $nested = $checkout . '/modules/example/tests/modules/nested/nested.info.yml';
+    file_put_contents(
+      $nested,
+      "name: nested\ncore_version_requirement: '^10.6 || ^11.3 || ^12'\n",
+    );
+
+    $shipped = $this->shippedInfoYmlFiles($checkout);
+    $this->assertCount(1, $shipped);
+    $this->assertSame(
+      'mcp_sentinel.info.yml',
+      $this->relativePath($shipped[0], $checkout),
+    );
+    $this->assertNotContains($omit, $shipped);
+    $this->assertNotContains($nested, $shipped);
+
+    $root = $this->checkoutRoot();
+    $live_shipped = [];
+    foreach ($this->shippedInfoYmlFiles($root) as $path) {
+      $live_shipped[] = $this->relativePath($path, $root);
+    }
+    foreach ($this->infoYmlFiles($root) as $path) {
+      $relative_path = $this->relativePath($path, $root);
+      if (!$this->pathHasTestsSegment($relative_path)) {
+        continue;
+      }
+      $this->assertNotContains(
+        $relative_path,
+        $live_shipped,
+        $relative_path . ' is a test module and must not be pinned to php: 8.2.',
+      );
+    }
+  }
+
+  /**
+   * A shipped info.yml without php: 8.2 is a miss; 8.3 is also a miss.
+   *
+   * Raising the info.yml floor to 8.3 while composer.json stays
+   * >=8.2 would refuse PHP 8.2 at install. Omitting the key would
+   * allow 8.1 until Composer already failed.
+   */
+  public function testMissingOrRaisedPhpFloorIsDetectedOnShippedInfoYml(): void {
+    $dir = $this->scratchDir();
+    file_put_contents(
+      $dir . '/missing.info.yml',
+      "name: missing\ncore_version_requirement: '^10.6 || ^11.3 || ^12'\n",
+    );
+    $this->assertNotSame([], $this->shippedInfoYmlPhpMisses($dir . '/missing.info.yml'));
+    file_put_contents(
+      $dir . '/raised.info.yml',
+      "name: raised\ncore_version_requirement: '^10.6 || ^11.3 || ^12'\nphp: 8.3\n",
+    );
+    $this->assertNotSame([], $this->shippedInfoYmlPhpMisses($dir . '/raised.info.yml'));
+    file_put_contents(
+      $dir . '/ok.info.yml',
+      "name: ok\ncore_version_requirement: '^10.6 || ^11.3 || ^12'\nphp: 8.2\n",
+    );
+    $this->assertSame([], $this->shippedInfoYmlPhpMisses($dir . '/ok.info.yml'));
   }
 
   /**
@@ -528,6 +637,71 @@ SH;
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage('custom mount and a contrib copy');
     $this->composerJsonPath($checkout);
+  }
+
+  /**
+   * PHP 8.2 floor misses for one shipped info.yml, or empty when it holds.
+   *
+   * Drupal compares this key with version_compare() against PHP_VERSION.
+   * The value must be the 8.2 floor, not 8.3, and not omitted.
+   *
+   * @param string $path
+   *   Absolute path to an info.yml file.
+   *
+   * @return string[]
+   *   Missing tokens.
+   */
+  private function shippedInfoYmlPhpMisses(string $path): array {
+    $info = Yaml::decode((string) file_get_contents($path));
+    $this->assertIsArray($info, $path . ' must decode as YAML.');
+    if (!isset($info['php'])) {
+      return ['php'];
+    }
+    if ((string) $info['php'] !== '8.2') {
+      return ['php: 8.2'];
+    }
+    return [];
+  }
+
+  /**
+   * Packaged info.yml files: not under a tests/ directory.
+   *
+   * @param string $root
+   *   Directory to walk.
+   *
+   * @return string[]
+   *   Absolute paths.
+   */
+  private function shippedInfoYmlFiles(string $root): array {
+    $files = [];
+    foreach ($this->infoYmlFiles($root) as $path) {
+      if (!$this->pathHasTestsSegment($this->relativePath($path, $root))) {
+        $files[] = $path;
+      }
+    }
+    return $files;
+  }
+
+  /**
+   * Whether a relative path has a tests/ directory segment.
+   *
+   * Root tests/modules and submodule tests/modules are both
+   * export-ignored test harnesses, not packaged extensions.
+   *
+   * @param string $relative
+   *   Path relative to the walk root.
+   *
+   * @return bool
+   *   TRUE when any path segment is tests.
+   */
+  private function pathHasTestsSegment(string $relative): bool {
+    $normalized = str_replace('\\', '/', $relative);
+    foreach (explode('/', $normalized) as $segment) {
+      if ($segment === 'tests') {
+        return TRUE;
+      }
+    }
+    return FALSE;
   }
 
   /**
