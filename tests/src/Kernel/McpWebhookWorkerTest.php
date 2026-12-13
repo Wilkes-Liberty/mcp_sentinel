@@ -9,8 +9,6 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\mcp_sentinel\Support\McpSettableClock;
 use Drupal\key\Entity\Key;
 use Drupal\mcp_sentinel\Plugin\QueueWorker\McpWebhookWorker;
-use Drupal\mcp_sentinel\Service\McpPrincipalContextDispatcher;
-use Drupal\mcp_sentinel\Service\McpPrincipalContextHolder;
 use Drupal\mcp_sentinel\Service\McpPrincipalContextJob;
 use Drupal\mcp_sentinel\Service\McpWebhookQueueManager;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
@@ -128,18 +126,6 @@ final class McpWebhookWorkerTest extends KernelTestBase {
     return $this->container->get('database')
       ->select('mcp_sentinel_webhook_delivery', 'd')
       ->fields('d')->condition('d.id', $id)->execute()->fetchAssoc() ?: [];
-  }
-
-  /**
-   * The private holder, reached through the public dispatcher.
-   */
-  private function holder(): McpPrincipalContextHolder {
-    $ref = new \ReflectionProperty(McpPrincipalContextDispatcher::class, 'holder');
-    $holder = $ref->getValue($this->container->get('mcp_sentinel.principal_context_dispatcher'));
-    if (!$holder instanceof McpPrincipalContextHolder) {
-      $this->fail('Dispatcher holder is not McpPrincipalContextHolder.');
-    }
-    return $holder;
   }
 
   /**
@@ -265,7 +251,7 @@ final class McpWebhookWorkerTest extends KernelTestBase {
   public function testQueueItemRunsUnderSealedWebCronRequest(): void {
     $stack = $this->container->get('request_stack');
     $cron = Request::create('/cron/test-key');
-    $holder = $this->holder();
+    $holder = $this->principalContextHolder();
     $holder->resetForTest();
     $master = $stack->getCurrentRequest();
     if ($master !== NULL && $master->hasSession()) {
@@ -341,7 +327,7 @@ final class McpWebhookWorkerTest extends KernelTestBase {
     $this->assertSame('sent', $this->loadRow($id1)['status']);
     $this->assertSame('sent', $this->loadRow($id2)['status']);
     $this->assertCount(2, $history);
-    $this->assertFalse($this->holder()->inJobScope());
+    $this->assertFalse($this->principalContextHolder()->inJobScope());
   }
 
   /**
@@ -352,7 +338,7 @@ final class McpWebhookWorkerTest extends KernelTestBase {
   public function testQueueItemExceptionRestoresHttpSeal(): void {
     $stack = $this->container->get('request_stack');
     $cron = Request::create('/cron/test-key');
-    $holder = $this->holder();
+    $holder = $this->principalContextHolder();
     $holder->resetForTest();
     $master = $stack->getCurrentRequest();
     if ($master !== NULL && $master->hasSession()) {

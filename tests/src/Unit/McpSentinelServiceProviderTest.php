@@ -11,6 +11,7 @@ use Drupal\mcp_sentinel_rogue_auth\McpSentinelRogueAuthServiceProvider;
 use Drupal\mcp_sentinel_rogue_auth\Service\McpRoguePrincipalAuthExtension;
 use Drupal\mcp_sentinel_test\Service\McpTestPrincipalAuthExtension;
 use Drupal\mcp_sentinel_test\Spoof\NsSpoofPrincipalAuthExtension;
+use Drupal\Tests\mcp_sentinel\Traits\McpOwningTestModuleHandlerTrait;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -28,6 +29,8 @@ use Symfony\Component\DependencyInjection\ContainerBuilder as SymfonyContainerBu
 #[CoversClass(McpSentinelServiceProvider::class)]
 #[Group('mcp_sentinel')]
 final class McpSentinelServiceProviderTest extends UnitTestCase {
+
+  use McpOwningTestModuleHandlerTrait;
 
   /**
    * A later alter() re-add is stripped after every module alter().
@@ -248,15 +251,6 @@ final class McpSentinelServiceProviderTest extends UnitTestCase {
       array_fill(0, count($services), ''),
       array_column($rows, 'provider'),
     );
-  }
-
-  /**
-   * Loads the foreign-path spoof.
-   */
-  private function loadNsSpoofClass(): void {
-    if (!class_exists(NsSpoofPrincipalAuthExtension::class, FALSE)) {
-      require_once dirname(__DIR__, 2) . '/modules/mcp_sentinel_ns_spoof/src/NsSpoofPrincipalAuthExtension.php';
-    }
   }
 
 }

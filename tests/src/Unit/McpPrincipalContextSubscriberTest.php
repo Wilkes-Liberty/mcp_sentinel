@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Unit;
 
-use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\mcp_sentinel\EventSubscriber\McpPrincipalContextSubscriber;
 use Drupal\mcp_sentinel\Service\McpOauthContext;
@@ -14,6 +13,7 @@ use Drupal\mcp_sentinel\Service\McpPrincipalContextHolder;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
 use Drupal\mcp_sentinel_test\Service\McpTestExtraClaimsPrincipalAuthExtension;
 use Drupal\mcp_sentinel_test\Service\McpTestPrincipalAuthExtension;
+use Drupal\Tests\mcp_sentinel\Traits\McpOwningTestModuleHandlerTrait;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -32,6 +32,8 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 #[CoversClass(McpPrincipalContextSubscriber::class)]
 #[Group('mcp_sentinel')]
 final class McpPrincipalContextSubscriberTest extends UnitTestCase {
+
+  use McpOwningTestModuleHandlerTrait;
 
   /**
    * A nested MAIN_REQUEST must not 500 or replace the sealed principal.
@@ -178,24 +180,6 @@ final class McpPrincipalContextSubscriberTest extends UnitTestCase {
       HttpKernelInterface::MAIN_REQUEST,
     ));
     $this->assertNull($holder->get());
-  }
-
-  /**
-   * Handler stub that reports mcp_sentinel_test at its real path.
-   */
-  private function owningTestModuleHandler(): ModuleHandlerInterface {
-    $info = dirname((new \ReflectionClass(McpTestPrincipalAuthExtension::class))->getFileName() ?: '', 3)
-      . '/mcp_sentinel_test.info.yml';
-    $module = $this->createMock(Extension::class);
-    $module->method('getPathname')->willReturn($info);
-    $module->method('getPath')->willReturn(dirname($info));
-    $handler = $this->createMock(ModuleHandlerInterface::class);
-    $handler->method('moduleExists')->willReturnCallback(
-      static fn (string $name): bool => $name === 'mcp_sentinel_test',
-    );
-    $handler->method('getModule')->willReturn($module);
-    $handler->method('getModuleList')->willReturn(['mcp_sentinel_test' => $module]);
-    return $handler;
   }
 
   /**

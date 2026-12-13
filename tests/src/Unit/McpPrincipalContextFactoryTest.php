@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Unit;
 
-use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Site\Settings;
 use Drupal\mcp_sentinel\Service\McpAuditLogger;
@@ -19,6 +18,7 @@ use Drupal\mcp_sentinel_test\Service\McpTestExtraClaimsPrincipalAuthExtension;
 use Drupal\mcp_sentinel_test\Service\McpTestPrincipalAuthExtension;
 use Drupal\mcp_sentinel_test\Spoof\NsSpoofPrincipalAuthExtension;
 use Drupal\mcp_sentinel_test_sib\SibPrincipalAuthExtension;
+use Drupal\Tests\mcp_sentinel\Traits\McpOwningTestModuleHandlerTrait;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -36,6 +36,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
 #[CoversClass(McpPrincipalContextFactory::class)]
 #[Group('mcp_sentinel')]
 final class McpPrincipalContextFactoryTest extends UnitTestCase {
+
+  use McpOwningTestModuleHandlerTrait;
 
   /**
    * Subject is token sub only; uid and client_id are not identity.
@@ -783,42 +785,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
     $ctx = $factory->fromRequest($fallback);
     $this->assertSame('', $ctx->subject());
     $this->assertSame([], $ctx->scopes());
-  }
-
-  /**
-   * Handler stub that reports mcp_sentinel_test at its real path.
-   */
-  private function owningTestModuleHandler(): ModuleHandlerInterface {
-    $info = dirname((new \ReflectionClass(McpTestPrincipalAuthExtension::class))->getFileName() ?: '', 3)
-      . '/mcp_sentinel_test.info.yml';
-    $module = $this->extensionAt($info);
-    $handler = $this->createMock(ModuleHandlerInterface::class);
-    $handler->method('moduleExists')->willReturnCallback(
-      static fn (string $name): bool => $name === 'mcp_sentinel_test',
-    );
-    $handler->method('getModule')->willReturn($module);
-    $handler->method('getModuleList')->willReturn(['mcp_sentinel_test' => $module]);
-    return $handler;
-  }
-
-  /**
-   * Extension whose pathname is $info.
-   */
-  private function extensionAt(string $info): Extension {
-    $module = $this->createMock(Extension::class);
-    $module->method('getPathname')->willReturn($info);
-    $module->method('getPath')->willReturn(dirname($info));
-    return $module;
-  }
-
-  /**
-   * Loads the foreign-path spoof (not a Drupal\mcp_sentinel_test\ file).
-   */
-  private function loadNsSpoofClass(): void {
-    $file = dirname(__DIR__, 2) . '/modules/mcp_sentinel_ns_spoof/src/NsSpoofPrincipalAuthExtension.php';
-    if (!class_exists(NsSpoofPrincipalAuthExtension::class, FALSE)) {
-      require_once $file;
-    }
   }
 
   /**

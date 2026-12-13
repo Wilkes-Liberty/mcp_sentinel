@@ -12,12 +12,11 @@ use Drupal\Core\Entity\EntityStorageException;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Service\McpDenyExplainer;
-use Drupal\mcp_sentinel\Service\McpPrincipalContextDispatcher;
-use Drupal\mcp_sentinel\Service\McpPrincipalContextHolder;
 use Drupal\mcp_sentinel\Service\McpTenantResourceBoundary;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\Group;
@@ -40,6 +39,7 @@ use Symfony\Component\HttpFoundation\Request;
 #[RunTestsInSeparateProcesses]
 final class McpTenantResourceBoundaryTest extends KernelTestBase {
 
+  use McpAuditSchemaTestTrait;
   use UserCreationTrait;
 
   /**
@@ -284,18 +284,6 @@ final class McpTenantResourceBoundaryTest extends KernelTestBase {
    */
   private function reason(AccessResultInterface $result): string {
     return $result instanceof AccessResultReasonInterface ? $result->getReason() : '';
-  }
-
-  /**
-   * The private holder, reached through the public dispatcher.
-   */
-  private function principalContextHolder(): McpPrincipalContextHolder {
-    $ref = new \ReflectionProperty(McpPrincipalContextDispatcher::class, 'holder');
-    $holder = $ref->getValue($this->container->get('mcp_sentinel.principal_context_dispatcher'));
-    if (!$holder instanceof McpPrincipalContextHolder) {
-      throw new \LogicException('Dispatcher holder is not McpPrincipalContextHolder.');
-    }
-    return $holder;
   }
 
   /**

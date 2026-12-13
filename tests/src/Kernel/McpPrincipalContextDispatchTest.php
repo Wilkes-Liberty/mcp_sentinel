@@ -565,7 +565,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
       'sub' => 'human-1',
       'azp' => 'agent-client',
     ]);
-    $this->holder()
+    $this->principalContextHolder()
       ->resetForTest();
     $stack = $this->container->get('request_stack');
     $master = $stack->getCurrentRequest();
@@ -809,7 +809,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
     $leftover = $stack->getMainRequest();
     $this->assertNotNull($leftover);
     $this->assertSame($leftover, $stack->getCurrentRequest());
-    $holder = $this->holder();
+    $holder = $this->principalContextHolder();
     $holder->resetForTest();
     $job = new McpPrincipalContextJob($holder);
     $stamp = function (string $sub) use ($leftover): void {
@@ -894,7 +894,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
     }
     $leftover = $stack->getMainRequest();
     $this->assertNotNull($leftover);
-    $holder = $this->holder();
+    $holder = $this->principalContextHolder();
     $holder->resetForTest();
     $commands = new McpPrincipalContextCommands(
       new McpPrincipalContextJob(
@@ -979,7 +979,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
       'azp' => 'cron-client',
       'tenant' => 'tenant-a',
     ]);
-    $holder = $this->holder();
+    $holder = $this->principalContextHolder();
     $holder->seal($this->jobCtx('cron-human'), $request);
     $stub = new McpJobScopeQueueStub(new McpPrincipalContextJob($holder));
 
@@ -1018,7 +1018,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
     $this->assertArrayNotHasKey('sub', $meta);
     $this->assertArrayNotHasKey('tenant', $meta);
     $this->assertArrayNotHasKey('azp', $meta);
-    $restored = $this->holder()->get();
+    $restored = $this->principalContextHolder()->get();
     $this->assertInstanceOf(McpPrincipalContext::class, $restored);
     $this->assertSame('cron-human', $restored->subject());
   }
@@ -1051,7 +1051,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
       'azp' => 'cron-client',
       'tenant' => 'tenant-a',
     ]);
-    $holder = $this->holder();
+    $holder = $this->principalContextHolder();
     $holder->seal($this->jobCtx('cron-human'), $request);
     $dispatcher = $this->dispatcher();
     $forged = new McpPrincipalContext(
@@ -1175,7 +1175,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
       'azp' => 'cron-client',
       'tenant' => 'tenant-a',
     ]);
-    $holder = $this->holder();
+    $holder = $this->principalContextHolder();
     $job = new McpPrincipalContextJob($holder);
     $before = $this->deniedAccessCount();
     $handle = $job->begin();
@@ -1203,7 +1203,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
       'azp' => 'agent-client',
       'tenant' => 'tenant-a',
     ]);
-    $this->holder()->resetForTest();
+    $this->principalContextHolder()->resetForTest();
     try {
       $this->dispatcher()->context();
       $this->fail('context() must not rebuild from live request attributes.');
@@ -1251,7 +1251,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
     $request = Request::create('/mcp', 'POST');
     $request->attributes->set(McpPrincipalContext::CLAIMS_ATTRIBUTE, $claims);
     $request->attributes->set(McpPrincipalContext::NETWORK_ATTRIBUTE, TRUE);
-    $holder = $this->holder();
+    $holder = $this->principalContextHolder();
     $holder->resetForTest();
     $stack = $this->container->get('request_stack');
     $current = $stack->getCurrentRequest();
@@ -1331,13 +1331,6 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
   }
 
   /**
-   * The private holder, reached through the public dispatcher.
-   */
-  private function holder(): McpPrincipalContextHolder {
-    return $this->principalContextHolder();
-  }
-
-  /**
    * Builds a Paladin-shaped context for job-seal tests.
    */
   private function jobCtx(string $sub): McpPrincipalContext {
@@ -1378,7 +1371,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
     );
     $request->attributes->set(McpPrincipalContext::CLAIMS_ATTRIBUTE, $claims);
     $request->attributes->set(McpPrincipalContext::NETWORK_ATTRIBUTE, TRUE);
-    $this->holder()
+    $this->principalContextHolder()
       ->resetForTest();
     $stack = $this->container->get('request_stack');
     $master = $stack->getCurrentRequest();
@@ -1398,7 +1391,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
   private function pushSealedToken(array $claims): Request {
     $request = Request::create('/mcp', 'POST');
     $request->attributes->set(McpOauthContext::SEALED_ATTRIBUTE, $claims);
-    $this->holder()
+    $this->principalContextHolder()
       ->resetForTest();
     $stack = $this->container->get('request_stack');
     $master = $stack->getCurrentRequest();
@@ -1454,7 +1447,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
     while ($stack->getCurrentRequest() !== NULL) {
       $popped[] = $stack->pop();
     }
-    $this->holder()
+    $this->principalContextHolder()
       ->resetForTest();
     return $popped;
   }
@@ -1561,7 +1554,7 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
     $strict = new McpMysqlStrictAuditChain(
       $this->container->get('audit_chain.logger'),
     );
-    $holder = $this->holder();
+    $holder = $this->principalContextHolder();
     $logger = new McpAuditLogger(
       $this->container->get('config.factory'),
       $this->container->get('request_stack'),
