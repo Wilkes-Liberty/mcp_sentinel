@@ -52,8 +52,14 @@ concurrency:
 # PKSA-7h5p-prw9-w5nr: GHSA-68jq-c3rv-pcrr / CVE-2026-40476, medium.
 # Quadratic-complexity DoS in OverlappingFieldsCanBeMerged. Fixed in
 # 15.31.5. Same 14.x pin as above.
+#
+# PKSA-cnsr-z4mf-dxg5 and PKSA-hwqc-tm2g-7g35: masterminds/html5 <=2.11.0
+# parser and serializer advisories. Fixed in 2.12.0. CI cannot upgrade on
+# the 10.6 legs: drupal/core-recommended 10.6.x pins html5 ~2.10.0. The
+# 11.x legs already resolve a fixed html5. Drop these ignores when 10.6
+# leaves the matrix or core-recommended 10.6 allows ^2.12.
 env:
-  COMPOSER_ADVISORY_IGNORE_IDS: '["PKSA-p9gd-j6gr-6f9t","PKSA-xwpn-zs9j-6wy5","PKSA-sf9j-1gs7-xzvx","PKSA-7h5p-prw9-w5nr"]'
+  COMPOSER_ADVISORY_IGNORE_IDS: '["PKSA-p9gd-j6gr-6f9t","PKSA-xwpn-zs9j-6wy5","PKSA-sf9j-1gs7-xzvx","PKSA-7h5p-prw9-w5nr","PKSA-cnsr-z4mf-dxg5","PKSA-hwqc-tm2g-7g35"]'
 
 jobs:
   # Detect whether this PR/push touches anything other than documentation. The

@@ -43,11 +43,16 @@ jobs:
                    'options': {'symlink': True}},
                   {'type': 'composer', 'url': 'https://packages.drupal.org/8'},
               ],
-              'require': {'composer/installers': '^2.3',
+              'require': {'composer/installers': '^2.4',
                           'drupal/core-recommended': core, 'drupal/core-dev': core,
                           'drupal/mcp_sentinel': '*@dev'},
               'minimum-stability': 'dev', 'prefer-stable': True,
-              'config': {'allow-plugins': {'composer/installers': True,
+              # CI-only: core-recommended 10.6.x pins masterminds/html5
+              # ~2.10.0, which these advisories cover. Reasons and removal
+              # condition: COMPOSER_ADVISORY_IGNORE_IDS in tests.yml.
+              'config': {'policy': {'advisories': {'ignore-id': [
+                  'PKSA-cnsr-z4mf-dxg5', 'PKSA-hwqc-tm2g-7g35']}},
+                  'allow-plugins': {'composer/installers': True,
                   'phpstan/extension-installer': True,
                   'dealerdirect/phpcodesniffer-composer-installer': True,
                   'php-http/discovery': True, 'drupal/core-composer-scaffold': False,
