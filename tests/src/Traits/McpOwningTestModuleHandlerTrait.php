@@ -24,8 +24,8 @@ trait McpOwningTestModuleHandlerTrait {
   /**
    * Handler stub that reports mcp_sentinel_test at its real path.
    *
-   * moduleExists(), getModule(), and getModuleList() all name the live
-   * fixture module. A handler that lies about the path would admit a
+   * The moduleExists(), getModule(), and getModuleList() stubs all name the
+   * live fixture module. A handler that lies about the path would admit a
    * foreign class under the test-module namespace.
    *
    * @return \Drupal\Core\Extension\ModuleHandlerInterface
