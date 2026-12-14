@@ -77,9 +77,10 @@ jobs:
           # `composer require drupal/mcp_sentinel`. require-dev (mcp_server)
           # is not installed here. Twig stays unconstrained so a patched
           # 3.30+ can install after Drupal's EscaperRuntime fix
-          # (d.o #3625969).
+          # (d.o #3625969). recommended-project asks for installers ^2.3 and
+          # resolves 2.3.0, which PKSA-34nn-8jjm-w4x3 covers; ^2.4 is fixed.
           retry composer require -W --no-interaction --no-progress \
-            "drupal/mcp_sentinel:*@dev"
+            "drupal/mcp_sentinel:*@dev" "composer/installers:^2.4"
           bash ../module/.github/ci/refresh-latest-contrib.sh
       - name: Audit the installed scaffold
         working-directory: drupal
