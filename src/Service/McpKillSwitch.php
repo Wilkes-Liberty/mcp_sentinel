@@ -376,6 +376,8 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
    * @throws \Drupal\mcp_sentinel\Exception\McpKillSwitchException
    */
   public function assertOperatorAccess(AccountInterface $account): void {
+    // Anonymous can hold the permission after a bad role edit. The kill
+    // switch still requires a real operator account.
     if ($account->isAnonymous()) {
       throw new McpKillSwitchException(
         McpKillSwitchException::MISSING_OPERATOR,

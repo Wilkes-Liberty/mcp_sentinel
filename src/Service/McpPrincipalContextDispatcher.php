@@ -173,6 +173,9 @@ final class McpPrincipalContextDispatcher {
   ): McpPrincipalContext {
     if ($this->holder->inJobScope()) {
       $this->assertNotKilled($toolId);
+      // A queue overlay carries kill keys only. It is not a sealed
+      // principal, so a tool inside the job fails closed until a hop
+      // token seals one.
       $this->deny(
         $toolId,
         McpPrincipalContextDeniedException::MISSING_PRINCIPAL,
@@ -235,6 +238,9 @@ final class McpPrincipalContextDispatcher {
   ): void {
     if ($this->holder->inJobScope()) {
       $this->assertNotKilled($toolId);
+      // A queue overlay carries kill keys only. It is not a sealed
+      // principal, so a tool inside the job fails closed until a hop
+      // token seals one.
       $this->deny(
         $toolId,
         McpPrincipalContextDeniedException::MISSING_PRINCIPAL,

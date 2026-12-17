@@ -454,6 +454,8 @@ final class McpRawSqlGuard {
         continue;
       }
       if ($starSelected) {
+        // SELECT * returns every column, including redacted ones, even
+        // when the statement never names those columns.
         $errors[] = sprintf(
           "SELECT * is not permitted on '%s': it carries the field(s) %s, each of which %s.",
           $table,

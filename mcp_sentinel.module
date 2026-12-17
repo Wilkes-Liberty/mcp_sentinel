@@ -684,6 +684,8 @@ function mcp_sentinel_entity_access(
   $resolver = \Drupal::service('mcp_sentinel.policy_resolver');
   $profile = $resolver->resolve($account);
   if ($profile === NULL) {
+    // This account is not on the agent channel. Neutral leaves core's
+    // access result in force. Sentinel does not grant access.
     $result = AccessResult::neutral()
       ->addCacheContexts(['user.roles', 'oauth2_scopes'])
       ->addCacheTags(['config:mcp_sentinel.mcp_policy_profile_list']);
@@ -721,6 +723,8 @@ function mcp_sentinel_entity_create_access(
   $resolver = \Drupal::service('mcp_sentinel.policy_resolver');
   $profile = $resolver->resolve($account);
   if ($profile === NULL) {
+    // Create uses the same channel rule as entity access. No profile
+    // means neutral, so a human session is unchanged.
     return AccessResult::neutral()
       ->addCacheContexts(['user.roles', 'oauth2_scopes'])
       ->addCacheTags(['config:mcp_sentinel.mcp_policy_profile_list']);
@@ -764,6 +768,9 @@ function mcp_sentinel_entity_field_access(
   $tags = ['config:mcp_sentinel.settings', 'config:mcp_sentinel.mcp_policy_profile_list'];
 
   if ($operation !== 'view') {
+    // Edit is not decided here. JSON:API checks field edit access
+    // against the stored value, so the incoming publish target is
+    // invisible. McpDenyPublish validates that target.
     return AccessResult::neutral();
   }
   $resolver = \Drupal::service('mcp_sentinel.policy_resolver');

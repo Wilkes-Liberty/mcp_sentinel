@@ -422,6 +422,9 @@ final class McpAccessChecker {
       )->addCacheTags($tags)->setCacheMaxAge(0);
     }
 
+    // The prefix denylist runs before the allow_config_* flags. A
+    // matching prefix forbids the name even when config read or write
+    // is enabled.
     $typeResult = $this->checkConfigTypePolicy($configName, $profile, $tags, $auditDeny);
     if ($typeResult !== NULL) {
       return $ipRestricted ? $typeResult->setCacheMaxAge(0) : $typeResult;
@@ -565,9 +568,12 @@ final class McpAccessChecker {
   public function isClientIpAllowed(McpPolicyProfileInterface $profile): bool {
     $allowedIps = $profile->getAllowedIps();
     if ($allowedIps === []) {
+      // An empty list means no restriction. It does not mean deny all.
       return TRUE;
     }
     $request = $this->requestStack->getCurrentRequest();
+    // getClientIp() honors only trusted proxies. A client-supplied
+    // forwarding header is ignored unless the site trusts that proxy.
     $clientIp = $request !== NULL ? (string) $request->getClientIp() : '';
     return $clientIp !== '' && IpUtils::checkIp($clientIp, $allowedIps);
   }

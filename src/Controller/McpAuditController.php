@@ -384,6 +384,9 @@ class McpAuditController extends ControllerBase {
   public static function neutralizeCsvCell(string $value): string {
     $formula = '/^(?:\xEF\xBB\xBF|[\x00-\x20])*[=+\-@]/';
     if ($value !== '' && preg_match($formula, $value) === 1) {
+      // Prefix the cell. Do not strip the leading bytes: they are part
+      // of the audit value, and a spreadsheet still treats the formula
+      // character after them as a formula.
       return "'" . $value;
     }
     return $value;

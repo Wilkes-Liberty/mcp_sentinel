@@ -583,6 +583,9 @@ abstract class McpGovernedToolBase extends ToolBase {
     bool $return_as_object = FALSE,
   ): bool|AccessResultInterface {
     $access = $this->commonAccess($account);
+    // The subclass runs only after the shared gates allow. andIf cannot
+    // turn a forbidden result into an allow, and a denial skips the
+    // subclass so it cannot widen the decision.
     if ($access->isAllowed()) {
       $access = $access->andIf($this->checkGovernedAccess($values, $account));
     }
@@ -596,6 +599,8 @@ abstract class McpGovernedToolBase extends ToolBase {
    */
   final public function discoveryAccess(AccountInterface $account): AccessResult {
     $access = $this->commonAccess($account);
+    // Catalog visibility uses the same prefix. A discovery override may
+    // narrow it and cannot see execution inputs.
     if ($access->isAllowed()) {
       $access = $access->andIf($this->checkGovernedDiscoveryAccess($account));
     }
