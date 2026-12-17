@@ -734,7 +734,7 @@ Client IPs, principal identifiers, Origin, and Host are personal data.
 | `mcp_sentinel.urgent_conditions` | `McpUrgentConditions` | `evaluate()` → critical/warning/info conditions + operator broadcast for the dashboard banner (pure read) |
 | `mcp_sentinel.chart_renderer` | `McpChartRenderer` | `render($type, $series, $options)` → a `drupal/charts` element when a Charts library plugin is available, else an inline-SVG fallback (empty-state on empty series) |
 
-### Caller-facing deny HTTP status (DEV-966)
+### Caller-facing deny HTTP status
 
 Caller bodies are always `MCP access is denied.` The HTTP status is a
 deliberate disclosure of the deny class, not the rule id:
