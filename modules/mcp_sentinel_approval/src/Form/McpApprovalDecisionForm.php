@@ -83,7 +83,7 @@ final class McpApprovalDecisionForm extends ConfirmFormBase {
     $context = $this->reviewerContext->build($this->request);
     $form['reviewer_context'] = $this->reviewerContext->toRenderArray($context);
     if ($this->decision === 'approve' && empty($context['visible'])) {
-      // An unsealed request must not be approvable. Deny stays
+      // An unsealed request cannot be approved. Deny stays
       // available so a reviewer can reject what they cannot read.
       $form['actions']['submit']['#access'] = FALSE;
     }
