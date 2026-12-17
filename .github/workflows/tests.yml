@@ -142,7 +142,7 @@ jobs:
       matrix:
         include:
           # The floor of each declared range, plus the D11 ceiling
-          # (^10.6 || ^11.3 || ^12). Drupal 12 is declared but is not a
+          # (^10.6 || ^11.4 || ^12). Drupal 12 is declared but is not a
           # required matrix leg yet: several hard dependencies still omit
           # ^12, so a D12 scaffold cannot resolve. The drupal.org
           # OPT_IN_TEST_NEXT_MAJOR job is the next-major signal (manual).
@@ -150,24 +150,20 @@ jobs:
           # Support the oldest branch upstream still supports, not the one we
           # happen to run: orgs upgrade slowly and a narrow floor discourages
           # adoption. But "supported upstream" is the test — an EOL branch is
-          # not a kindness to claim, it is a lie. Per endoflife.date on
-          # 2026-07-16 the only live branches are 10.6 and 11.3 (both EOL
-          # 2026-12-16) and 11.4 (EOL 2027-07-07). 11.0/11.1/11.2 are dead,
-          # which is why the 11 floor is 11.3 and not ^11.
-          #
-          # Every floor gets a leg, because a claim CI does not exercise is not
-          # a claim. That is not theoretical: 11.0 and 11.1 sat inside a
-          # released ^11 for versions, and the module fataled on both — nobody
-          # noticed, because the only leg ran 11.4.
-          #
-          # Recheck when 10.6/11.3 go EOL on 2026-12-16.
+          # not a kindness to claim, it is a lie. 11.3 went EOL on 2026-12-16.
+          # SA-CORE-2026-020 (critical JSON:API information disclosure) is
+          # fixed in 10.6.24, 11.4.15, 11.5.1, and 12.0.1. There is no 11.3
+          # release that includes it, and Packagist refuses every 11.3 core,
+          # so the 11 floor is 11.4 (~11.4.0). 10.6 stays: 10.6.24 is
+          # installable. 11.4 is EOL 2027-07-07. Recheck 10.6 when it no
+          # longer receives a security release.
           #
           # `constraint` is spelled out per leg rather than derived from
           # `drupal`, because the obvious derivation is wrong: ^11.3 means
           # ">=11.3 <12" and resolves to 11.4, so an "11.3" leg built that way
           # silently retests the ceiling. It went green doing exactly that
           # before the version probe printed "Drupal core: 11.4.4" underneath
-          # the words "Drupal 11.3". A floor leg pins its minor (~11.3.0); the
+          # the words "Drupal 11.3". A floor leg pins its minor (~11.4.0); the
           # ceiling leg deliberately floats (^11).
           #
           # phpunit is pinned per leg. Drupal 10's core-dev hard-requires ^9.6,
@@ -192,8 +188,8 @@ jobs:
             php: '8.3'
             phpunit: '^9.6'
             audit_chain: '~1.12.0'
-          - drupal: '11.3'
-            constraint: '~11.3.0'
+          - drupal: '11.4'
+            constraint: '~11.4.0'
             php: '8.3'
             phpunit: '^11.5'
           - drupal: '11'
@@ -1487,7 +1483,7 @@ jobs:
           # Dependabot will not do this. drupal.org tracks main
           # through .gitlab-ci.yml (_GITLAB_TEMPLATES_REF: main).
           GITLAB_TEMPLATES_REF: '3f225a00f6e6b68b10a5fa027e2637c4331a8db3'
-          DRUPAL_CORE: '^11.3'
+          DRUPAL_CORE: '^11.4'
           _WEB_ROOT: web
           PROJECT_NAME: mcp_sentinel
           IGNORE_PROJECT_DRUPAL_CORE_VERSION: '1'

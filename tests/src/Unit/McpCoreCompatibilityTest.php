@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
  *
  * Upgrade Status refuses next-major compatibility until every shipped
  * info.yml and composer.json include ^12. These assertions fail if that
- * constraint, or the 10.6 / 11.3 floors, regress. They do not install
+ * constraint, or the 10.6 / 11.4 floors, regress. They do not install
  * Drupal 12 — hard dependencies still have to publish their own ^12
  * constraints before a next-major CI lane can resolve.
  *
@@ -58,7 +58,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
   }
 
   /**
-   * Every info.yml keeps the 10.6 and 11.3 floors and declares Drupal 12.
+   * Every info.yml keeps the 10.6 and 11.4 floors and declares Drupal 12.
    */
   public function testInfoYmlDeclaresDrupal12WithoutDroppingFloors(): void {
     $files = $this->infoYmlFiles($this->checkoutRoot());
@@ -751,7 +751,7 @@ SH;
    */
   private function missingConstraintTokens(string $constraint): array {
     $missing = [];
-    foreach (['^10.6', '^11.3', '^12'] as $token) {
+    foreach (['^10.6', '^11.4', '^12'] as $token) {
       if (!str_contains($constraint, $token)) {
         $missing[] = $token;
       }

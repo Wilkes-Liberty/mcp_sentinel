@@ -11,7 +11,8 @@ extension points.
 
 ## Requirements
 
-- Drupal 10.6+, 11.3+, or 12 — the branches upstream still supports.
+- Drupal 10.6+, 11.4+, or 12. Drupal 11.3 ended on 16 December 2026
+  and has no release that fixes SA-CORE-2026-020.
 - PHP matching your Drupal core requirement, including `ext-intl` /
   `Spoofchecker`. MCP Sentinel refuses reserved look-alike
   argument keys with intl Spoofchecker (UTS #39). Without `ext-intl` /
