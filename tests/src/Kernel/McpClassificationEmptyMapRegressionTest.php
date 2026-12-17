@@ -188,19 +188,29 @@ final class McpClassificationEmptyMapRegressionTest extends KernelTestBase {
   }
 
   /**
-   * The update-10021 seeded state refuses nothing on any seam.
+   * Seeded labels with empty ceilings refuse nothing on any seam.
    *
-   * The seed labels only identity/credential types and gives every profile
-   * an EMPTY ceilings map — so even that labelled data is not refused until
-   * an operator sets a ceiling.
+   * The vocabulary labels only identity/credential types and every
+   * profile has an empty ceilings map, so that labelled data is not
+   * refused until an operator sets a ceiling.
    */
-  public function testSeededStateDeniesNothing(): void {
+  public function testSeededLabelsWithoutCeilingsDenyNothing(): void {
+    $map = [];
+    foreach (['user', 'oauth2_token', 'key', 'consumer', 'encryption_profile'] as $type) {
+      $map[] = [
+        'entity_type' => $type,
+        'bundle' => '',
+        'field' => '',
+        'label' => 'restricted',
+      ];
+    }
     \Drupal::configFactory()->getEditable('mcp_sentinel.settings')
-      ->clear('classification_labels')->clear('classification_map')->clear('context_schema_label')->save();
-    \Drupal::configFactory()->getEditable('mcp_sentinel.mcp_policy_profile.agents')->clear('egress_ceilings')->save();
-    \Drupal::configFactory()->getEditable('mcp_sentinel.mcp_policy_profile.default')->clear('egress_ceilings')->save();
-    $this->container->get('config.factory')->reset();
-    mcp_sentinel_update_10021();
+      ->set('classification_labels', ['public', 'internal', 'restricted'])
+      ->set('classification_map', $map)
+      ->set('context_schema_label', 'internal')
+      ->save();
+    \Drupal::configFactory()->getEditable('mcp_sentinel.mcp_policy_profile.agents')->set('egress_ceilings', [])->save();
+    \Drupal::configFactory()->getEditable('mcp_sentinel.mcp_policy_profile.default')->set('egress_ceilings', [])->save();
     $this->container->get('config.factory')->reset();
     \Drupal::entityTypeManager()->getStorage('mcp_policy_profile')->resetCache();
     $this->assertNotEmpty($this->config('mcp_sentinel.settings')->get('classification_map'), 'The seed labels the identity types.');

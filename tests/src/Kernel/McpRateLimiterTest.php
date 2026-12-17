@@ -158,44 +158,4 @@ final class McpRateLimiterTest extends KernelTestBase {
     self::assertSame('mcp_sentinel.profile.default.1', McpFloodKey::normalize('mcp_sentinel.profile.default.1'));
   }
 
-  /**
-   * Upgrade preserves active counters, even across multiple update batches.
-   */
-  public function testUpgradePreservesLongLegacyCounters(): void {
-    $database = $this->container->get('database');
-    $backend = new DatabaseBackend($database, $this->container->get('request_stack'), $this->container->get('datetime.time'));
-    $backend->register('mcp_sentinel.profile.default.1', 60, '1');
-    // Simulate a permissive legacy backend such as SQLite: PostgreSQL could
-    // never have stored these names under the original varchar(64) column.
-    $database->schema()->changeField('flood', 'event', 'event', [
-      'type' => 'varchar_ascii',
-      'length' => 255,
-      'not null' => TRUE,
-    ]);
-    $legacy = 'mcp_sentinel.profile.' . str_repeat('p', 64) . '.4242.long_tool';
-    for ($index = 0; $index < 501; $index++) {
-      $backend->register($legacy, 600, '4242');
-    }
-    $backend->register('unrelated.event', 60, 'other');
-    $before = $database->select('flood', 'f')->fields('f')->orderBy('fid')->execute()->fetchAll(\PDO::FETCH_ASSOC);
-    $this->container->get('module_handler')->loadInclude('mcp_sentinel', 'install');
-    $sandbox = [];
-    mcp_sentinel_update_10023($sandbox);
-    self::assertSame(0, $sandbox['#finished']);
-    mcp_sentinel_update_10023($sandbox);
-    self::assertSame(1, $sandbox['#finished']);
-    $after = $database->select('flood', 'f')->fields('f')->orderBy('fid')->execute()->fetchAll(\PDO::FETCH_ASSOC);
-    foreach ($before as &$row) {
-      if ($row['event'] === $legacy) {
-        $row['event'] = McpFloodKey::normalize($legacy);
-      }
-    }
-    unset($row);
-    self::assertSame($before, $after, 'Only the overlong event name changes; every counter remains intact.');
-    self::assertFalse($backend->isAllowed(McpFloodKey::normalize($legacy), 501, 600, '4242'));
-    $sandbox = [];
-    mcp_sentinel_update_10023($sandbox);
-    self::assertSame(1, $sandbox['#finished'], 'A repeated update does not revisit normalized keys.');
-  }
-
 }

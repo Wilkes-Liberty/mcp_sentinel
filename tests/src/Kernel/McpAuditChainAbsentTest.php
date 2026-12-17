@@ -135,35 +135,19 @@ final class McpAuditChainAbsentTest extends KernelTestBase {
   }
 
   /**
-   * The audit_chain install is reachable on the path that actually needs it.
+   * The legacy audit migration is below the supported schema floor.
    *
-   * Update hooks run in ascending order, and 10016 — which migrates the legacy
-   * audit table — runs before 10017, the hook written to install audit_chain.
-   * While 10016 threw on a missing chain, the self-healing update never ran on
-   * the one upgrade path it existed for: a 1.13 site with rows to migrate.
-   *
-   * Asserted on the source rather than by running updatedb, because reaching
-   * the real failure needs a site mid-upgrade with a legacy table present. The
-   * ordering is the whole defect, so pin it here rather than trusting a reader
-   * to notice that 10016 < 10017.
+   * 10016 used to throw before 10017 could install audit_chain. Both
+   * hooks are gone. A site that still needs them is stopped by
+   * hook_update_last_removed() before any later hook runs.
    */
-  public function testEarlierUpdateInstallsAuditChainRatherThanThrowingPastIt(): void {
-    $source = file_get_contents(
-      $this->container->get('extension.list.module')->getPath('mcp_sentinel') . '/mcp_sentinel.install'
-    );
-    $migration = substr($source, (int) strpos($source, 'function mcp_sentinel_update_10016'));
-    $migration = substr($migration, 0, (int) strpos($migration, 'function mcp_sentinel_update_10017'));
-
-    $install = strpos($migration, "install(['audit_chain'])");
-    $throw = strpos($migration, 'throw new UpdateException');
-
-    $this->assertNotFalse($install, 'Update 10016 must install audit_chain itself.');
-    $this->assertNotFalse($throw, 'Guard: the migration should still fail closed if that does not work.');
-    $this->assertLessThan(
-      $throw,
-      $install,
-      'Update 10016 must try installing audit_chain before it throws, or the later self-healing update is unreachable.',
-    );
+  public function testLegacyAuditMigrationIsBelowTheSchemaFloor(): void {
+    $this->container->get('module_handler')->loadInclude('mcp_sentinel', 'install');
+    $path = $this->container->get('extension.list.module')->getPath('mcp_sentinel') . '/mcp_sentinel.install';
+    $source = (string) file_get_contents($path);
+    $this->assertSame(10028, mcp_sentinel_update_last_removed());
+    $this->assertStringNotContainsString('function mcp_sentinel_update_10016', $source);
+    $this->assertStringNotContainsString('function mcp_sentinel_update_10017', $source);
   }
 
   /**
