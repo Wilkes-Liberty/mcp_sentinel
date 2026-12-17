@@ -6,6 +6,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.8.4] - 2026-12-17
+
+### Security
+- `view mcp sentinel audit log` is a restricted permission. The log and
+  its export include old and new values of changed entity fields and do
+  not re-check entity or field access. CSV export prefixes a cell with
+  a single quote when the first character after a BOM or leading
+  whitespace is `=`, `+`, `-`, or `@`, so a spreadsheet opens it as text.
+
 ## [3.8.3] - 2026-12-17
 
 ### Changed
