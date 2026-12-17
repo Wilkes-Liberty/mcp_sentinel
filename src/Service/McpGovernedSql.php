@@ -24,8 +24,8 @@ final class McpGovernedSql {
   /**
    * Constructs the governed SELECT service.
    *
-   * The dispatcher is optional so Drush (DEV-927) still runs when
-   * no principal is sealed. Tool-surface reads fail closed without it.
+   * The dispatcher is optional so Drush still runs when no
+   * principal is sealed. Tool-surface reads fail closed without it.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -155,8 +155,7 @@ final class McpGovernedSql {
    * Binds frozen Paladin principal and tenant onto a Tool-surface read.
    *
    * /mcp SQL fails closed when the sealed principal or tenant is
-   * missing. Drush is DEV-927 and keeps today's row when no seal
-   * is present.
+   * missing. Drush keeps today's row when no seal is present.
    *
    * @param array<string, mixed> $metadata
    *   Read-audit metadata without identity keys.

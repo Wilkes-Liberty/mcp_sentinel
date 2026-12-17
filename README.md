@@ -74,7 +74,7 @@ user reference. Owner/author and user-reference fields stay refused.
 `config_set:data` stays fully scanned. Grant tables are not an
 identity source.
 
-### Agent kill switch (DEV-846, DEV-985, DEV-986)
+### Agent kill switch
 
 Operator guide: [`docs/kill-switch.md`](docs/kill-switch.md). It covers
 setup, permissions, the two-operator rule, how to issue, confirm, check,
@@ -1337,8 +1337,8 @@ Admin routes:
 - `/admin/config/services/mcp-sentinel` — settings form (master switch,
   governance model, audit, encryption, DLP, rate limits, anomaly rules, IP
   allowlists, webhook endpoints). Linked from **Configuration → Web services**.
-- `/admin/config/services/mcp-sentinel/tokens` — sealed-token mint and revoke
-  (DEV-762). Short TTL, bound to a designated agent client, copy-once. GET
+- `/admin/config/services/mcp-sentinel/tokens` — sealed-token mint and revoke.
+  Short TTL, bound to a designated agent client, copy-once. GET
   `/tokens/reveal` never echoes the secret. Showing it is a CSRF-protected
   POST; leave that page and the secret is gone.
 - `/admin/reports/mcp-sentinel` — **governance dashboard** (landing page; see
@@ -1360,7 +1360,7 @@ stores — it performs no writes and re-verifies nothing on load. It surfaces:
 - an **urgent-conditions banner** (broken hash chain, unresolvable encryption
   profile or webhook signing key, governance switched off while traffic flows,
   and the operator broadcast message);
-- an **MCP admin status strip** (DEV-761): master switch on/off, designated
+- an **MCP admin status strip**: master switch on/off, designated
   agent clients vs Consumer count, source-governance readiness with the
   failing gate in plain language, last whoami/readiness signal, and a deep
   link to add an agent client;
@@ -1578,7 +1578,7 @@ default rather than merely guarded.
 | `drush mcp-sentinel:agent-provision <tier> --env=<env>` | (submodule) Provision an agent tier — `content`, `content-auditor`, `auditor`, `developer`, or `admin` — as a role + service account + OAuth consumer (`<tier>-<env>`). Never creates or rotates secrets. |
 | `drush mcp-sentinel:break-glass <uid>` | (approval submodule) Request the time-boxed `mcp_admin` break-glass role for a user; always approval-gated, auto-revoked at the configured TTL. |
 
-### Deny-path explain (DEV-764, DEV-966)
+### Deny-path explain
 
 When a tool is denied, the **HMAC audit row** and the operator log name the
 rule and whether a human may consider widening. Sentinel never auto-widens
@@ -1630,7 +1630,7 @@ or hashed material. Rule ids and next-step prose belong on the audit row
 and in operator logs; secrets are not. Anything that parsed `[rule:` from
 a tool result or MCP error body must read the HMAC row instead.
 
-### Sealed-token mint (DEV-762)
+### Sealed-token mint
 
 **Configuration → Web services → MCP Sentinel → Sealed tokens**.
 

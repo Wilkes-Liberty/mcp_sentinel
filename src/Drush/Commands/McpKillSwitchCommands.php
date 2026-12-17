@@ -30,21 +30,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Drush-only; the dashboard is not kill ops. Permission:
  * administer agent kill switch.
  *
- * Every command requires a Paladin access token (PALADIN_TOKEN or
- * stdin, never --token) and --operator=<Drupal account name>. The
- * token is introspected at Paladin: active, future exp, pinned iss
- * and aud, pinned operator audience on aud or a role (not azp or
- * client_id), and no act or actor claim. Identity is
- * paladin:iss|sub from that response. The token
- * is mapped to a Drupal account through operator binding.
- * --operator must be that account. The command then switches to
- * that account for the permission check and switches back in
- * finally. Anonymous stays refused. Paladin down fails closed.
- * The two-person rule compares iss|sub and mapped Drupal uids, not
- * the OS user. Bind requires a matching token claim and one uid to
- * one iss|sub. Every command needs a Paladin token, including
- * kill-extend, kill-lift, kill-break-glass, webhook-held,
- * webhook-release, and webhook-discard.
+ * Every command needs a Paladin token, including kill-extend,
+ * kill-lift, kill-break-glass, webhook-held, webhook-release,
+ * and webhook-discard.
  */
 final class McpKillSwitchCommands extends DrushCommands {
 

@@ -141,7 +141,8 @@ with no tenant, fails closed and writes `denied_access`. The
 base class also writes `tool_read` after a successful Read or
 Explain when the tool did not already record a dedicated read
 row. `audit_log_reads` still gates these allow rows. JSON:API,
-GraphQL, Drush, and `/drupal-mcp/context` are DEV-927. The tool guard applies **only** to
+GraphQL, Drush, and `/drupal-mcp/context` are unchanged. The
+tool guard applies **only** to
 `McpGovernedToolBase` subclasses. GraphQL operations and
 `/drupal-mcp/context` call
 `McpPrincipalContextDispatcher::assertDispatchAllowed()` with an
@@ -341,7 +342,7 @@ overlay via PRE/POST_COMMAND_HOOK (`*` — every command). A
 Drush-hosted stdio server is therefore never admitted for
 governed tools.
 
-### Agent kill switch (DEV-846, DEV-985)
+### Agent kill switch
 
 `mcp_sentinel.kill_switch` is the operator API and the registry
 `admit()` and governed writes consult. Selectors are

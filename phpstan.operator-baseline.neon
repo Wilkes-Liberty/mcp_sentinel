@@ -3,17 +3,12 @@
 # mcp_sentinel.module, McpWebhookQueueManager, and
 # McpWebhookWorker when those files joined the operator scan.
 # Generated under PHPStan max + phpstan-strict-rules with
-# messages so identifier buckets cannot absorb new DEV-986
-# errors. Install/KillSwitch entries are from Tests
-# 39110065729 (bff12db). Module/queue/worker messages are
-# file-local errors that predate this PR's product changes;
-# they are not a claim that Tests 39115568856 was a 1.x run
-# or that 39110065729 scanned the module. QueueManager
-# hold-path reads are typed, so the cast.string / cast.int
-# buckets are not a #318 absorb. The two 10037
-# fetchAll(PDO::FETCH_ASSOC) hits are covered by the
+# messages so identifier buckets cannot absorb new errors.
+# QueueManager hold-path reads are typed, so the cast.string /
+# cast.int buckets cannot absorb new type errors. The two
+# 10037 fetchAll(PDO::FETCH_ASSOC) hits are covered by the
 # path-scoped ignore in phpstan.operator.neon, not here.
-# New DEV-985 / DEV-986 code must not add entries.
+# New operator code must not add baseline entries.
 parameters:
   ignoreErrors:
     -

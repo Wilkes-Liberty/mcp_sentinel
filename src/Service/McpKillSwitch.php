@@ -137,7 +137,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
   public const WEAKEN_SKIP_MASS_PENDING = 'skip_mass_pending';
 
   /**
-   * PHPUnit-only: mass freeze does not refuse (3.2.0 pending).
+   * PHPUnit-only: simulate pre-freeze-first for regression tests.
    */
   public const WEAKEN_SKIP_MASS_FREEZE = 'skip_mass_freeze';
 
@@ -1170,6 +1170,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
    * {@inheritdoc}
    */
   public function hasActiveStop(): bool {
+    // Fail-closed: a missing table cannot prove the registry is empty.
     if (!$this->tableReady()) {
       return TRUE;
     }
@@ -1182,11 +1183,13 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
         McpKillBlockStatus::UnkillPending->value,
       ], 'IN')
       ->execute();
+    // Fail-closed: a failed select cannot prove there is no stop.
     if ($statement === NULL) {
       return TRUE;
     }
     foreach ($this->assocRows($statement) as $row) {
       $status = McpKillBlockStatus::tryFrom((string) $row['status']);
+      // Unreadable status or expiry cannot be treated as inactive.
       if ($status === NULL) {
         return TRUE;
       }

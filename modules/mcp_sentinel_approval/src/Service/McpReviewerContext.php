@@ -20,9 +20,9 @@ use Drupal\user\UserInterface;
 /**
  * Builds the exact sealed-vs-live context a reviewer must see.
  *
- * Slice 5 of #3616538. A reviewer who cannot see what they are
- * approving is not a control: missing or invalid manifests produce
- * a non-visible result and the approve form hides the confirm action.
+ * A reviewer who cannot see what they are approving is not a
+ * control: missing or invalid manifests produce a non-visible
+ * result and the approve form hides the confirm action.
  */
 final class McpReviewerContext {
 

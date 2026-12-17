@@ -19,7 +19,7 @@ Identity keys in tool arguments or caller metadata are ignored.
 
 `audit_log_reads` still gates these allow rows. `denied_access`
 is still written either way. JSON:API, GraphQL, Drush, and
-`/drupal-mcp/context` are unchanged (DEV-927).
+`/drupal-mcp/context` are unchanged.
 
 No `updatedb`. No VERSION bump. Rebuild caches (`drush cr`).
 New metadata keys are additive on new rows; `audit_chain`
