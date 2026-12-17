@@ -234,40 +234,12 @@ final class McpSettingsFormTest extends BrowserTestBase {
   }
 
   /**
-   * Leftover webhook keys are gone after 10022 and stay gone on save.
+   * The settings form does not offer the retired single-URL webhook fields.
    *
-   * The form no longer ships webhooks_legacy or the global
-   * allow_internal_webhook_urls checkbox, and submit no longer set()s those
-   * keys. After 10022 clears existing-site leftovers, a settings save must
-   * not recreate them.
+   * A save must not write webhook_enabled, webhook_url, webhook_secret,
+   * webhook_secret_key, or allow_internal_webhook_urls.
    */
-  public function testLeftoverWebhookKeysGoneAfterSettingsSave(): void {
-    $storage = $this->container->get('config.storage');
-    $data = $storage->read('mcp_sentinel.settings') ?: [];
-    $data['webhook_enabled'] = TRUE;
-    $data['webhook_url'] = 'https://legacy.example/hook';
-    $data['webhook_secret'] = 'stale';
-    $data['webhook_secret_key'] = '';
-    $data['allow_internal_webhook_urls'] = TRUE;
-    $data['webhook_endpoints'] = [
-      [
-        'id' => 'default',
-        'label' => 'Default',
-        'url' => 'https://legacy.example/hook',
-        'secret_key' => '',
-        'events' => [],
-        'enabled' => TRUE,
-        'allow_internal' => FALSE,
-      ],
-    ];
-    $storage->write('mcp_sentinel.settings', $data);
-    $this->container->get('config.factory')->reset('mcp_sentinel.settings');
-
-    require_once $this->root . '/' . $this->container->get('extension.list.module')
-      ->getPath('mcp_sentinel') . '/mcp_sentinel.install';
-    mcp_sentinel_update_10022();
-    $this->container->get('config.factory')->reset('mcp_sentinel.settings');
-
+  public function testRetiredWebhookFieldsStayAbsent(): void {
     $admin = $this->drupalCreateUser(['administer mcp sentinel']);
     $this->drupalLogin($admin);
     $this->drupalGet('/admin/config/services/mcp-sentinel');

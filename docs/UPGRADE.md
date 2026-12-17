@@ -1,6 +1,14 @@
 # Upgrading MCP Sentinel
 
 This document collects breaking changes and the migration steps they require.
+
+## Schema floor 10028
+
+`hook_update_last_removed()` returns 10028. Updates 10001 through 10028
+shipped in 2.34.1 and 3.0.0. A site already at schema 10028 or newer
+updates normally. A site below 10028 must update to 2.34.1 or 3.0.0
+first; Drupal refuses the jump and names that floor.
+
 For first-time installation see `../INSTALL.md`; for the connector/OAuth contract
 see `CONNECTOR.md`.
 
