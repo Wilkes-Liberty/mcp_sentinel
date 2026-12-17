@@ -681,44 +681,6 @@ final class McpWebhookQueueTest extends KernelTestBase {
   }
 
   /**
-   * Update_10008 migrates a legacy single webhook into webhook_endpoints.
-   *
-   * Also verifies that the migrated endpoint has allow_internal=FALSE (Fix 5).
-   */
-  public function testUpdate10008MigratesLegacyEndpoint(): void {
-    $config = \Drupal::configFactory()->getEditable('mcp_sentinel.settings');
-    $config
-      ->set('webhook_enabled', TRUE)
-      ->set('webhook_url', 'https://legacy.example.com/hook')
-      ->set('webhook_secret_key', 'mcp_sentinel_webhook')
-      ->set('webhook_endpoints', [])
-      ->clear('webhook_delivery_retention_days')
-      ->save();
-
-    require_once \Drupal::root() . '/' . \Drupal::service('extension.list.module')
-      ->getPath('mcp_sentinel') . '/mcp_sentinel.install';
-    mcp_sentinel_update_10008();
-    mcp_sentinel_update_10022();
-
-    $reloaded = \Drupal::configFactory()->get('mcp_sentinel.settings');
-    $endpoints = $reloaded->get('webhook_endpoints');
-    $this->assertCount(1, $endpoints);
-    $this->assertSame('default', $endpoints[0]['id']);
-    $this->assertSame('https://legacy.example.com/hook', $endpoints[0]['url']);
-    $this->assertSame('mcp_sentinel_webhook', $endpoints[0]['secret_key']);
-    $this->assertTrue($endpoints[0]['enabled']);
-    $this->assertSame([], $endpoints[0]['events']);
-    $this->assertSame(30, $reloaded->get('webhook_delivery_retention_days'));
-    // Fix 5: migrated endpoint must have allow_internal=FALSE by default.
-    $this->assertFalse($endpoints[0]['allow_internal'],
-      'Migrated endpoint must default allow_internal to FALSE.');
-    // Legacy keys are gone after 10022.
-    $this->assertNull($reloaded->get('webhook_url'));
-    $this->assertNull($reloaded->get('webhook_enabled'));
-    $this->assertNull($reloaded->get('webhook_secret_key'));
-  }
-
-  /**
    * PruneOldDeliveries removes rows older than the retention window.
    *
    * @covers ::pruneOldDeliveries

@@ -6,6 +6,22 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.9.0] - 2026-12-17
+
+### Changed
+- Direct upgrades require schema 10028, the schema of 2.34.1 and 3.0.0.
+  Updates 10001 through 10028 are removed. A site below that schema must
+  update to 2.34.1 or 3.0.0 first. A site already at 10028 updates normally.
+
+## [3.8.4] - 2026-12-17
+
+### Security
+- `view mcp sentinel audit log` is a restricted permission. The log and
+  its export include old and new values of changed entity fields and do
+  not re-check entity or field access. CSV export prefixes a cell with
+  a single quote when the first character after a BOM or leading
+  whitespace is `=`, `+`, `-`, or `@`, so a spreadsheet opens it as text.
+
 ## [3.8.3] - 2026-12-17
 
 ### Changed
