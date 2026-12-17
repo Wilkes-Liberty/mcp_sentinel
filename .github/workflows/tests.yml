@@ -53,13 +53,39 @@ concurrency:
 # Quadratic-complexity DoS in OverlappingFieldsCanBeMerged. Fixed in
 # 15.31.5. Same 14.x pin as above.
 #
+# Sixteen more webonyx/graphql-php DoS advisories, published 2026-12-02
+# through 2026-12-17. Each is fixed only on 15.x (15.43.1 through
+# 15.53.2). Same 14.x pin; there is no 14.x fix. graphql_compose ^2.4
+# requires drupal/graphql ^4.9, so CI cannot move to graphql 5.
+# graphql 5.3.0 requires graphql-php ^15.51.0, which still misses the
+# 15.53.2 fix. Drop an ID when a 14.x fix ships or this scaffold can
+# require a graphql-php that includes it.
+# PKSA-hrzh-wpkq-q111 affects only >=15.32.2,<15.49.0, so 14.x is
+# outside it and it is not ignored.
+#   PKSA-jvc3-fczg-nkp1  GHSA-3q8h-w9h9-m9mh  <15.43.1
+#   PKSA-z5nx-dgqc-gmgs  GHSA-49ch-qr58-h58v  <15.43.2
+#   PKSA-7j7w-bf72-pkq7  GHSA-g978-23cc-2hqm  <15.43.2
+#   PKSA-4r6p-21h6-d49y  GHSA-x56v-c3qc-pvvr  <15.44.0
+#   PKSA-4dy1-5hx1-xvrw  GHSA-mv4h-fwrm-xmjg  <15.44.4
+#   PKSA-z9fv-6zwk-yqnt  GHSA-xm5x-qq66-pr94  <15.45.0
+#   PKSA-ynsg-rb8d-7jb5  GHSA-x958-wpc5-3pwf  <15.45.1
+#   PKSA-4kgz-j1b9-ghf8  GHSA-f74w-4g25-pc7p  <15.46.0
+#   PKSA-hnps-zj41-dx2c  GHSA-h682-28vx-h9ff  <15.47.0
+#   PKSA-xf9h-85bm-f5k3  GHSA-8vf2-xc29-jgjh  <15.47.0
+#   PKSA-2q4c-9zvx-5j83  GHSA-64g5-xmf8-4gxm  <15.49.1
+#   PKSA-c7n7-yf71-ccz8  GHSA-7xh5-44rv-4vr4  <15.51.0
+#   PKSA-gnzr-v4vv-v569  GHSA-5g6h-mm4j-65qm  <15.52.3
+#   PKSA-6wtv-jfvh-h8vh  GHSA-p6cx-pg5p-h3wc  <15.52.5
+#   PKSA-bscj-7gr1-6y9j  GHSA-cm98-c8j7-cfgv  <15.52.6
+#   PKSA-y19g-qzpp-y38g  GHSA-xvw9-jpc5-m6cj  <15.53.2
+#
 # PKSA-cnsr-z4mf-dxg5 and PKSA-hwqc-tm2g-7g35: masterminds/html5 <=2.11.0
 # parser and serializer advisories. Fixed in 2.12.0. CI cannot upgrade on
 # the 10.6 legs: drupal/core-recommended 10.6.x pins html5 ~2.10.0. The
 # 11.x legs already resolve a fixed html5. Drop these ignores when 10.6
 # leaves the matrix or core-recommended 10.6 allows ^2.12.
 env:
-  COMPOSER_ADVISORY_IGNORE_IDS: '["PKSA-p9gd-j6gr-6f9t","PKSA-xwpn-zs9j-6wy5","PKSA-sf9j-1gs7-xzvx","PKSA-7h5p-prw9-w5nr","PKSA-cnsr-z4mf-dxg5","PKSA-hwqc-tm2g-7g35"]'
+  COMPOSER_ADVISORY_IGNORE_IDS: '["PKSA-p9gd-j6gr-6f9t","PKSA-xwpn-zs9j-6wy5","PKSA-sf9j-1gs7-xzvx","PKSA-7h5p-prw9-w5nr","PKSA-jvc3-fczg-nkp1","PKSA-z5nx-dgqc-gmgs","PKSA-7j7w-bf72-pkq7","PKSA-4r6p-21h6-d49y","PKSA-4dy1-5hx1-xvrw","PKSA-z9fv-6zwk-yqnt","PKSA-ynsg-rb8d-7jb5","PKSA-4kgz-j1b9-ghf8","PKSA-hnps-zj41-dx2c","PKSA-xf9h-85bm-f5k3","PKSA-2q4c-9zvx-5j83","PKSA-c7n7-yf71-ccz8","PKSA-gnzr-v4vv-v569","PKSA-6wtv-jfvh-h8vh","PKSA-bscj-7gr1-6y9j","PKSA-y19g-qzpp-y38g","PKSA-cnsr-z4mf-dxg5","PKSA-hwqc-tm2g-7g35"]'
 
 jobs:
   # Detect whether this PR/push touches anything other than documentation. The
@@ -116,7 +142,7 @@ jobs:
       matrix:
         include:
           # The floor of each declared range, plus the D11 ceiling
-          # (^10.6 || ^11.3 || ^12). Drupal 12 is declared but is not a
+          # (^10.6 || ^11.4 || ^12). Drupal 12 is declared but is not a
           # required matrix leg yet: several hard dependencies still omit
           # ^12, so a D12 scaffold cannot resolve. The drupal.org
           # OPT_IN_TEST_NEXT_MAJOR job is the next-major signal (manual).
@@ -124,24 +150,20 @@ jobs:
           # Support the oldest branch upstream still supports, not the one we
           # happen to run: orgs upgrade slowly and a narrow floor discourages
           # adoption. But "supported upstream" is the test — an EOL branch is
-          # not a kindness to claim, it is a lie. Per endoflife.date on
-          # 2026-07-16 the only live branches are 10.6 and 11.3 (both EOL
-          # 2026-12-16) and 11.4 (EOL 2027-07-07). 11.0/11.1/11.2 are dead,
-          # which is why the 11 floor is 11.3 and not ^11.
-          #
-          # Every floor gets a leg, because a claim CI does not exercise is not
-          # a claim. That is not theoretical: 11.0 and 11.1 sat inside a
-          # released ^11 for versions, and the module fataled on both — nobody
-          # noticed, because the only leg ran 11.4.
-          #
-          # Recheck when 10.6/11.3 go EOL on 2026-12-16.
+          # not a kindness to claim, it is a lie. 11.3 went EOL on 2026-12-16.
+          # SA-CORE-2026-020 (critical JSON:API information disclosure) is
+          # fixed in 10.6.24, 11.4.15, 11.5.1, and 12.0.1. There is no 11.3
+          # release that includes it, and Packagist refuses every 11.3 core,
+          # so the 11 floor is 11.4 (~11.4.0). 10.6 stays: 10.6.24 is
+          # installable. 11.4 is EOL 2027-07-07. Recheck 10.6 when it no
+          # longer receives a security release.
           #
           # `constraint` is spelled out per leg rather than derived from
           # `drupal`, because the obvious derivation is wrong: ^11.3 means
           # ">=11.3 <12" and resolves to 11.4, so an "11.3" leg built that way
           # silently retests the ceiling. It went green doing exactly that
           # before the version probe printed "Drupal core: 11.4.4" underneath
-          # the words "Drupal 11.3". A floor leg pins its minor (~11.3.0); the
+          # the words "Drupal 11.3". A floor leg pins its minor (~11.4.0); the
           # ceiling leg deliberately floats (^11).
           #
           # phpunit is pinned per leg. Drupal 10's core-dev hard-requires ^9.6,
@@ -166,8 +188,8 @@ jobs:
             php: '8.3'
             phpunit: '^9.6'
             audit_chain: '~1.12.0'
-          - drupal: '11.3'
-            constraint: '~11.3.0'
+          - drupal: '11.4'
+            constraint: '~11.4.0'
             php: '8.3'
             phpunit: '^11.5'
           - drupal: '11'
@@ -1461,7 +1483,7 @@ jobs:
           # Dependabot will not do this. drupal.org tracks main
           # through .gitlab-ci.yml (_GITLAB_TEMPLATES_REF: main).
           GITLAB_TEMPLATES_REF: '3f225a00f6e6b68b10a5fa027e2637c4331a8db3'
-          DRUPAL_CORE: '^11.3'
+          DRUPAL_CORE: '^11.4'
           _WEB_ROOT: web
           PROJECT_NAME: mcp_sentinel
           IGNORE_PROJECT_DRUPAL_CORE_VERSION: '1'

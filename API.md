@@ -128,20 +128,21 @@ and `checkGovernedDiscoveryAccess()` hooks, the final `checkAccess()` and
 `reservedNestedMapAllowlists()` returns field-definition rules for
 a `fields` map (empty on tools that do not write entities).
 `principalContext()` returns the frozen
-principal + tenant context sealed at the request boundary
-(DEV-844 / DEV-839). It throws when the dispatcher is missing or no
+principal + tenant context sealed at the request boundary.
+It throws when the dispatcher is missing or no
 principal is sealed; it never returns an empty context and never
 reads the request attribute.
 `auditGovernedRead()` writes one allow-path read
 row (`config_read`, `config_list`, or `tool_read`) with the
 introspected `iss|sub|actor` key and token-derived tenant from
-that frozen context (DEV-974). Callers must not pass identity
+that frozen context. Callers must not pass identity
 keys; they are stripped. A missing principal, or a network call
 with no tenant, fails closed and writes `denied_access`. The
 base class also writes `tool_read` after a successful Read or
 Explain when the tool did not already record a dedicated read
 row. `audit_log_reads` still gates these allow rows. JSON:API,
-GraphQL, Drush, and `/drupal-mcp/context` are DEV-927. The tool guard applies **only** to
+GraphQL, Drush, and `/drupal-mcp/context` are unchanged. The
+tool guard applies **only** to
 `McpGovernedToolBase` subclasses. GraphQL operations and
 `/drupal-mcp/context` call
 `McpPrincipalContextDispatcher::assertDispatchAllowed()` with an
@@ -220,8 +221,7 @@ sources skip that scope check. JSON:API, GraphQL, and
   `container.modules`, or delete the compile-refusal
   parameter. Neither case writes a refusal audit row;
   after a deletion the hook stays refused. The runtime
-  `core.extension` cross-check is tracked as the
-  DEV-1043 follow-up and is not implemented yet.
+  `core.extension` cross-check is not implemented yet.
   Provider attribution uses the longest
   path prefix.
   Sites on 3.4.0 apply this with `drush cr`, not
@@ -311,7 +311,7 @@ sealed-token HTTP calls require a tenant claim. The dispatcher
 validates and returns the context the holder sealed at the
 request boundary, not a rebuild from request attributes.
 
-### Migration: Paladin tokens required (DEV-844)
+### Migration: Paladin tokens required
 
 Governed Tool plugins no longer accept cookie sessions, role-fallback
 accounts, or claimless stdio. There is no bypass. Issue Paladin
@@ -329,7 +329,7 @@ Queue and Drush open a deny-only overlay that hides the request
 seal and never stores a caller-built context. There is no API that
 accepts a context object from callers. Governed tools refuse
 (`missing_principal`) while that overlay is open until a hop
-token (DEV-844) supplies a Paladin principal. The overlay is
+token supplies a Paladin principal. The overlay is
 opened through `mcp_sentinel.principal_context_job`
 (`begin()` / `end($handle)` / `run()`). `end()` requires the
 handle `begin()` returned. `enterJobScope()` returns a
@@ -341,7 +341,7 @@ overlay via PRE/POST_COMMAND_HOOK (`*` — every command). A
 Drush-hosted stdio server is therefore never admitted for
 governed tools.
 
-### Agent kill switch (DEV-846, DEV-985)
+### Agent kill switch
 
 `mcp_sentinel.kill_switch` is the operator API and the registry
 `admit()` and governed writes consult. Selectors are
@@ -733,7 +733,7 @@ Client IPs, principal identifiers, Origin, and Host are personal data.
 | `mcp_sentinel.urgent_conditions` | `McpUrgentConditions` | `evaluate()` → critical/warning/info conditions + operator broadcast for the dashboard banner (pure read) |
 | `mcp_sentinel.chart_renderer` | `McpChartRenderer` | `render($type, $series, $options)` → a `drupal/charts` element when a Charts library plugin is available, else an inline-SVG fallback (empty-state on empty series) |
 
-### Caller-facing deny HTTP status (DEV-966)
+### Caller-facing deny HTTP status
 
 Caller bodies are always `MCP access is denied.` The HTTP status is a
 deliberate disclosure of the deny class, not the rule id:

@@ -19,7 +19,7 @@ Identity keys in tool arguments or caller metadata are ignored.
 
 `audit_log_reads` still gates these allow rows. `denied_access`
 is still written either way. JSON:API, GraphQL, Drush, and
-`/drupal-mcp/context` are unchanged (DEV-927).
+`/drupal-mcp/context` are unchanged.
 
 No `updatedb`. No VERSION bump. Rebuild caches (`drush cr`).
 New metadata keys are additive on new rows; `audit_chain`
@@ -153,7 +153,7 @@ consuming the handoff on GET. No database rollback. The
 CSRF-deny subscriber is gone after revert; rebuild caches
 (`drush cr`) so the previous GET consume route loads.
 
-## Webhook event names are a hard allowlist (DEV-1209)
+## Webhook event names are a hard allowlist
 
 Unknown names are refused on settings save, `dispatch()`,
 `enqueueForEvent()`, the worker, requeue, and replay. Settings

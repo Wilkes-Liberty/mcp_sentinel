@@ -93,8 +93,8 @@ class McpAuditController extends ControllerBase {
 
     $tableRows = [];
     foreach ($rows as $row) {
-      // All metadata reads go through decodeMetadata so Feature 5 (at-rest
-      // encryption) can transparently decrypt here.
+      // All metadata reads go through decodeMetadata so at-rest
+      // audit metadata encryption can transparently decrypt here.
       $decoded = $this->auditLogger->decodeMetadata(
         (string) ($row->metadata ?? '')
       );
@@ -399,7 +399,8 @@ class McpAuditController extends ControllerBase {
         ], ',', '"', '\\');
 
         foreach ($rows as $row) {
-          // Route metadata reads through the accessor seam for Feature 5.
+          // Route metadata reads through the accessor seam for at-rest
+          // audit metadata encryption.
           $metadata = $auditLogger->decodeMetadata(
             (string) ($row->metadata ?? '')
           );
@@ -438,7 +439,8 @@ class McpAuditController extends ControllerBase {
    * Builds a JSON download response from a set of audit log rows.
    *
    * Each row is returned as an associative array. The metadata column is
-   * decoded through McpAuditLogger::decodeMetadata (the Feature 5 seam).
+   * decoded through McpAuditLogger::decodeMetadata (at-rest audit
+   * metadata encryption).
    *
    * @param object[] $rows
    *   Rows from the audit log table as stdClass objects.
@@ -450,7 +452,8 @@ class McpAuditController extends ControllerBase {
     $output = [];
     foreach ($rows as $row) {
       $rowArray = (array) $row;
-      // Route metadata reads through the accessor seam for Feature 5.
+      // Route metadata reads through the accessor seam for at-rest
+      // audit metadata encryption.
       $rowArray['metadata'] = $this->auditLogger->decodeMetadata(
         (string) ($rowArray['metadata'] ?? '')
       );

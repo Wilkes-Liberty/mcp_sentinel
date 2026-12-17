@@ -16,13 +16,13 @@ include:
 variables:
   _GITLAB_TEMPLATES_REPO: project/gitlab_templates
   _GITLAB_TEMPLATES_REF: main
-  # This module declares `^10.6 || ^11.3 || ^12`, but the default phpunit job
+  # This module declares `^10.6 || ^11.4 || ^12`, but the default phpunit job
   # runs against current core only — so neither floor was ever exercised and
   # the green badge did not mean what it appeared to. OPT_IN_* surfaces the
   # job; _AUTORUN_* ('all') makes it run instead of waiting for someone to
   # press it.
   #
-  # PREVIOUS_MINOR = prior minor of the current major (11.3, the D11 floor).
+  # PREVIOUS_MINOR = prior minor of the current major (11.4, the D11 floor).
   OPT_IN_TEST_PREVIOUS_MINOR: '1'
   _AUTORUN_PREVIOUS_MINOR: 'all'
   # Forward-compat signal on the upcoming minor, available on demand.
@@ -93,9 +93,30 @@ variables:
   # via inline fragments, fixed in 15.32.2.
   # PKSA-7h5p-prw9-w5nr: GHSA-68jq-c3rv-pcrr / CVE-2026-40476, medium,
   # quadratic-complexity DoS, fixed in 15.31.5.
-  # The last three have no 14.x fix; drupal/graphql 4.x (via
+  # The graphql-php IDs have no 14.x fix; drupal/graphql 4.x (via
   # graphql_compose in require-dev) pins webonyx/graphql-php ^14.8.
-  COMPOSER_ADVISORY_IGNORE_IDS: '["PKSA-p9gd-j6gr-6f9t","PKSA-xwpn-zs9j-6wy5","PKSA-sf9j-1gs7-xzvx","PKSA-7h5p-prw9-w5nr"]'
+  # Sixteen more, published 2026-12-02 through 2026-12-17, are fixed
+  # only on 15.43.1–15.53.2. Same pin. Keep this list locked to the
+  # graphql-php IDs in .github/workflows/tests.yml (html5 ignores stay
+  # GitHub-only: core-recommended 10.6). PKSA-hrzh-wpkq-q111 does not
+  # affect 14.x and is not ignored.
+  #   PKSA-jvc3-fczg-nkp1  GHSA-3q8h-w9h9-m9mh  <15.43.1
+  #   PKSA-z5nx-dgqc-gmgs  GHSA-49ch-qr58-h58v  <15.43.2
+  #   PKSA-7j7w-bf72-pkq7  GHSA-g978-23cc-2hqm  <15.43.2
+  #   PKSA-4r6p-21h6-d49y  GHSA-x56v-c3qc-pvvr  <15.44.0
+  #   PKSA-4dy1-5hx1-xvrw  GHSA-mv4h-fwrm-xmjg  <15.44.4
+  #   PKSA-z9fv-6zwk-yqnt  GHSA-xm5x-qq66-pr94  <15.45.0
+  #   PKSA-ynsg-rb8d-7jb5  GHSA-x958-wpc5-3pwf  <15.45.1
+  #   PKSA-4kgz-j1b9-ghf8  GHSA-f74w-4g25-pc7p  <15.46.0
+  #   PKSA-hnps-zj41-dx2c  GHSA-h682-28vx-h9ff  <15.47.0
+  #   PKSA-xf9h-85bm-f5k3  GHSA-8vf2-xc29-jgjh  <15.47.0
+  #   PKSA-2q4c-9zvx-5j83  GHSA-64g5-xmf8-4gxm  <15.49.1
+  #   PKSA-c7n7-yf71-ccz8  GHSA-7xh5-44rv-4vr4  <15.51.0
+  #   PKSA-gnzr-v4vv-v569  GHSA-5g6h-mm4j-65qm  <15.52.3
+  #   PKSA-6wtv-jfvh-h8vh  GHSA-p6cx-pg5p-h3wc  <15.52.5
+  #   PKSA-bscj-7gr1-6y9j  GHSA-cm98-c8j7-cfgv  <15.52.6
+  #   PKSA-y19g-qzpp-y38g  GHSA-xvw9-jpc5-m6cj  <15.53.2
+  COMPOSER_ADVISORY_IGNORE_IDS: '["PKSA-p9gd-j6gr-6f9t","PKSA-xwpn-zs9j-6wy5","PKSA-sf9j-1gs7-xzvx","PKSA-7h5p-prw9-w5nr","PKSA-jvc3-fczg-nkp1","PKSA-z5nx-dgqc-gmgs","PKSA-7j7w-bf72-pkq7","PKSA-4r6p-21h6-d49y","PKSA-4dy1-5hx1-xvrw","PKSA-z9fv-6zwk-yqnt","PKSA-ynsg-rb8d-7jb5","PKSA-4kgz-j1b9-ghf8","PKSA-hnps-zj41-dx2c","PKSA-xf9h-85bm-f5k3","PKSA-2q4c-9zvx-5j83","PKSA-c7n7-yf71-ccz8","PKSA-gnzr-v4vv-v569","PKSA-6wtv-jfvh-h8vh","PKSA-bscj-7gr1-6y9j","PKSA-y19g-qzpp-y38g"]'
 
 ################
 # Project overrides
@@ -103,7 +124,7 @@ variables:
 
 # expand_composer_json.php merges require-dev (including graphql_compose)
 # then runs composer install. Packagist refuses graphql-php 14.x, so the
-# same three IDs that GitHub ignores must be set before that install.
+# graphql-php IDs that GitHub ignores must be set before that install.
 # before_script on .composer-base is inherited by every composer lane
 # and does not replace the template script, artifacts, or rules.
 .composer-base:

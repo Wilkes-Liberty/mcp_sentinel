@@ -57,9 +57,9 @@ interface McpApprovalRequestInterface extends ContentEntityInterface {
   /**
    * Gets the sealed action-manifest JSON, if one was minted.
    *
-   * Empty on requests queued before slice 2, or when the signing key
-   * could not resolve at mint time. Slice 3 is what starts refusing
-   * an empty value.
+   * Empty on requests queued before sealing shipped, or when the
+   * signing key could not resolve at mint time. An empty value is
+   * refused.
    */
   public function getSealedManifest(): string;
 

@@ -11,7 +11,8 @@ extension points.
 
 ## Requirements
 
-- Drupal 10.6+, 11.3+, or 12 — the branches upstream still supports.
+- Drupal 10.6+, 11.4+, or 12. Drupal 11.3 ended on 16 December 2026
+  and has no release that fixes SA-CORE-2026-020.
 - PHP matching your Drupal core requirement, including `ext-intl` /
   `Spoofchecker`. MCP Sentinel refuses reserved look-alike
   argument keys with intl Spoofchecker (UTS #39). Without `ext-intl` /
@@ -39,9 +40,11 @@ These are required because the module calls their PHP APIs directly:
   `minimum-stability` in `README.md`.
 - `drupal/graphql_compose` — enables the `mcp_sentinel_graphql` submodule.
   This pulls `drupal/graphql` 4.x and therefore `webonyx/graphql-php` 14.x.
-  That 14.x line has no upstream fix for three open DoS advisories
-  (GHSA-r7cg-qjjm-xhqq and GHSA-fc86-6rv6-2jpm, high; GHSA-68jq-c3rv-pcrr /
-  CVE-2026-40476, medium; fixed only in 15.32.3, 15.32.2, and 15.31.5).
+  That 14.x line has no upstream fix for the open DoS advisories.
+  The earliest three (GHSA-r7cg-qjjm-xhqq and GHSA-fc86-6rv6-2jpm, high;
+  GHSA-68jq-c3rv-pcrr / CVE-2026-40476, medium) are fixed only in
+  15.32.3, 15.32.2, and 15.31.5. Sixteen more, published 2–17 December
+  2026, are fixed only in 15.43.1 through 15.53.2.
   The core module does not use GraphQL. If you enable the submodule,
   enforce query depth/complexity limits and request size limits at the
   edge. See `README.md` → GraphQL governance.
