@@ -900,7 +900,6 @@ class McpAuditLogger {
    */
   public function computeChangeDiff(FieldableEntityInterface $entity, array $redacted_fields): array {
     // The original is set by Drupal core during presave for updates only.
-    // isNew() check guards against entities that have no original yet.
     if ($entity->isNew()) {
       return [];
     }
@@ -932,12 +931,10 @@ class McpAuditLogger {
         break;
       }
 
-      // Skip internal / revision bookkeeping fields.
       if (in_array($field_name, $skip_fields, TRUE)) {
         continue;
       }
 
-      // Fetch raw field values from both versions.
       $new_value = $entity->get($field_name)->getValue();
       $old_value = $original->get($field_name)->getValue();
 

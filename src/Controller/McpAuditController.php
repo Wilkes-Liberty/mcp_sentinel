@@ -369,6 +369,66 @@ class McpAuditController extends ControllerBase {
   }
 
   /**
+   * Prefixes spreadsheet formula triggers so a cell opens as text.
+   *
+   * Agent-supplied audit values are untrusted. A cell whose first
+   * meaningful character is =, +, -, or @ is prefixed with one quote,
+   * including when whitespace, a C0 control, or a UTF-8 BOM comes first.
+   *
+   * @param string $value
+   *   The cell text.
+   *
+   * @return string
+   *   The cell, quoted when it could be read as a formula.
+   */
+  public static function neutralizeCsvCell(string $value): string {
+    $formula = '/^(?:\xEF\xBB\xBF|[\x00-\x20])*[=+\-@]/';
+    if ($value !== '' && preg_match($formula, $value) === 1) {
+      return "'" . $value;
+    }
+    return $value;
+  }
+
+  /**
+   * Builds one export row with formula triggers neutralized.
+   *
+   * Column order matches the header written by buildCsvResponse().
+   * Every cell is treated as untrusted, including entity_label,
+   * user_agent, operation, and the re-encoded metadata document.
+   *
+   * @param object $row
+   *   An audit_chain_log row.
+   * @param mixed $metadata
+   *   Metadata already decoded for the metadata column.
+   *
+   * @return list<string>
+   *   Cell values in export column order.
+   */
+  public static function auditExportCsvCells(object $row, mixed $metadata): array {
+    $encoded = json_encode($metadata);
+    $cells = [
+      $row->id ?? '',
+      $row->timestamp ?? '',
+      $row->uid ?? '',
+      $row->operation ?? '',
+      $row->entity_type ?? '',
+      $row->bundle ?? '',
+      $row->entity_id ?? '',
+      $row->entity_label ?? '',
+      $row->ip_address ?? '',
+      $row->user_agent ?? '',
+      $encoded === FALSE ? '' : $encoded,
+      $row->prev_hash ?? '',
+      $row->row_hash ?? '',
+    ];
+    $safe = [];
+    foreach ($cells as $cell) {
+      $safe[] = self::neutralizeCsvCell((string) $cell);
+    }
+    return $safe;
+  }
+
+  /**
    * Builds a CSV download response from a set of audit log rows.
    *
    * Each row's metadata column is decoded through
@@ -404,21 +464,13 @@ class McpAuditController extends ControllerBase {
           $metadata = $auditLogger->decodeMetadata(
             (string) ($row->metadata ?? '')
           );
-          fputcsv($handle, [
-            $row->id ?? '',
-            $row->timestamp ?? '',
-            $row->uid ?? '',
-            $row->operation ?? '',
-            $row->entity_type ?? '',
-            $row->bundle ?? '',
-            $row->entity_id ?? '',
-            $row->entity_label ?? '',
-            $row->ip_address ?? '',
-            $row->user_agent ?? '',
-            json_encode($metadata),
-            $row->prev_hash ?? '',
-            $row->row_hash ?? '',
-          ], ',', '"', '\\');
+          fputcsv(
+            $handle,
+            self::auditExportCsvCells($row, $metadata),
+            ',',
+            '"',
+            '\\',
+          );
         }
 
         fclose($handle);

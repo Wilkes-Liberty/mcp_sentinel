@@ -363,16 +363,7 @@ final class McpPolicyBundleRegistry {
    * Signing key material, or NULL.
    */
   private function signingKeyMaterial(): ?string {
-    $keyId = (string) ($this->configFactory->get('audit_chain.settings')->get('hash_key') ?? '');
-    if ($keyId === '' || $this->keyRepository === NULL) {
-      return NULL;
-    }
-    $key = $this->keyRepository->getKey($keyId);
-    if ($key === NULL) {
-      return NULL;
-    }
-    $material = (string) $key->getKeyValue();
-    return $material !== '' ? $material : NULL;
+    return McpAuditChainSigningKey::material($this->configFactory, $this->keyRepository);
   }
 
 }

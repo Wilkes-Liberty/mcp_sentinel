@@ -185,9 +185,10 @@ final class McpKillSwitchFreezeHoldTest extends KernelTestBase {
       'batch-twin-b',
       $this->paladinA(),
     );
+    $prefixedKey = self::ISS . '|subject-batch-b|'
+      . McpPrincipalKey::ACT_PREFIX . 'agent-7';
     $prefixedId = $this->insertDelivery([
-      'principal_key' => self::ISS . '|subject-batch-b|'
-        . McpPrincipalKey::ACT_PREFIX . 'agent-7',
+      'principal_key' => $prefixedKey,
       'human_key' => self::ISS . '|subject-batch-b',
       'tenant' => 'tenant-a',
     ]);

@@ -264,14 +264,7 @@ final class McpDraftResource extends EntityResource {
       $this->assertTranslationNotDefaultRevisionState($draft);
     }
     $this->markOtherLanguagesUnaffected($draft);
-    // Core's deserialize() docblock says array, but this normalizer returns
-    // the content entity. Keep the actual contract explicit here.
-    /** @var \Drupal\Core\Entity\ContentEntityInterface $parsed */
-    $parsed = $this->deserialize($resource_type, $request, JsonApiDocumentTopLevel::class);
-    $data = $this->requestData($request);
-    if (($data['id'] ?? NULL) !== $draft->uuid()) {
-      throw new BadRequestHttpException('The selected entity does not match the ID in the payload.');
-    }
+    [$parsed, $data] = $this->submittedDocument($resource_type, $request, $draft->uuid());
     // Naming the default language selects the draft on a multilingual
     // revision. It is not a translation write, so shared structure stays
     // editable exactly as on a single-language draft.
@@ -354,14 +347,7 @@ final class McpDraftResource extends EntityResource {
       $translation->set('moderation_state', 'draft');
     }
     $this->applyTranslationMetadata($translation, $source->language()->getId());
-    // Core's deserialize() docblock says array, but this normalizer returns
-    // the content entity. Keep the actual contract explicit here.
-    /** @var \Drupal\Core\Entity\ContentEntityInterface $parsed */
-    $parsed = $this->deserialize($resource_type, $request, JsonApiDocumentTopLevel::class);
-    $data = $this->requestData($request);
-    if (($data['id'] ?? NULL) !== $base->uuid()) {
-      throw new BadRequestHttpException('The selected entity does not match the ID in the payload.');
-    }
+    [$parsed, $data] = $this->submittedDocument($resource_type, $request, $base->uuid());
     $this->applySubmittedDraftFields($resource_type, $parsed, $translation, $live, $data, TRUE);
     $this->applySubmittedRevisionLog($resource_type, $translation, $data);
     $this->assertDraftRemainsUnpublished($translation);
@@ -447,14 +433,7 @@ final class McpDraftResource extends EntityResource {
     if ($translation->hasField('moderation_state')) {
       $translation->set('moderation_state', 'draft');
     }
-    // Core's deserialize() docblock says array, but this normalizer returns
-    // the content entity. Keep the actual contract explicit here.
-    /** @var \Drupal\Core\Entity\ContentEntityInterface $parsed */
-    $parsed = $this->deserialize($resource_type, $request, JsonApiDocumentTopLevel::class);
-    $data = $this->requestData($request);
-    if (($data['id'] ?? NULL) !== $base->uuid()) {
-      throw new BadRequestHttpException('The selected entity does not match the ID in the payload.');
-    }
+    [$parsed, $data] = $this->submittedDocument($resource_type, $request, $base->uuid());
     $this->applySubmittedDraftFields($resource_type, $parsed, $translation, $live, $data, !$is_default);
     $this->applySubmittedRevisionLog($resource_type, $translation, $data);
     $this->assertDraftRemainsUnpublished($translation);
@@ -649,6 +628,32 @@ final class McpDraftResource extends EntityResource {
       throw new BadRequestHttpException('The request document is invalid.');
     }
     return $document['data'];
+  }
+
+  /**
+   * Deserializes the document and refuses a mismatched resource id.
+   *
+   * Core's deserialize() docblock says array. This normalizer returns
+   * the content entity.
+   *
+   * @param \Drupal\jsonapi\ResourceType\ResourceType $resource_type
+   *   The JSON:API resource type.
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The request.
+   * @param string|null $uuid
+   *   UUID of the revision the write will mutate.
+   *
+   * @return array{0: \Drupal\Core\Entity\ContentEntityInterface, 1: array}
+   *   The parsed entity and the document's data member.
+   */
+  private function submittedDocument(ResourceType $resource_type, Request $request, ?string $uuid): array {
+    /** @var \Drupal\Core\Entity\ContentEntityInterface $parsed */
+    $parsed = $this->deserialize($resource_type, $request, JsonApiDocumentTopLevel::class);
+    $data = $this->requestData($request);
+    if (($data['id'] ?? NULL) !== $uuid) {
+      throw new BadRequestHttpException('The selected entity does not match the ID in the payload.');
+    }
+    return [$parsed, $data];
   }
 
   /**
@@ -2009,12 +2014,7 @@ final class McpDraftResource extends EntityResource {
       $translation->setUnpublished();
     }
     $this->applyTranslationMetadata($translation, $source->language()->getId());
-    /** @var \Drupal\Core\Entity\ContentEntityInterface $parsed */
-    $parsed = $this->deserialize($resource_type, $request, JsonApiDocumentTopLevel::class);
-    $data = $this->requestData($request);
-    if (($data['id'] ?? NULL) !== $revision->uuid()) {
-      throw new BadRequestHttpException('The selected entity does not match the ID in the payload.');
-    }
+    [$parsed, $data] = $this->submittedDocument($resource_type, $request, $revision->uuid());
     $this->applySubmittedDraftFields($resource_type, $parsed, $translation, $source, $data, TRUE);
     $this->assertDraftRemainsUnpublished($translation);
     static::validate($translation);
@@ -2053,12 +2053,7 @@ final class McpDraftResource extends EntityResource {
     }
     $this->assertParagraphDraftState($request, $expected_state);
     $english_snapshot = $this->translatableTextSnapshot($revision->getUntranslated());
-    /** @var \Drupal\Core\Entity\ContentEntityInterface $parsed */
-    $parsed = $this->deserialize($resource_type, $request, JsonApiDocumentTopLevel::class);
-    $data = $this->requestData($request);
-    if (($data['id'] ?? NULL) !== $revision->uuid()) {
-      throw new BadRequestHttpException('The selected entity does not match the ID in the payload.');
-    }
+    [$parsed, $data] = $this->submittedDocument($resource_type, $request, $revision->uuid());
     $this->applySubmittedDraftFields($resource_type, $parsed, $translation, $revision->getUntranslated(), $data, TRUE);
     $this->assertDraftRemainsUnpublished($translation);
     static::validate($translation);

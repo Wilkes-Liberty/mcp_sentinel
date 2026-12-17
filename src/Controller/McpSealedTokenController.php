@@ -148,11 +148,14 @@ final class McpSealedTokenController extends ControllerBase {
     // nothing.
     $action = Url::fromRoute(McpSealedTokenRevealCsrfDenySubscriber::ROUTE)
       ->toString();
+    // Built outside the render array. Concatenation inside the array
+    // is indented as an array item and fails Drupal.Arrays.Array.
+    $template = '<form method="post" action="{{ action }}">'
+      . '<button type="submit" class="button button--primary">'
+      . '{{ label }}</button></form>';
     $build['reveal'] = [
       '#type' => 'inline_template',
-      '#template' => '<form method="post" action="{{ action }}">'
-        . '<button type="submit" class="button button--primary">'
-        . '{{ label }}</button></form>',
+      '#template' => $template,
       '#context' => [
         'action' => $action,
         'label' => $this->t('Show sealed token'),
