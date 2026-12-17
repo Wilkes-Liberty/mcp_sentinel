@@ -6,6 +6,45 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.8.3] - 2026-12-17
+
+### Changed
+- Shipped `*.info.yml` files now declare `php: 8.2`, matching
+  `composer.json`, so Drupal's installer and status report refuse
+  PHP 8.1. The packaged tarball no longer includes
+  `phpstan.operator.neon` or `phpstan.operator-baseline.neon`.
+  Test modules still omit `php:`. Product behavior on PHP 8.2+ is
+  unchanged.
+
+### Docs
+- Operator-facing headings and live comments no longer embed internal
+  ticket, slice, or CI run ids. Kill-switch, audit, and governed-SQL
+  behavior is unchanged.
+
+  CI ignores sixteen more `webonyx/graphql-php` denial-of-service
+  advisories, CI only. Each is fixed on 15.43.1–15.53.2 and has no 14.x
+  fix. `drupal/graphql` 4.x, pulled in by `graphql_compose` ^2.4, still
+  pins graphql-php ^14.8. Site installs still report them. README and
+  INSTALL now name those later advisories, not only the original three.
+
+  The declared Drupal 11 floor is 11.4. Drupal 11.3 ended on 16 December
+  2026, and SA-CORE-2026-020 has no 11.3 release. 10.6 stays, because
+  10.6.24 includes that fix.
+
+### Tests
+- CI installs `composer/installers` 2.4 in the audit scaffold, which fixes
+  PKSA-34nn-8jjm-w4x3. The Drupal 10.6 CI jobs ignore two `masterminds/html5`
+  advisories, CI only, because `drupal/core-recommended` 10.6 pins html5
+  ~2.10.0 and no fixed release fits that pin. Site installs still report
+  both advisories.
+- Kernel coverage now reaches the update hooks PHPUnit still skipped:
+  `mcp_sentinel_update_10011`, `10013`–`10017`, `10020`, and `10023`, plus
+  approval `10001`–`10004`. The ordered chain runs through 10023. Product
+  behavior is unchanged.
+- Kernel and unit tests now share one principal-context holder helper and
+  one owning-test-module handler stub. Copied `holder()` aliases and
+  `loadNsSpoofClass()` loaders are gone. Product behavior is unchanged.
+
 ## [3.8.2] - 2026-12-10
 
 ### Changed
