@@ -6,20 +6,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Security
-- `view mcp sentinel audit log` is a restricted permission. The log and
-  its export include old and new values of changed entity fields and do
-  not re-check entity or field access.
-- Audit CSV export prefixes a cell with `'` when the first character
-  after a BOM or leading whitespace is `=`, `+`, `-`, or `@`, so a
-  spreadsheet opens the cell as text.
-
-### Docs
-- `SECURITY.md` maps each agent route and Tool plugin to the service
-  that enforces the access decision.
-- Library versions in `mcp_sentinel.libraries.yml` are `3.x`, the
-  release line packaged from the `1.x` branch.
-
 ## [3.8.3] - 2026-12-17
 
 ### Changed
