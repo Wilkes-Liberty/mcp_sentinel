@@ -128,14 +128,14 @@ and `checkGovernedDiscoveryAccess()` hooks, the final `checkAccess()` and
 `reservedNestedMapAllowlists()` returns field-definition rules for
 a `fields` map (empty on tools that do not write entities).
 `principalContext()` returns the frozen
-principal + tenant context sealed at the request boundary
-(DEV-844 / DEV-839). It throws when the dispatcher is missing or no
+principal + tenant context sealed at the request boundary.
+It throws when the dispatcher is missing or no
 principal is sealed; it never returns an empty context and never
 reads the request attribute.
 `auditGovernedRead()` writes one allow-path read
 row (`config_read`, `config_list`, or `tool_read`) with the
 introspected `iss|sub|actor` key and token-derived tenant from
-that frozen context (DEV-974). Callers must not pass identity
+that frozen context. Callers must not pass identity
 keys; they are stripped. A missing principal, or a network call
 with no tenant, fails closed and writes `denied_access`. The
 base class also writes `tool_read` after a successful Read or
@@ -221,8 +221,7 @@ sources skip that scope check. JSON:API, GraphQL, and
   `container.modules`, or delete the compile-refusal
   parameter. Neither case writes a refusal audit row;
   after a deletion the hook stays refused. The runtime
-  `core.extension` cross-check is tracked as the
-  DEV-1043 follow-up and is not implemented yet.
+  `core.extension` cross-check is not implemented yet.
   Provider attribution uses the longest
   path prefix.
   Sites on 3.4.0 apply this with `drush cr`, not
@@ -312,7 +311,7 @@ sealed-token HTTP calls require a tenant claim. The dispatcher
 validates and returns the context the holder sealed at the
 request boundary, not a rebuild from request attributes.
 
-### Migration: Paladin tokens required (DEV-844)
+### Migration: Paladin tokens required
 
 Governed Tool plugins no longer accept cookie sessions, role-fallback
 accounts, or claimless stdio. There is no bypass. Issue Paladin
@@ -330,7 +329,7 @@ Queue and Drush open a deny-only overlay that hides the request
 seal and never stores a caller-built context. There is no API that
 accepts a context object from callers. Governed tools refuse
 (`missing_principal`) while that overlay is open until a hop
-token (DEV-844) supplies a Paladin principal. The overlay is
+token supplies a Paladin principal. The overlay is
 opened through `mcp_sentinel.principal_context_job`
 (`begin()` / `end($handle)` / `run()`). `end()` requires the
 handle `begin()` returned. `enterJobScope()` returns a

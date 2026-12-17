@@ -153,7 +153,7 @@ consuming the handoff on GET. No database rollback. The
 CSRF-deny subscriber is gone after revert; rebuild caches
 (`drush cr`) so the previous GET consume route loads.
 
-## Webhook event names are a hard allowlist (DEV-1209)
+## Webhook event names are a hard allowlist
 
 Unknown names are refused on settings save, `dispatch()`,
 `enqueueForEvent()`, the worker, requeue, and replay. Settings

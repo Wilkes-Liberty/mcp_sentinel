@@ -436,7 +436,7 @@ break-glass their own stop. The audit row is
 `agent_kill_break_glass`, not a confirm / extend / lift row.
 
 Rehearse this with `McpKillSwitchFreezeHoldTest` alongside the
-scheduled kill-switch drill (DEV-855).
+scheduled kill-switch drill.
 
 ## Held webhook deliveries
 

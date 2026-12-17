@@ -183,7 +183,7 @@ PALADIN_TOKEN=ACCESS_TOKEN drush mcp-sentinel:kill-break-glass BATCH --operator=
 ```
 
 Run the break-glass cases in `McpKillSwitchFreezeHoldTest`
-alongside the scheduled kill-switch drill (DEV-855). New admits and
+alongside the scheduled kill-switch drill. New admits and
 in-flight governed writes are refused as soon as the stop is
 recorded.
 
