@@ -593,20 +593,18 @@ class McpEvidenceGuard {
   /**
    * Whether the chain's configured signing key resolves to usable material.
    *
-   * Mirrors the resolution audit_chain itself performs on append, because the
-   * chain deliberately *writes unkeyed* rather than dropping a row when the
-   * key will not resolve — correct for ordinary auditing, disqualifying for
-   * the evidence-required class. A first-class signing-status API on the
-   * chain would remove this duplication; until then the check reads the same
-   * config key and Key entity the chain does.
+   * Mirrors the resolution audit_chain performs on append. The chain
+   * writes unkeyed rather than dropping a row when the key will not
+   * resolve. That is fine for ordinary auditing and not enough for an
+   * evidence-required action. Resolution is shared with the sealer and
+   * the policy-bundle registry.
    */
   private function signingKeyResolves(): bool {
-    $keyId = (string) ($this->configFactory->get('audit_chain.settings')->get('hash_key') ?? '');
-    if ($keyId === '' || $this->keyRepository === NULL) {
-      return FALSE;
-    }
-    $key = $this->keyRepository->getKey($keyId);
-    return $key !== NULL && (string) $key->getKeyValue() !== '';
+    $material = McpAuditChainSigningKey::material(
+      $this->configFactory,
+      $this->keyRepository,
+    );
+    return $material !== NULL;
   }
 
 }

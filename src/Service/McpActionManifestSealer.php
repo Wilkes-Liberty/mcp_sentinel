@@ -223,16 +223,7 @@ final class McpActionManifestSealer {
    * Signing key material, or NULL when the evidence-guard path would fail.
    */
   private function signingKeyMaterial(): ?string {
-    $keyId = (string) ($this->configFactory->get('audit_chain.settings')->get('hash_key') ?? '');
-    if ($keyId === '' || $this->keyRepository === NULL) {
-      return NULL;
-    }
-    $key = $this->keyRepository->getKey($keyId);
-    if ($key === NULL) {
-      return NULL;
-    }
-    $material = (string) $key->getKeyValue();
-    return $material === '' ? NULL : $material;
+    return McpAuditChainSigningKey::material($this->configFactory, $this->keyRepository);
   }
 
   /**

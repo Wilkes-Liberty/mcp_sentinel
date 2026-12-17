@@ -17,6 +17,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class McpAuditFilterForm extends FormBase {
 
+  use McpHiddenTokenFilterTrait;
+
   /**
    * {@inheritdoc}
    */
@@ -102,23 +104,6 @@ final class McpAuditFilterForm extends FormBase {
     ];
 
     return $form;
-  }
-
-  /**
-   * Removes the hidden form_build_id and form_id inputs from GET forms.
-   *
-   * These hidden fields would clutter the query string. Called as a
-   * #process callback so it runs after the default form processing.
-   *
-   * @param array $element
-   *   The form element being processed.
-   *
-   * @return array
-   *   The processed element with hidden system fields removed.
-   */
-  public static function removeHiddenTokens(array $element): array {
-    unset($element['form_build_id'], $element['form_id'], $element['form_token']);
-    return $element;
   }
 
   /**

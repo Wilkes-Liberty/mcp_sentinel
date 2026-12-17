@@ -5,7 +5,8 @@ administer mcp sentinel:
 
 view mcp sentinel audit log:
   title: 'View MCP Sentinel audit log'
-  description: 'View the log of all operations performed by AI agents via MCP.'
+  description: 'View agent operations, including old and new values of changed entity fields. The log and its export do not re-check entity or field access.'
+  restrict access: true
 
 access mcp sentinel context:
   title: 'Access MCP Sentinel context endpoint'
