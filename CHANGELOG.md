@@ -15,9 +15,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   hook can run with no matching pre. That path is now a no-op. Every
   overlay handle `preCommand()` still opened is still closed.
 
-### Docs
-- Drop stale Drupal 11.0 and 11.1 claims from core-floor comments. The supported floor is unchanged.
-
 ## [3.9.1] - 2026-12-17
 
 ### Docs
