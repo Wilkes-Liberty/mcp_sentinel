@@ -13,17 +13,16 @@ use Drupal\mcp_sentinel\McpPolicyProfileInterface;
  *
  * Declared as an annotation rather than a #[ConfigEntityType] attribute so the
  * module runs on every core version it claims. Attribute-based entity types
- * arrived in Drupal 11.1: on 10.6 and 11.0, EntityTypeManager uses
+ * arrived in Drupal 11.1: on 10.6, EntityTypeManager uses
  * AnnotatedClassDiscovery and reads annotations only, so an attribute is not
  * ignored gracefully — the entity type simply never exists, and every service
  * touching it fails. From 11.1 discovery is AttributeDiscoveryWithAnnotations,
  * which reads both, so the annotation keeps working there.
  *
- * Revisit when the floor reaches 11.1: annotations are deprecated in Drupal 11
- * and removed in Drupal 13 (they still work on 12). Convert to a
- * #[ConfigEntityType] attribute, keeping the annotation until 10.6 is out of
- * core_version_requirement — not before. Adding only the attribute would
- * hide the entity type on 10.6.
+ * Annotations are deprecated in Drupal 11 and removed in Drupal 13 (they still
+ * work on 12). Convert to a #[ConfigEntityType] attribute, keeping the
+ * annotation until 10.6 leaves core_version_requirement — not before. Adding
+ * only the attribute would hide the entity type on 10.6.
  *
  * @ConfigEntityType(
  *   id = "mcp_policy_profile",

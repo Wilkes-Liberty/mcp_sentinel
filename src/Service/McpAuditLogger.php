@@ -791,14 +791,13 @@ class McpAuditLogger {
    * Returns an entity's pre-save original, across every supported core version.
    *
    * Drupal 11.2 added EntityInterface::getOriginal() and deprecated the magic
-   * ->original property that preceded it. Below 11.2 — which includes 10.6,
-   * 11.0 and 11.1, all inside this module's core_version_requirement — the
-   * method does not exist, so calling it is a fatal rather than a graceful
-   * miss. Probing for the method keeps the module on the supported API wherever
-   * it exists and touches the deprecated property only where nothing else is
-   * available.
+   * ->original property that preceded it. Drupal 10.6 has no getOriginal();
+   * calling it is a fatal rather than a graceful miss. Probing for the method
+   * keeps the module on the supported API wherever it exists and touches the
+   * deprecated property only where nothing else is available.
    *
-   * Remove once the floor reaches 11.2 and call getOriginal() directly.
+   * Remove the probe when 10.6 leaves core_version_requirement and call
+   * getOriginal() directly.
    *
    * @param \Drupal\Core\Entity\EntityInterface $entity
    *   The entity being saved.
