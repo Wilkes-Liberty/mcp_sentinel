@@ -310,8 +310,8 @@ final class McpChangeDiffTest extends KernelTestBase {
     $original->set('nid', 999);
 
     // Attach original to entity as Drupal core does during presave.
-    // setOriginal() arrived in Drupal 11.2; below that (10.6, 11.0, 11.1) the
-    // magic property it replaced is the only way in.
+    // setOriginal() arrived in Drupal 11.2; below that the magic property it
+    // replaced is the only way in.
     if (method_exists($node, 'setOriginal')) {
       $node->setOriginal($original);
     }
