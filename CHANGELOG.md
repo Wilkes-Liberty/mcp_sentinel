@@ -6,6 +6,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.9.2] - 2026-12-18
+
+### Fixed
+- `drush user:login` no longer exits 1 from MCP Sentinel's post-command
+  hook. `user:login` is Bootstrap NONE, so the module command file is
+  discovered only after FULL bootstrap inside the command, and the post
+  hook can run with no matching pre. That path is now a no-op. Every
+  overlay handle `preCommand()` still opened is still closed.
+
+### Docs
+- Drop stale Drupal 11.0 and 11.1 claims from core-floor comments. The supported floor is unchanged.
+
 ## [3.9.1] - 2026-12-17
 
 ### Docs
