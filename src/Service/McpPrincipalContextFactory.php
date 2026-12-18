@@ -480,6 +480,9 @@ final class McpPrincipalContextFactory {
   public function fromRequest(?Request $request): McpPrincipalContext {
     $claims = $this->validatedClaims($request);
     if ($claims === []) {
+      // The test hook runs only when validated claims are absent.
+      // extensionFallbackClaims() keeps iss, sub, azp, and tenant.
+      // Scopes and act from that hook never become the principal.
       $claims = $this->extensionFallbackClaims($request);
     }
     $network = $this->isNetworkCall($request);

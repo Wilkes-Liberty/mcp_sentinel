@@ -142,6 +142,8 @@ final class GraphqlGovernanceSubscriber implements EventSubscriberInterface {
       );
     }
     catch (McpPrincipalContextDeniedException) {
+      // The caller sees the fixed message. The specific reason stays
+      // in the audit row the dispatcher already wrote.
       throw new Error(McpDenyExplainer::CALLER_MESSAGE);
     }
   }

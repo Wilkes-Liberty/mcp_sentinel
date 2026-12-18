@@ -106,6 +106,9 @@ final class McpGovernanceReadiness {
       return $this->denied(McpGovernanceReadinessReason::OauthProviderMissing);
     }
     if ((bool) $settings->get('governed_role_fallback')) {
+      // Role fallback is a development escape. A site that still has
+      // it on is not production-ready, so the connector contract fails
+      // closed even though evaluate() can still admit that escape.
       return $this->denied(McpGovernanceReadinessReason::DevelopmentFallbackEnabled);
     }
 
@@ -170,10 +173,15 @@ final class McpGovernanceReadiness {
       );
 
     if (!$surface->isDedicated() && !$designated && !$fallback) {
+      // Ordinary JSON:API or GraphQL traffic with no designated token
+      // stays neutral. Sentinel does not govern a human session.
       return McpGovernanceReadinessResult::notApplicable();
     }
 
     if ($fallback) {
+      // The development escape still requires the module, the audit
+      // chain, and an enabled profile for the account's roles. It does
+      // not satisfy contractStatus().
       $request?->attributes->set(
         McpPrincipalContext::FALLBACK_ATTRIBUTE,
         TRUE,

@@ -74,6 +74,8 @@ final class McpApprovalDecisionForm extends ConfirmFormBase {
   public function buildForm(array $form, FormStateInterface $form_state, ?McpApprovalRequestInterface $mcp_approval_request = NULL, string $decision = 'approve'): array {
     $this->request = $mcp_approval_request;
     $this->decision = $decision === 'deny' ? 'deny' : 'approve';
+    // ConfirmFormBase adds the form token. These routes do not set
+    // _csrf_token; that token is the CSRF check for approve and deny.
     $form = parent::buildForm($form, $form_state);
     if ($this->request === NULL) {
       return $form;
@@ -81,6 +83,8 @@ final class McpApprovalDecisionForm extends ConfirmFormBase {
     $context = $this->reviewerContext->build($this->request);
     $form['reviewer_context'] = $this->reviewerContext->toRenderArray($context);
     if ($this->decision === 'approve' && empty($context['visible'])) {
+      // An unsealed request cannot be approved. Deny stays
+      // available so a reviewer can reject what they cannot read.
       $form['actions']['submit']['#access'] = FALSE;
     }
     return $form;

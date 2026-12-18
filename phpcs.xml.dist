@@ -3,7 +3,7 @@
   <description>Drupal coding standards for MCP Sentinel.</description>
 
   <file>.</file>
-  <arg name="extensions" value="php,module,inc,install,test,info.yml,yml"/>
+  <arg name="extensions" value="php,module,inc,install,test,info.yml,yml,css,js,twig"/>
   <arg name="colors"/>
   <arg value="sp"/>
 
@@ -12,4 +12,10 @@
 
   <rule ref="Drupal"/>
   <rule ref="DrupalPractice"/>
+
+  <!-- JS null is a value, not the PHP constant. The uppercase-null sniff
+       would force a syntax error. -->
+  <rule ref="Generic.PHP.UpperCaseConstant">
+    <exclude-pattern>*.js</exclude-pattern>
+  </rule>
 </ruleset>

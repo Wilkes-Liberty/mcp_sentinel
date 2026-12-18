@@ -198,9 +198,12 @@ final class McpSealedTokenManager {
       $body['tnt'] = $tenant;
     }
     $bodyEncoded = $this->b64(json_encode($body, JSON_THROW_ON_ERROR));
+    // The MAC covers the prefix jti and the body, so neither half can
+    // be swapped onto a signature from a different token.
     $sig = $this->b64(hash_hmac('sha256', $jti . '.' . $bodyEncoded, $this->material(), TRUE));
     $token = self::PREFIX . $jti . '.' . $bodyEncoded . '.' . $sig;
 
+    // The table stores a hash of the whole bearer, not the bearer.
     $this->database->insert(self::TABLE)->fields([
       'jti' => $jti,
       'client_id' => $clientId,
@@ -273,12 +276,17 @@ final class McpSealedTokenManager {
       $this->material(),
       TRUE,
     ));
+    // Timing-safe compare. A plain equality check would leak the MAC.
     if (!hash_equals($expected, $sig)) {
       return $this->deny(McpSealedTokenDenyReason::BadSignature, [
         'jti' => $jti,
       ]);
     }
+    // The body is parsed only after the MAC matches. Until then it is
+    // attacker-controlled.
     $body = json_decode((string) $this->unb64($bodyEncoded), TRUE);
+    // The MAC already covers the prefix jti. The body must name that
+    // same jti so a signed payload cannot point at a different row.
     if (!is_array($body)
       || ($body['jti'] ?? NULL) !== $jti
       || !is_string($body['cid'] ?? NULL)
@@ -318,12 +326,18 @@ final class McpSealedTokenManager {
     if ((int) $row['expires'] <= $now) {
       return $this->deny(McpSealedTokenDenyReason::Expired, $rowContext);
     }
+    // A valid MAC is not enough. The stored hash proves this exact
+    // bearer was minted. The plaintext is not in the table.
     if (!hash_equals((string) $row['token_hash'], $this->hashToken($token))) {
       return $this->deny(McpSealedTokenDenyReason::HashMismatch, $rowContext);
     }
+    // Designation is checked again at verify time. Removing a client
+    // must stop tokens that have not expired yet.
     if (!in_array((string) $row['client_id'], $this->designatedClientIds(), TRUE)) {
       return $this->deny(McpSealedTokenDenyReason::ClientNotDesignated, $rowContext);
     }
+    // The signed client and uid must be the row's. A body cannot aim
+    // this jti at a different consumer or account.
     if ((string) $row['client_id'] !== $clientId) {
       return $this->deny(McpSealedTokenDenyReason::AudienceMismatch, $rowContext);
     }
@@ -337,6 +351,8 @@ final class McpSealedTokenManager {
     if (!$consumer->isPublished()) {
       return $this->deny(McpSealedTokenDenyReason::ConsumerUnpublished, $rowContext);
     }
+    // A later owner change invalidates tokens that were minted for the
+    // previous owner. The row uid is not a frozen grant.
     if ((int) $consumer->getOwnerId() !== (int) $row['uid']) {
       return $this->deny(McpSealedTokenDenyReason::OwnerMismatch, $rowContext);
     }
@@ -348,6 +364,9 @@ final class McpSealedTokenManager {
       return $this->deny(McpSealedTokenDenyReason::AccountBlocked, $rowContext);
     }
 
+    // Scopes come from the signed body. The MAC covers them, so the
+    // stored row is the revocation and audience record, not a second
+    // scope list an operator can widen after mint.
     $scopes = is_array($body['scp'] ?? NULL)
       ? array_values(array_filter($body['scp'], 'is_string'))
       : [];
@@ -523,6 +542,8 @@ final class McpSealedTokenManager {
    * HMAC material. Site-local; never exported as config.
    */
   private function material(): string {
+    // Hash salt and the Drupal private key are not configuration, so a
+    // config export cannot verify tokens minted on another site.
     return hash(
       'sha256',
       (string) $this->settings->get('hash_salt', '') . $this->privateKey->get(),
