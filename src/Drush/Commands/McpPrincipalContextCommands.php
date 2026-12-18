@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Drupal\mcp_sentinel\Drush\Commands;
 
 use Consolidation\AnnotatedCommand\Hooks\HookManager;
-use Drupal\mcp_sentinel\Service\McpJobScopeHandle;
 use Drupal\mcp_sentinel\Service\McpPrincipalContextJob;
 use Drush\Attributes as CLI;
 use Drush\Commands\AutowireTrait;
@@ -24,6 +23,15 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * (`missing_principal`) until a hop token supplies a Paladin
  * principal.
  *
+ * user:login is Bootstrap NONE. PRE_COMMAND_HOOK therefore
+ * runs before Drupal module command files exist.
+ * LoginCommands::login() then calls doBootstrap(FULL).
+ * DrupalBoot8::addDrupalModuleDrushCommands() registers this
+ * class, and POST_COMMAND_HOOK fires on an instance whose
+ * preCommand() never ran. An empty handle stack is a no-op so
+ * that path cannot fail a successful read command. Every handle
+ * preCommand() pushed is still closed.
+ *
  * @internal Queue items open the overlay in the worker, not here.
  */
 final class McpPrincipalContextCommands extends DrushCommands {
@@ -31,9 +39,15 @@ final class McpPrincipalContextCommands extends DrushCommands {
   use AutowireTrait;
 
   /**
-   * Handle for the overlay opened by preCommand().
+   * Overlay handles opened by preCommand() and not yet closed.
+   *
+   * Innermost last. A stack, not a single slot: Drush can nest
+   * invocations, and a post-command hook can fire twice. The
+   * matching postCommand() pops. An empty stack is a no-op.
+   *
+   * @var list<\Drupal\mcp_sentinel\Service\McpJobScopeHandle>
    */
-  private ?McpJobScopeHandle $handle = NULL;
+  private array $handles = [];
 
   /**
    * Constructs the Drush hook command file.
@@ -56,21 +70,26 @@ final class McpPrincipalContextCommands extends DrushCommands {
    */
   #[CLI\Hook(type: HookManager::PRE_COMMAND_HOOK, target: '*')]
   public function preCommand(): void {
-    $this->handle = $this->job->begin();
+    $this->handles[] = $this->job->begin();
   }
 
   /**
    * Ends the job overlay after the command returns.
+   *
+   * No matching preCommand() is a no-op, not an exception. The
+   * user:login dispatch opens this command file only after FULL
+   * bootstrap inside the command body, so POST_COMMAND_HOOK can
+   * run on a fresh instance. A missing handle must not fail the
+   * command; an opened handle must still be closed (fail-closed
+   * overlay).
    */
   #[CLI\Hook(type: HookManager::POST_COMMAND_HOOK, target: '*')]
   public function postCommand(): void {
-    if ($this->handle === NULL) {
-      throw new \LogicException(
-        'postCommand() requires a matching preCommand().',
-      );
+    if ($this->handles === []) {
+      return;
     }
-    $this->job->end($this->handle);
-    $this->handle = NULL;
+    $handle = array_pop($this->handles);
+    $this->job->end($handle);
   }
 
 }
