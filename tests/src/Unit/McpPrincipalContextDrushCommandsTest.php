@@ -32,12 +32,7 @@ final class McpPrincipalContextDrushCommandsTest extends UnitTestCase {
    */
   public function testHooksOpenDenyOnlyOverlay(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());
-    $commands = new McpPrincipalContextCommands(
-      new McpPrincipalContextJob(
-        $holder,
-        $this->createMock(LoggerInterface::class),
-      ),
-    );
+    $commands = $this->commands($holder);
     $commands->preCommand();
     $this->assertTrue($holder->inJobScope());
     $this->assertNull($holder->get());
@@ -54,18 +49,83 @@ final class McpPrincipalContextDrushCommandsTest extends UnitTestCase {
    */
   public function testSecondInvocationDoesNotThrowResealRefused(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());
-    $commands = new McpPrincipalContextCommands(
-      new McpPrincipalContextJob(
-        $holder,
-        $this->createMock(LoggerInterface::class),
-      ),
-    );
+    $commands = $this->commands($holder);
     $commands->preCommand();
     $commands->postCommand();
     $commands->preCommand();
     $this->assertTrue($holder->inJobScope());
     $commands->postCommand();
     $this->assertFalse($holder->inJobScope());
+  }
+
+  /**
+   * Post-command without a matching pre is a no-op (user:login dispatch).
+   *
+   * LoginCommands is Bootstrap NONE, so PRE_COMMAND_HOOK runs before
+   * Drupal module command files exist. login() then doBootstrap(FULL),
+   * DrupalBoot8::addDrupalModuleDrushCommands() constructs this class,
+   * and POST_COMMAND_HOOK fires on that new instance. Throwing here
+   * is what made `drush user:login` exit 1 after a successful read.
+   *
+   * @covers ::postCommand
+   */
+  public function testUserLoginDispatchPostWithoutPreIsNoOp(): void {
+    $holder = new McpPrincipalContextHolder(new RequestStack());
+    $commands = $this->commands($holder);
+    $commands->postCommand();
+    $this->assertFalse($holder->inJobScope());
+    $this->assertNull($holder->get());
+  }
+
+  /**
+   * A second post-command hook after a closed pair is a no-op.
+   *
+   * @covers ::preCommand
+   * @covers ::postCommand
+   */
+  public function testExtraPostCommandAfterPairIsNoOp(): void {
+    $holder = new McpPrincipalContextHolder(new RequestStack());
+    $commands = $this->commands($holder);
+    $commands->preCommand();
+    $commands->postCommand();
+    $commands->postCommand();
+    $this->assertFalse($holder->inJobScope());
+  }
+
+  /**
+   * Nested preCommand() calls each get a matching postCommand() close.
+   *
+   * @covers ::preCommand
+   * @covers ::postCommand
+   */
+  public function testNestedPreCommandClosesEveryHandle(): void {
+    $holder = new McpPrincipalContextHolder(new RequestStack());
+    $commands = $this->commands($holder);
+    $commands->preCommand();
+    $commands->preCommand();
+    $this->assertTrue($holder->inJobScope());
+    $commands->postCommand();
+    $this->assertTrue($holder->inJobScope());
+    $commands->postCommand();
+    $this->assertFalse($holder->inJobScope());
+  }
+
+  /**
+   * Builds the hook command file against one holder.
+   *
+   * @param \Drupal\mcp_sentinel\Service\McpPrincipalContextHolder $holder
+   *   Overlay holder for this test.
+   *
+   * @return \Drupal\mcp_sentinel\Drush\Commands\McpPrincipalContextCommands
+   *   Command file under test.
+   */
+  private function commands(McpPrincipalContextHolder $holder): McpPrincipalContextCommands {
+    return new McpPrincipalContextCommands(
+      new McpPrincipalContextJob(
+        $holder,
+        $this->createMock(LoggerInterface::class),
+      ),
+    );
   }
 
 }

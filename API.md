@@ -338,8 +338,12 @@ presents that matching handle. Site code must not call either
 method. The holder service is `public: false`.
 `sealForJob()` and `resetForJob()` are removed. Drush opens the
 overlay via PRE/POST_COMMAND_HOOK (`*` — every command). A
-Drush-hosted stdio server is therefore never admitted for
-governed tools.
+post hook with no matching pre is a no-op: `user:login` is
+Bootstrap NONE, so this command file is discovered only after
+`doBootstrap(FULL)` inside the command, and POST_COMMAND_HOOK
+then fires on a fresh instance. Every handle `preCommand()`
+opened is still closed. A Drush-hosted stdio server is
+therefore never admitted for governed tools.
 
 ### Agent kill switch
 

@@ -970,6 +970,73 @@ final class McpPrincipalContextDispatchTest extends KernelTestBase {
   }
 
   /**
+   * Post-command without a matching pre is a no-op (user:login dispatch).
+   *
+   * LoginCommands is Bootstrap NONE. PRE_COMMAND_HOOK therefore
+   * runs before Drupal module command files exist. login() then
+   * doBootstrap(FULL), DrupalBoot8::addDrupalModuleDrushCommands()
+   * constructs McpPrincipalContextCommands, and POST_COMMAND_HOOK
+   * fires on that instance. The overlay must stay fail-closed for
+   * a later paired invocation.
+   */
+  public function testDrushPostHookWithoutPreIsNoOpAndStillFailClosed(): void {
+    $stack = $this->container->get('request_stack');
+    $popped = [];
+    while ($stack->getCurrentRequest() !== NULL
+      && $stack->getCurrentRequest() !== $stack->getMainRequest()) {
+      $popped[] = $stack->pop();
+    }
+    $leftover = $stack->getMainRequest();
+    $this->assertNotNull($leftover);
+    $holder = $this->principalContextHolder();
+    $holder->resetForTest();
+    $commands = new McpPrincipalContextCommands(
+      new McpPrincipalContextJob(
+        $holder,
+        $this->createMock(LoggerInterface::class),
+      ),
+    );
+    $leftover->attributes->set(McpPrincipalContext::CLAIMS_ATTRIBUTE, [
+      'iss' => 'https://idp.example/realms/agents',
+      'sub' => 'human-1',
+      'azp' => 'agent-client',
+      'tenant' => 'tenant-a',
+    ]);
+
+    $commands->postCommand();
+    $this->assertFalse($holder->inJobScope());
+    $this->assertNull($holder->get());
+
+    $before = $this->deniedAccessCount();
+    $commands->preCommand();
+    $this->assertTrue($holder->inJobScope());
+    $ran = FALSE;
+    try {
+      $this->dispatcher()->dispatch(
+        static function (array $args, McpPrincipalContext $ctx) use (&$ran): string {
+          $ran = TRUE;
+          return $ctx->subject();
+        },
+        ['note' => 'ok'],
+        'mcp_sentinel_principal_context_probe',
+      );
+      $this->fail('A Drush overlay must refuse governed tools.');
+    }
+    catch (McpPrincipalContextDeniedException $e) {
+      $this->assertFalse($ran);
+      $this->assertSame(
+        McpPrincipalContextDeniedException::MISSING_PRINCIPAL,
+        $e->reasonCode,
+      );
+    }
+    $this->assertSame($before + 1, $this->deniedAccessCount());
+    $commands->postCommand();
+    $this->assertFalse($holder->inJobScope());
+    $this->assertNull($holder->get());
+    $this->restoreRequestStack($popped);
+  }
+
+  /**
    * Web-cron jobs run under a deny-only overlay, not the request principal.
    */
   public function testWebCronOverlayDeniesGovernedTools(): void {
