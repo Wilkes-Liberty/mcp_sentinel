@@ -53,7 +53,7 @@ final class McpDraftResourceTest extends BrowserTestBase {
    */
   public function testDraftContinuation(): void {
     $this->drupalCreateContentType(['type' => 'page']);
-    // Drupal 11.4 deprecates node_access_rebuild(); 10.6 / 11.3 have no
+    // Drupal 11.4 deprecates node_access_rebuild(); 10.6 has no
     // NodeAccessRebuild service.
     if (class_exists(NodeAccessRebuild::class)) {
       \Drupal::service(NodeAccessRebuild::class)->rebuild();
