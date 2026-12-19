@@ -159,10 +159,10 @@ final class McpApprovalRequestListBuilder extends EntityListBuilder {
   /**
    * {@inheritdoc}
    *
-   * The $cacheability parameter arrived in Drupal 11.3, which is this module's
-   * D11 floor, so core passes it on every supported 11.x site and an override
-   * without it silently drops what core handed down. It is optional here so the
-   * signature stays valid on 10.6, where core calls this with one argument.
+   * The $cacheability parameter arrived in Drupal 11.3. Core passes it on
+   * every supported 11.x site, and an override without it silently drops
+   * what core handed down. It is optional here so the signature stays valid
+   * on 10.6, where core calls this with one argument.
    *
    * These operations vary with nothing but the entity's own pending state, and
    * the list builder already carries that entity's cache tags — so there is

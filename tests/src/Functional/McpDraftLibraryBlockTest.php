@@ -72,10 +72,10 @@ final class McpDraftLibraryBlockTest extends BrowserTestBase {
     $this->config('mcp_sentinel.mcp_policy_profile.default')->set('deny_publish', TRUE)->save();
     $this->config('jsonapi.settings')->set('read_only', FALSE)->save();
 
-    // "view unpublished block content" arrived in Drupal 11.4. The previous
-    // minor lane is 11.3, and drupalCreateUser() rejects an unknown
-    // permission, which failed that required job. "administer block content"
-    // already allows unpublished blocks on both releases.
+    // "view unpublished block content" arrived in Drupal 11.4.
+    // drupalCreateUser() rejects an unknown permission, which failed that
+    // required job. "administer block content" already allows unpublished
+    // blocks on both releases.
     $agent = $this->createGovernedAgentAccount([
       'administer paragraphs library',
       'create paragraph library item',
