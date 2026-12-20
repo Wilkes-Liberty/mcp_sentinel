@@ -8,8 +8,7 @@ namespace Drupal\mcp_sentinel\Value;
  * Immutable sealed action manifest (slice 2 of #3616538).
  *
  * The claims plus an HMAC over their canonical JSON. The seal is the
- * contract that later slices bind approval and execution to. Slice 2
- * ships dark: nothing requires a valid manifest to execute.
+ * contract that approval and execution bind to.
  */
 final class McpActionManifest {
 
