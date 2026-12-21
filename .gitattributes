@@ -8,7 +8,12 @@
 *.md  text diff=markdown
 
 # Exclude development, CI, and internal docs from the packaged release tarball.
-/tests              export-ignore
+# "tests" marks every tests directory. "**/tests/**" marks files inside
+# those directories: gitattributes directory patterns do not recurse,
+# and Git 2.56 git archive still shipped tests/src/* with tests or
+# tests/ alone. A leading /tests only ignored the checkout root.
+tests               export-ignore
+**/tests/**         export-ignore
 /.gitattributes     export-ignore
 /.gitignore         export-ignore
 /.gitlab-ci.yml     export-ignore
