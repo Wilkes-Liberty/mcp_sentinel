@@ -164,17 +164,20 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
    * patterns do not mark files inside tests/, so git archive still
    * shipped nested test trees. The packaged tree must match
    * pathHasTestsSegment(): a tests directory segment is not shipped.
+   *
+   * Read HEAD:.gitattributes, not the working tree. On the d.o
+   * layout job, composer scaffold overwrites the checkout
+   * .gitattributes with Drupal core's file.
    */
   public function testGitArchiveOmitsNestedTestsTrees(): void {
-    $attributes = $this->checkoutRoot() . '/.gitattributes';
-    $this->assertFileExists($attributes);
+    $attributes = $this->committedGitAttributes();
     $this->assertStringContainsString(
       '**/tests/**         export-ignore',
-      (string) file_get_contents($attributes),
+      $attributes,
     );
 
     $checkout = $this->scratchDir();
-    $this->assertTrue(copy($attributes, $checkout . '/.gitattributes'));
+    file_put_contents($checkout . '/.gitattributes', $attributes);
     file_put_contents(
       $checkout . '/mcp_sentinel.info.yml',
       "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\nphp: 8.2\n",
@@ -1151,6 +1154,36 @@ SH;
       return [];
     }
     return array_values(array_filter(explode("\n", rtrim($stdout, "\n"))));
+  }
+
+  /**
+   * Committed .gitattributes from the module git toplevel.
+   *
+   * Git archive reads the tree, not the working copy. The d.o
+   * layout scaffold replaces the checkout .gitattributes with
+   * Drupal core's file.
+   *
+   * @return string
+   *   File contents.
+   */
+  private function committedGitAttributes(): string {
+    $git = $this->gitExecutable();
+    $this->assertNotNull($git, 'git must be on PATH to read committed .gitattributes.');
+    $result = $this->runGitCommand($git, $this->checkoutRoot(), [
+      'rev-parse',
+      '--show-toplevel',
+    ]);
+    $this->assertNotNull($result, 'git could not be started.');
+    $this->assertSame(0, $result['status'], $result['stderr']);
+    $toplevel_raw = trim($result['stdout']);
+    $this->assertNotSame('', $toplevel_raw, 'git toplevel must be a path.');
+    $toplevel = realpath($toplevel_raw);
+    $this->assertNotFalse($toplevel, 'git toplevel must resolve.');
+    $show = $this->runGitCommand($git, $toplevel, ['show', 'HEAD:.gitattributes']);
+    $this->assertNotNull($show, 'git could not be started.');
+    $this->assertSame(0, $show['status'], $show['stderr']);
+    $this->assertNotSame('', $show['stdout'], 'HEAD:.gitattributes must not be empty.');
+    return $show['stdout'];
   }
 
   /**
