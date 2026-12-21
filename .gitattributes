@@ -8,10 +8,12 @@
 *.md  text diff=markdown
 
 # Exclude development, CI, and internal docs from the packaged release tarball.
-# tests/ matches every tests directory, including nested modules/*/tests/.
-# A leading /tests only ignored the checkout root and left submodule
-# test trees in the Drupal.org git archive tarball.
-tests/              export-ignore
+# "tests" matches every tests directory, including nested
+# modules/*/tests/. A leading /tests only ignored the checkout root.
+# A trailing tests/ does not mark files inside that directory
+# (gitattributes directory patterns do not recurse), so git archive
+# on Git 2.56 still shipped tests/src/* .
+tests               export-ignore
 /.gitattributes     export-ignore
 /.gitignore         export-ignore
 /.gitlab-ci.yml     export-ignore

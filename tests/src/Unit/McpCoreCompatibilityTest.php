@@ -160,10 +160,11 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
   /**
    * Git archive using this repo's .gitattributes omits nested tests/.
    *
-   * A leading /tests only ignored the checkout root. Drupal.org
-   * packaging uses git archive, so nested submodule test trees still
-   * shipped. The packaged tree must match pathHasTestsSegment(): a
-   * tests directory segment is not shipped.
+   * A leading /tests only ignored the checkout root. A trailing
+   * tests/ does not mark files inside that directory, so git
+   * archive still shipped nested test trees. The packaged tree
+   * must match pathHasTestsSegment(): a tests directory segment
+   * is not shipped.
    */
   public function testGitArchiveOmitsNestedTestsTrees(): void {
     $attributes = $this->checkoutRoot() . '/.gitattributes';
