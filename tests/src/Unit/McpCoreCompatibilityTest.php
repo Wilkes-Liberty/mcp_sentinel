@@ -160,15 +160,18 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
   /**
    * Git archive using this repo's .gitattributes omits nested tests/.
    *
-   * A leading /tests only ignored the checkout root. A trailing
-   * tests/ does not mark files inside that directory, so git
-   * archive still shipped nested test trees. The packaged tree
-   * must match pathHasTestsSegment(): a tests directory segment
-   * is not shipped.
+   * A leading /tests only ignored the checkout root. Directory-only
+   * patterns do not mark files inside tests/, so git archive still
+   * shipped nested test trees. The packaged tree must match
+   * pathHasTestsSegment(): a tests directory segment is not shipped.
    */
   public function testGitArchiveOmitsNestedTestsTrees(): void {
     $attributes = $this->checkoutRoot() . '/.gitattributes';
     $this->assertFileExists($attributes);
+    $this->assertStringContainsString(
+      '**/tests/**         export-ignore',
+      (string) file_get_contents($attributes),
+    );
 
     $checkout = $this->scratchDir();
     $this->assertTrue(copy($attributes, $checkout . '/.gitattributes'));
@@ -195,14 +198,24 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
       'modules/example/tests/src/Nested.php',
       'tests/src/Root.php',
     ]);
+    $this->assertSame(
+      ['.gitattributes'],
+      $this->gitLsFiles($checkout, '.gitattributes'),
+    );
 
     $paths = $this->gitArchivePaths($checkout);
-    $this->assertContains('mcp_sentinel.info.yml', $paths);
-    $this->assertContains('modules/example/example.info.yml', $paths);
-    $this->assertNotContains('tests/src/Root.php', $paths);
+    $listing = implode("\n", $paths);
+    $this->assertContains('mcp_sentinel.info.yml', $paths, $listing);
+    $this->assertContains(
+      'modules/example/example.info.yml',
+      $paths,
+      $listing,
+    );
+    $this->assertNotContains('tests/src/Root.php', $paths, $listing);
     $this->assertNotContains(
       'modules/example/tests/src/Nested.php',
       $paths,
+      $listing,
     );
     foreach ($paths as $path) {
       $this->assertFalse(
@@ -1101,6 +1114,8 @@ SH;
   private function gitArchivePaths(string $checkout): array {
     $archive = $this->scratchDir() . '/packaged.tar';
     $this->runGit($checkout, [
+      '-c',
+      'attr.tree=HEAD',
       'archive',
       '--format=tar',
       '--output=' . $archive,
