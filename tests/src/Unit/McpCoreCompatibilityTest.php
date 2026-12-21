@@ -158,6 +158,60 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
   }
 
   /**
+   * Git archive using this repo's .gitattributes omits nested tests/.
+   *
+   * A leading /tests only ignored the checkout root. Drupal.org
+   * packaging uses git archive, so nested submodule test trees still
+   * shipped. The packaged tree must match pathHasTestsSegment(): a
+   * tests directory segment is not shipped.
+   */
+  public function testGitArchiveOmitsNestedTestsTrees(): void {
+    $attributes = $this->checkoutRoot() . '/.gitattributes';
+    $this->assertFileExists($attributes);
+
+    $checkout = $this->scratchDir();
+    $this->assertTrue(copy($attributes, $checkout . '/.gitattributes'));
+    file_put_contents(
+      $checkout . '/mcp_sentinel.info.yml',
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\nphp: 8.2\n",
+    );
+    mkdir($checkout . '/modules/example/tests/src', 0777, TRUE);
+    file_put_contents(
+      $checkout . '/modules/example/example.info.yml',
+      "name: example\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\nphp: 8.2\n",
+    );
+    file_put_contents(
+      $checkout . '/modules/example/tests/src/Nested.php',
+      "<?php\n",
+    );
+    mkdir($checkout . '/tests/src', 0777, TRUE);
+    file_put_contents($checkout . '/tests/src/Root.php', "<?php\n");
+
+    $this->initGitCheckout($checkout, [
+      '.gitattributes',
+      'mcp_sentinel.info.yml',
+      'modules/example/example.info.yml',
+      'modules/example/tests/src/Nested.php',
+      'tests/src/Root.php',
+    ]);
+
+    $paths = $this->gitArchivePaths($checkout);
+    $this->assertContains('mcp_sentinel.info.yml', $paths);
+    $this->assertContains('modules/example/example.info.yml', $paths);
+    $this->assertNotContains('tests/src/Root.php', $paths);
+    $this->assertNotContains(
+      'modules/example/tests/src/Nested.php',
+      $paths,
+    );
+    foreach ($paths as $path) {
+      $this->assertFalse(
+        $this->pathHasTestsSegment($path),
+        $path . ' has a tests/ segment and must not ship.',
+      );
+    }
+  }
+
+  /**
    * A shipped info.yml without php: 8.2 is a miss; 8.3 is also a miss.
    *
    * Raising the info.yml floor to 8.3 while composer.json stays
@@ -1006,17 +1060,81 @@ SH;
    *   Executable path.
    */
   private function gitExecutable(): ?string {
+    return $this->pathExecutable('git');
+  }
+
+  /**
+   * Absolute path to $name on PATH, or NULL when it is missing.
+   *
+   * @param string $name
+   *   Executable basename.
+   *
+   * @return string|null
+   *   Absolute path, or NULL when it is not on PATH.
+   */
+  private function pathExecutable(string $name): ?string {
     $paths = getenv('PATH');
     if (!is_string($paths) || $paths === '') {
       return NULL;
     }
     foreach (explode(PATH_SEPARATOR, $paths) as $dir) {
-      $candidate = $dir . DIRECTORY_SEPARATOR . 'git';
+      $candidate = $dir . DIRECTORY_SEPARATOR . $name;
       if (is_executable($candidate)) {
         return $candidate;
       }
     }
     return NULL;
+  }
+
+  /**
+   * Paths git archive --format=tar HEAD lists for $checkout.
+   *
+   * Uses the committed .gitattributes, matching Drupal.org packaging.
+   *
+   * @param string $checkout
+   *   Repository root with a committed .gitattributes.
+   *
+   * @return string[]
+   *   Archive member paths, directories included.
+   */
+  private function gitArchivePaths(string $checkout): array {
+    $archive = $this->scratchDir() . '/packaged.tar';
+    $this->runGit($checkout, [
+      'archive',
+      '--format=tar',
+      '--output=' . $archive,
+      'HEAD',
+    ]);
+    $this->assertFileExists($archive);
+
+    $tar = $this->pathExecutable('tar');
+    $this->assertNotNull($tar, 'tar must be on PATH to list the packaged tree.');
+
+    $stderr_file = tempnam(sys_get_temp_dir(), 'mcp-tar-err-');
+    $this->assertNotFalse($stderr_file, 'Could not create a tar stderr file.');
+    $pipes = [];
+    $proc = proc_open(
+      [$tar, '-t', '-f', $archive],
+      [
+        0 => ['pipe', 'r'],
+        1 => ['pipe', 'w'],
+        2 => ['file', $stderr_file, 'w'],
+      ],
+      $pipes,
+    );
+    $this->assertIsResource($proc, 'tar could not be started.');
+    fclose($pipes[0]);
+    $stdout = (string) stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+    $status = proc_close($proc);
+    $stderr = (string) file_get_contents($stderr_file);
+    unlink($stderr_file);
+    $this->assertSame(0, $status, $stderr);
+
+    if ($stdout === '') {
+      return [];
+    }
+    return array_values(array_filter(explode("\n", rtrim($stdout, "\n"))));
   }
 
   /**
