@@ -20,8 +20,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 /**
  * Sealed manifests mint on queue when the signing key resolves.
  *
- * Slice 2 ships dark: a missing key stores nothing, and a present
- * seal is not required for execution.
+ * A missing signing key stores nothing so a mint failure cannot take
+ * down the approval queue.
  *
  * @group mcp_sentinel
  * @group mcp_sentinel_approval
@@ -163,7 +163,7 @@ final class McpActionManifestTest extends KernelTestBase {
   }
 
   /**
-   * Execution still follows the unsealed payload (slice 2 is dark).
+   * Approving a request with a valid sealed manifest executes the delete.
    */
   public function testSealedManifestDoesNotChangeExecution(): void {
     $this->configureSigningKey();

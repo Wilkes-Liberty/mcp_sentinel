@@ -17,9 +17,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *
  * Uses the same audit-chain signing key the evidence guard fails
  * closed on (audit_chain.settings:hash_key). A missing or empty key
- * means this sealer cannot mint or verify — slice 2 then stores
- * nothing, and execution is unchanged. Slice 3 is what starts
- * refusing an unsealed high-impact path.
+ * means this sealer cannot mint or verify.
  */
 final class McpActionManifestSealer {
 
@@ -69,8 +67,8 @@ final class McpActionManifestSealer {
   /**
    * Mints a sealed manifest, or NULL when the signing key will not resolve.
    *
-   * Failures other than a missing key also return NULL so slice 2 cannot
-   * take down the existing approval queue.
+   * Failures other than a missing key also return NULL so a mint
+   * failure cannot take down the approval queue.
    *
    * @param \Drupal\Core\Session\AccountInterface $actor
    *   The requesting principal.
