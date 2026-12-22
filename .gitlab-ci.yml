@@ -16,8 +16,8 @@ include:
 variables:
   _GITLAB_TEMPLATES_REPO: project/gitlab_templates
   _GITLAB_TEMPLATES_REF: main
-  # This module declares `^10.6 || ^11.4 || ^12`, but the default phpunit job
-  # runs against current core only — so neither floor was ever exercised and
+  # This module declares `^11.4 || ^12`, but the default phpunit job
+  # runs against current core only — so the floor was never exercised and
   # the green badge did not mean what it appeared to. OPT_IN_* surfaces the
   # job; _AUTORUN_* ('all') makes it run instead of waiting for someone to
   # press it.
@@ -35,41 +35,16 @@ variables:
   # Run it before tagging; drop `^12` if it stops passing.
   OPT_IN_TEST_NEXT_MAJOR: '1'
   #
-  # PREVIOUS_MAJOR (Drupal 10.6, the D10 floor) is deliberately OFF here, and
-  # the Drupal 10.6 support claim is unchanged — read on before switching it
-  # back on.
+  # PREVIOUS_MAJOR (Drupal 10) is OFF: Drupal 10.6 reached end of life on
+  # 2026-12-11 and this module no longer declares it.
   #
-  # The lane cannot build in this image, for a reason no CI setting reaches.
-  # drupal/simple_oauth ^6.1 pulls league/oauth2-server ^9.0, which pulls
-  # lcobucci/jwt ^5.0; every jwt line in that range either requires ext-sodium
-  # or caps at PHP 8.2:
-  #
-  #   lcobucci/jwt[4.1.0..4.4.x, 5.1.0..5.6.x] require ext-sodium -> missing
-  #   lcobucci/jwt[5.0.0..5.0.x]  require php ~8.1.0 || ~8.2.0 -> php 8.3.32
-  #
-  # The drupalci image ships no ext-sodium, so there is no resolvable point in
-  # the lane at all. The one setting that would make it "pass" is
-  # --ignore-platform-req=ext-sodium, which builds an environment whose crypto
-  # stack matches no real site — green for the wrong reason, which is the
-  # failure mode this pipeline exists to prevent.
-  #
-  # ^10.6 stays verified, on GitHub Actions: .github/workflows/tests.yml runs a
-  # `drupal: '10.6'` leg (pinned ~10.6.0, PHP 8.3, PHPUnit ^9.6) that passes.
-  # This moves WHERE the claim is checked; it does not narrow the claim. Per the
-  # support policy a claim CI does not exercise is not a claim, and that
-  # obligation is still met.
-  #
-  # PostgreSQL draft-continuation coverage is the same pattern: GitHub Actions
-  # runs McpDraftResourceTest, McpDraftTranslationTest, and
-  # McpDraftParagraphTranslationTest against Postgres 16. The published
-  # translation revise test lives in McpDraftTranslationTest, so that Postgres
-  # job runs it. The Drupal 10.6 functional floor for the same file is the
-  # GitHub job "PHPUnit — Functional draft translation (Drupal 10.6)". This
-  # GitLab default lane stays on the template database. Do not treat a green
-  # GitLab phpunit job as PostgreSQL acceptance or as the 10.6 functional floor.
-  #
-  # Missing ext-sodium is filed upstream against project/gitlab_templates. Turn
-  # this lane back on once the image carries it.
+  # PostgreSQL draft-continuation coverage runs on GitHub Actions:
+  # McpDraftResourceTest, McpDraftTranslationTest, and
+  # McpDraftParagraphTranslationTest against Postgres 16. The Drupal 11.4
+  # functional floor for McpDraftTranslationTest is the GitHub job
+  # "PHPUnit — Functional draft translation (Drupal 11.4)". This GitLab
+  # default lane stays on the template database. Do not treat a green
+  # GitLab phpunit job as PostgreSQL acceptance.
   #
   # Set explicitly to 0 (do not leave unset). A Drupal.org schedule or
   # "Run pipeline" form can otherwise opt the lane in; composer then fails
@@ -97,8 +72,7 @@ variables:
   # graphql_compose in require-dev) pins webonyx/graphql-php ^14.8.
   # Sixteen more, published 2026-12-02 through 2026-12-17, are fixed
   # only on 15.43.1–15.53.2. Same pin. Keep this list locked to the
-  # graphql-php IDs in .github/workflows/tests.yml (html5 ignores stay
-  # GitHub-only: core-recommended 10.6). PKSA-hrzh-wpkq-q111 does not
+  # graphql-php IDs in .github/workflows/tests.yml. PKSA-hrzh-wpkq-q111 does not
   # affect 14.x and is not ignored.
   #   PKSA-jvc3-fczg-nkp1  GHSA-3q8h-w9h9-m9mh  <15.43.1
   #   PKSA-z5nx-dgqc-gmgs  GHSA-49ch-qr58-h58v  <15.43.2

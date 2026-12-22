@@ -257,7 +257,7 @@ final class McpApprovalExecutor {
       'manifest_id' => $manifest->id(),
       'idempotency_key' => $manifest->idempotencyKey(),
     ];
-    if (!$executed && $reason !== NULL) {
+    if (!$executed) {
       $metadata['reason'] = $reason;
       $metadata['note'] = $message;
     }
