@@ -58,9 +58,16 @@ final class McpConfigSetValidationTest extends KernelTestBase {
    * tool alone, and every refusal asserts the denied_access row that only the
    * tool writes.
    *
-   * @var string[]
+   * A method, not the $configSchemaCheckerExclusions property: Drupal 12
+   * types that property and Drupal 11 does not, so no redeclaration loads on
+   * both.
+   *
+   * @return string[]
+   *   Config names excluded from schema checking.
    */
-  protected static $configSchemaCheckerExclusions = [self::SCHEMALESS];
+  protected function getConfigSchemaExclusions(): array {
+    return [...parent::getConfigSchemaExclusions(), self::SCHEMALESS];
+  }
 
   /**
    * Payloads the approval-gate listener in this test was offered.
@@ -351,7 +358,7 @@ final class McpConfigSetValidationTest extends KernelTestBase {
    * When validation cannot run, the write is refused and nothing is saved.
    */
   public function testValidatorFailureRefusesTheWrite(): void {
-    $typed = $this->createMock(TypedConfigManagerInterface::class);
+    $typed = $this->createStub(TypedConfigManagerInterface::class);
     $typed->method('hasConfigSchema')->willThrowException(new \RuntimeException('typed config down ' . self::SECRET));
     $this->container->set('mcp_sentinel.config_write_validator', new McpConfigWriteValidator(
       $this->container->get('config.factory'),

@@ -76,7 +76,6 @@ final class McpClassificationEmptyMapRegressionTest extends KernelTestBase {
     $this->installEntitySchema('node');
     $this->installEntitySchema('taxonomy_term');
     $this->installEntitySchema('path_alias');
-    $this->installSchema('system', ['sequences']);
     $this->installAuditChainSchema();
     $this->installSchema('mcp_sentinel', ['mcp_sentinel_content_locks']);
     $this->installConfig(['filter', 'node', 'mcp_sentinel', 'user']);

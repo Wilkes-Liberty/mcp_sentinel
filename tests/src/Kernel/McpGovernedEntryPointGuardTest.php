@@ -72,7 +72,6 @@ final class McpGovernedEntryPointGuardTest extends KernelTestBase {
     parent::setUp();
     $this->installEntitySchema('user');
     $this->installEntitySchema('taxonomy_term');
-    $this->installSchema('system', ['sequences']);
     $this->installConfig(['taxonomy']);
     $this->installAuditChainSchema();
     $this->installSchema('mcp_sentinel', ['mcp_sentinel_content_locks']);

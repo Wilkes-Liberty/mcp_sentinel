@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
+use Drupal\Tests\mcp_sentinel\Traits\McpRuntimeRequirementsTrait;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\mcp_sentinel\Service\McpEvidenceGuard;
 use Drupal\mcp_sentinel\Service\McpAuditLogger;
@@ -38,6 +40,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 final class McpEvidenceRequiredVetoTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;
+  use McpRuntimeRequirementsTrait;
 
   use UserCreationTrait;
 
@@ -645,13 +648,12 @@ final class McpEvidenceRequiredVetoTest extends KernelTestBase {
       new \RuntimeException('simulated store outage'),
     );
 
-    require_once \Drupal::root() . '/core/includes/install.inc';
     require_once \Drupal::root() . '/' . \Drupal::service('extension.list.module')
       ->getPath('mcp_sentinel') . '/mcp_sentinel.install';
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayHasKey('mcp_sentinel_evidence_uncertain', $requirements);
-    $this->assertSame(REQUIREMENT_ERROR, $requirements['mcp_sentinel_evidence_uncertain']['severity']);
+    $this->assertSame(RequirementSeverity::Error, $requirements['mcp_sentinel_evidence_uncertain']['severity']);
 
     mcp_sentinel_cron();
 
@@ -661,7 +663,7 @@ final class McpEvidenceRequiredVetoTest extends KernelTestBase {
     $this->assertTrue($rows[0]['metadata']['evidence']['reconciled']);
     $this->assertArrayNotHasKey(
       'mcp_sentinel_evidence_uncertain',
-      mcp_sentinel_requirements('runtime'),
+      $this->runtimeRequirements(),
     );
   }
 

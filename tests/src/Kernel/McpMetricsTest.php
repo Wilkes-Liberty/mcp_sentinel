@@ -7,6 +7,7 @@ namespace Drupal\Tests\mcp_sentinel\Kernel;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for the McpMetrics dashboard-data service.
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpMetrics
  */
 #[Group('mcp_sentinel')]
+#[RunTestsInSeparateProcesses]
 class McpMetricsTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;

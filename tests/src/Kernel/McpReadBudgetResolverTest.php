@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
+use Drupal\Tests\mcp_sentinel\Traits\McpRuntimeRequirementsTrait;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
 use PHPUnit\Framework\Attributes\Group;
@@ -25,6 +27,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]
 final class McpReadBudgetResolverTest extends KernelTestBase {
+
+  use McpRuntimeRequirementsTrait;
 
   /**
    * {@inheritdoc}
@@ -286,15 +290,14 @@ final class McpReadBudgetResolverTest extends KernelTestBase {
     \Drupal::configFactory()->getEditable('mcp_sentinel.settings')
       ->set('require_finite_read_budgets', FALSE)
       ->save();
-    \Drupal::moduleHandler()->loadInclude('mcp_sentinel', 'install');
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayHasKey('mcp_sentinel_read_budgets', $requirements);
-    $this->assertSame(REQUIREMENT_WARNING, $requirements['mcp_sentinel_read_budgets']['severity']);
+    $this->assertSame(RequirementSeverity::Warning, $requirements['mcp_sentinel_read_budgets']['severity']);
 
     \Drupal::configFactory()->getEditable('mcp_sentinel.settings')
       ->set('require_finite_read_budgets', TRUE)
       ->save();
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayNotHasKey('mcp_sentinel_read_budgets', $requirements);
   }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
+use Drupal\Tests\mcp_sentinel\Traits\McpRuntimeRequirementsTrait;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\McpWebhookEvents;
 use Drupal\mcp_sentinel\Service\McpWebhookQueueManager;
@@ -28,16 +30,24 @@ final class McpWebhookQueueTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;
   use McpWebhookRefusedAuditTestTrait;
+  use McpRuntimeRequirementsTrait;
 
   /**
-   * {@inheritdoc}
+   * Excludes mcp_sentinel.settings from schema checks.
    *
    * Update 10008 still writes leftover webhook keys so 10022 can clear them.
    * Those keys are off the schema on purpose.
+   *
+   * A method, not the $configSchemaCheckerExclusions property: Drupal 12
+   * types that property and Drupal 11 does not, so no redeclaration loads on
+   * both.
+   *
+   * @return string[]
+   *   Config names excluded from schema checking.
    */
-  protected static $configSchemaCheckerExclusions = [
-    'mcp_sentinel.settings',
-  ];
+  protected function getConfigSchemaExclusions(): array {
+    return [...parent::getConfigSchemaExclusions(), 'mcp_sentinel.settings'];
+  }
 
   /**
    * {@inheritdoc}
@@ -174,22 +184,20 @@ final class McpWebhookQueueTest extends KernelTestBase {
    * Accumulated permanent delivery failures warn on the status report.
    *
    * #3613242: 1968 permanently failed deliveries once accumulated with no
-   * signal anywhere; this pins the hook_requirements() surface that makes the
-   * silence loud.
+   * signal anywhere; this pins the hook_runtime_requirements() surface that
+   * makes the silence loud.
    */
   public function testRequirementsWarnsOnPermanentFailures(): void {
-    include_once DRUPAL_ROOT . '/core/includes/install.inc';
-    \Drupal::moduleHandler()->loadInclude('mcp_sentinel', 'install');
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayNotHasKey('mcp_sentinel_webhook_failures', $requirements);
 
     $this->seedDeliveryRow(['status' => 'failed', 'last_attempt' => \Drupal::time()->getRequestTime()]);
     $this->seedDeliveryRow(['status' => 'failed_redirect', 'last_attempt' => \Drupal::time()->getRequestTime()]);
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayHasKey('mcp_sentinel_webhook_failures', $requirements);
-    $this->assertSame(REQUIREMENT_WARNING, $requirements['mcp_sentinel_webhook_failures']['severity']);
+    $this->assertSame(RequirementSeverity::Warning, $requirements['mcp_sentinel_webhook_failures']['severity']);
     $this->assertStringContainsString('2', (string) $requirements['mcp_sentinel_webhook_failures']['value']);
   }
 
@@ -201,10 +209,8 @@ final class McpWebhookQueueTest extends KernelTestBase {
    * delivery is attempted.
    */
   public function testRequirementsWarnsOnUnresolvableSigningKey(): void {
-    include_once DRUPAL_ROOT . '/core/includes/install.inc';
-    \Drupal::moduleHandler()->loadInclude('mcp_sentinel', 'install');
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayNotHasKey('mcp_sentinel_webhook_signing_keys', $requirements);
 
     \Drupal::configFactory()->getEditable('mcp_sentinel.settings')
@@ -220,9 +226,9 @@ final class McpWebhookQueueTest extends KernelTestBase {
         ],
       ])->save();
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayHasKey('mcp_sentinel_webhook_signing_keys', $requirements);
-    $this->assertSame(REQUIREMENT_WARNING, $requirements['mcp_sentinel_webhook_signing_keys']['severity']);
+    $this->assertSame(RequirementSeverity::Warning, $requirements['mcp_sentinel_webhook_signing_keys']['severity']);
     $this->assertStringContainsString('does_not_exist', (string) $requirements['mcp_sentinel_webhook_signing_keys']['value']);
   }
 

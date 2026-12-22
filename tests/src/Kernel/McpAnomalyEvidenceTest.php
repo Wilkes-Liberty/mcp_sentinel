@@ -9,6 +9,7 @@ use Drupal\mcp_sentinel\Service\McpAnomalyEvidence;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -19,6 +20,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 #[CoversClass(McpAnomalyEvidence::class)]
 #[Group('mcp_sentinel')]
+#[RunTestsInSeparateProcesses]
 final class McpAnomalyEvidenceTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;

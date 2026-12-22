@@ -94,7 +94,6 @@ final class McpJsonApiAccessDenyDisclosureTest extends KernelTestBase {
     $this->container->set('logger.channel.mcp_sentinel', $this->denyLog);
     $this->installEntitySchema('user');
     $this->installEntitySchema('node');
-    $this->installSchema('system', ['sequences']);
     $this->installSchema('node', ['node_access']);
     $this->installAuditChainSchema();
     $this->installSchema('mcp_sentinel', ['mcp_sentinel_content_locks']);

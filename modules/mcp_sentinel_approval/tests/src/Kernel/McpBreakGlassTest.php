@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel_approval\Kernel;
 
+use Drupal\Tests\mcp_sentinel\Traits\McpRuntimeRequirementsTrait;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Component\Serialization\Yaml;
@@ -31,6 +33,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 final class McpBreakGlassTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;
+  use McpRuntimeRequirementsTrait;
 
   use UserCreationTrait;
 
@@ -97,7 +100,7 @@ final class McpBreakGlassTest extends KernelTestBase {
     // Freeze time so grant TTL / reaper expiry math is deterministic.
     // Rebind the manager after the mock: installConfig may already have
     // constructed services that captured the real clock.
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturnCallback(fn (): int => $this->now);
     $this->container->set('datetime.time', $time);
     $this->container->set('mcp_sentinel_approval.break_glass', new McpBreakGlassManager(
@@ -329,11 +332,10 @@ final class McpBreakGlassTest extends KernelTestBase {
     $this->assertNotNull($role);
     $role->set('is_admin', TRUE)->save();
 
-    $this->container->get('module_handler')->loadInclude('mcp_sentinel_approval', 'install');
-    $requirements = mcp_sentinel_approval_requirements('runtime');
+    $requirements = $this->runtimeRequirements('mcp_sentinel_approval');
     $this->assertArrayHasKey('mcp_sentinel_approval_mcp_admin_is_admin', $requirements);
     $this->assertSame(
-      REQUIREMENT_ERROR,
+      RequirementSeverity::Error,
       $requirements['mcp_sentinel_approval_mcp_admin_is_admin']['severity'],
       'Status report must ERROR when mcp_admin is is_admin.',
     );
@@ -357,11 +359,10 @@ final class McpBreakGlassTest extends KernelTestBase {
     $this->assertFalse($result['granted'], 'Grant must refuse when mcp_admin is missing.');
     $this->assertStringContainsString('does not exist', $result['message']);
 
-    $this->container->get('module_handler')->loadInclude('mcp_sentinel_approval', 'install');
-    $requirements = mcp_sentinel_approval_requirements('runtime');
+    $requirements = $this->runtimeRequirements('mcp_sentinel_approval');
     $this->assertArrayHasKey('mcp_sentinel_approval_mcp_admin_missing', $requirements);
     $this->assertSame(
-      REQUIREMENT_ERROR,
+      RequirementSeverity::Error,
       $requirements['mcp_sentinel_approval_mcp_admin_missing']['severity'],
       'Status report must ERROR when mcp_admin is missing.',
     );
@@ -444,11 +445,10 @@ final class McpBreakGlassTest extends KernelTestBase {
     $this->assertNotNull($role);
     $role->grantPermission('administer users')->save();
 
-    $this->container->get('module_handler')->loadInclude('mcp_sentinel_approval', 'install');
-    $requirements = mcp_sentinel_approval_requirements('runtime');
+    $requirements = $this->runtimeRequirements('mcp_sentinel_approval');
     $this->assertArrayHasKey('mcp_sentinel_approval_mcp_admin_extra_permissions', $requirements);
     $this->assertSame(
-      REQUIREMENT_ERROR,
+      RequirementSeverity::Error,
       $requirements['mcp_sentinel_approval_mcp_admin_extra_permissions']['severity'],
     );
     $this->assertStringContainsString(
@@ -465,11 +465,10 @@ final class McpBreakGlassTest extends KernelTestBase {
     $this->assertNotNull($role);
     $role->revokePermission('access site reports')->save();
 
-    $this->container->get('module_handler')->loadInclude('mcp_sentinel_approval', 'install');
-    $requirements = mcp_sentinel_approval_requirements('runtime');
+    $requirements = $this->runtimeRequirements('mcp_sentinel_approval');
     $this->assertArrayHasKey('mcp_sentinel_approval_mcp_admin_missing_permissions', $requirements);
     $this->assertSame(
-      REQUIREMENT_WARNING,
+      RequirementSeverity::Warning,
       $requirements['mcp_sentinel_approval_mcp_admin_missing_permissions']['severity'],
     );
     $this->assertStringContainsString(
