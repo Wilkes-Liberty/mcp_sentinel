@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_sentinel_approval\Entity;
 
+use Drupal\Core\Entity\Attribute\ContentEntityType;
 use Drupal\Core\Entity\ContentEntityBase;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
@@ -16,34 +17,30 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
  * Each row records a governed destructive operation that was queued for human
  * approval instead of executing immediately. An authorized human approves or
  * denies it; on approval the stored operation is replayed.
- *
- * Still declared as an annotation; see McpPolicyProfile. Annotations still
- * work on Drupal 12 and are removed in 13.
- *
- * @ContentEntityType(
- *   id = "mcp_approval_request",
- *   label = @Translation("MCP approval request"),
- *   label_collection = @Translation("MCP approval requests"),
- *   label_singular = @Translation("MCP approval request"),
- *   label_plural = @Translation("MCP approval requests"),
- *   base_table = "mcp_approval_request",
- *   admin_permission = "approve mcp sentinel operations",
- *   entity_keys = {
- *     "id" = "id",
- *     "uuid" = "uuid",
- *     "label" = "id",
- *   },
- *   handlers = {
- *     "list_builder" = "Drupal\mcp_sentinel_approval\McpApprovalRequestListBuilder",
- *     "route_provider" = {
- *       "html" = "Drupal\Core\Entity\Routing\AdminHtmlRouteProvider",
- *     },
- *   },
- *   links = {
- *     "collection" = "/admin/reports/mcp-sentinel/approvals",
- *   },
- * )
  */
+#[ContentEntityType(
+  id: 'mcp_approval_request',
+  label: new TranslatableMarkup('MCP approval request'),
+  label_collection: new TranslatableMarkup('MCP approval requests'),
+  label_singular: new TranslatableMarkup('MCP approval request'),
+  label_plural: new TranslatableMarkup('MCP approval requests'),
+  base_table: 'mcp_approval_request',
+  admin_permission: 'approve mcp sentinel operations',
+  entity_keys: [
+    'id' => 'id',
+    'uuid' => 'uuid',
+    'label' => 'id',
+  ],
+  handlers: [
+    'list_builder' => 'Drupal\mcp_sentinel_approval\McpApprovalRequestListBuilder',
+    'route_provider' => [
+      'html' => 'Drupal\Core\Entity\Routing\AdminHtmlRouteProvider',
+    ],
+  ],
+  links: [
+    'collection' => '/admin/reports/mcp-sentinel/approvals',
+  ],
+)]
 final class McpApprovalRequest extends ContentEntityBase implements McpApprovalRequestInterface {
 
   /**
