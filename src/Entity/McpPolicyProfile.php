@@ -5,84 +5,80 @@ declare(strict_types=1);
 namespace Drupal\mcp_sentinel\Entity;
 
 use Drupal\Core\Config\Entity\ConfigEntityBase;
+use Drupal\Core\Entity\Attribute\ConfigEntityType;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_sentinel\Enum\McpGovernedSurface;
 use Drupal\mcp_sentinel\McpPolicyProfileInterface;
 
 /**
  * The MCP Sentinel policy profile config entity.
- *
- * Still declared as an annotation. Every supported core reads both
- * annotations and attributes (AttributeDiscoveryWithAnnotations), so this can
- * move to a #[ConfigEntityType] attribute. Annotations are deprecated in
- * Drupal 11 and removed in Drupal 13.
- *
- * @ConfigEntityType(
- *   id = "mcp_policy_profile",
- *   label = @Translation("MCP policy profile"),
- *   label_collection = @Translation("MCP policy profiles"),
- *   label_singular = @Translation("MCP policy profile"),
- *   label_plural = @Translation("MCP policy profiles"),
- *   config_prefix = "mcp_policy_profile",
- *   admin_permission = "administer mcp sentinel",
- *   entity_keys = {
- *     "id" = "id",
- *     "label" = "label",
- *     "weight" = "weight",
- *     "status" = "status",
- *   },
- *   handlers = {
- *     "list_builder" = "Drupal\mcp_sentinel\McpPolicyProfileListBuilder",
- *     "form" = {
- *       "add" = "Drupal\mcp_sentinel\Form\McpPolicyProfileForm",
- *       "edit" = "Drupal\mcp_sentinel\Form\McpPolicyProfileForm",
- *       "delete" = "Drupal\mcp_sentinel\Form\McpPolicyProfileDeleteForm",
- *     },
- *     "route_provider" = {
- *       "html" = "Drupal\Core\Entity\Routing\AdminHtmlRouteProvider",
- *     },
- *   },
- *   links = {
- *     "collection" = "/admin/config/services/mcp-sentinel/profiles",
- *     "add-form" = "/admin/config/services/mcp-sentinel/profiles/add",
- *     "edit-form" = "/admin/config/services/mcp-sentinel/profiles/{mcp_policy_profile}",
- *     "delete-form" = "/admin/config/services/mcp-sentinel/profiles/{mcp_policy_profile}/delete",
- *   },
- *   config_export = {
- *     "id",
- *     "label",
- *     "weight",
- *     "status",
- *     "roles",
- *     "allow_read",
- *     "allow_write",
- *     "allow_delete",
- *     "allow_graphql_mutations",
- *     "allowed_entity_types",
- *     "denied_entity_types",
- *     "redacted_fields",
- *     "rate_limit_requests",
- *     "rate_limit_window",
- *     "result_count_cap",
- *     "response_size_cap",
- *     "allowed_ips",
- *     "allow_config_read",
- *     "allow_config_write",
- *     "allow_schemaless_config_write",
- *     "denied_config_types",
- *     "deny_publish",
- *     "max_moderation_state",
- *     "allow_scheduled_publish",
- *     "deny_external_redirects",
- *     "allowed_redirect_hosts",
- *     "entity_rules",
- *     "forbidden_role_permissions",
- *     "acknowledged_role_permissions",
- *     "allow_raw_sql",
- *     "evidence_required_actions",
- *     "egress_ceilings",
- *   },
- * )
  */
+#[ConfigEntityType(
+  id: 'mcp_policy_profile',
+  label: new TranslatableMarkup('MCP policy profile'),
+  label_collection: new TranslatableMarkup('MCP policy profiles'),
+  label_singular: new TranslatableMarkup('MCP policy profile'),
+  label_plural: new TranslatableMarkup('MCP policy profiles'),
+  config_prefix: 'mcp_policy_profile',
+  admin_permission: 'administer mcp sentinel',
+  entity_keys: [
+    'id' => 'id',
+    'label' => 'label',
+    'weight' => 'weight',
+    'status' => 'status',
+  ],
+  handlers: [
+    'list_builder' => 'Drupal\mcp_sentinel\McpPolicyProfileListBuilder',
+    'form' => [
+      'add' => 'Drupal\mcp_sentinel\Form\McpPolicyProfileForm',
+      'edit' => 'Drupal\mcp_sentinel\Form\McpPolicyProfileForm',
+      'delete' => 'Drupal\mcp_sentinel\Form\McpPolicyProfileDeleteForm',
+    ],
+    'route_provider' => [
+      'html' => 'Drupal\Core\Entity\Routing\AdminHtmlRouteProvider',
+    ],
+  ],
+  links: [
+    'collection' => '/admin/config/services/mcp-sentinel/profiles',
+    'add-form' => '/admin/config/services/mcp-sentinel/profiles/add',
+    'edit-form' => '/admin/config/services/mcp-sentinel/profiles/{mcp_policy_profile}',
+    'delete-form' => '/admin/config/services/mcp-sentinel/profiles/{mcp_policy_profile}/delete',
+  ],
+  config_export: [
+    'id',
+    'label',
+    'weight',
+    'status',
+    'roles',
+    'allow_read',
+    'allow_write',
+    'allow_delete',
+    'allow_graphql_mutations',
+    'allowed_entity_types',
+    'denied_entity_types',
+    'redacted_fields',
+    'rate_limit_requests',
+    'rate_limit_window',
+    'result_count_cap',
+    'response_size_cap',
+    'allowed_ips',
+    'allow_config_read',
+    'allow_config_write',
+    'allow_schemaless_config_write',
+    'denied_config_types',
+    'deny_publish',
+    'max_moderation_state',
+    'allow_scheduled_publish',
+    'deny_external_redirects',
+    'allowed_redirect_hosts',
+    'entity_rules',
+    'forbidden_role_permissions',
+    'acknowledged_role_permissions',
+    'allow_raw_sql',
+    'evidence_required_actions',
+    'egress_ceilings',
+  ],
+)]
 final class McpPolicyProfile extends ConfigEntityBase implements McpPolicyProfileInterface {
 
   /**
