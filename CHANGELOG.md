@@ -6,6 +6,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.10.1] - 2026-12-22
+
+### Changed
+- Requires PHP 8.3 or later, matching the Drupal 11.4 requirement.
+
 ## [3.10.0] - 2026-12-21
 
 ### Changed
