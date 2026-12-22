@@ -1106,8 +1106,8 @@ class McpAuditLogger {
     // would silently stop applying to every entry written before the upgrade,
     // and a site with a 90-day policy would quietly keep years of them.
     // Cron path: with no chain there is nothing to prune, and taking the whole
-    // cron run down over it helps nobody. hook_requirements() is what reports
-    // the missing module.
+    // cron run down over it helps nobody. hook_runtime_requirements() is
+    // what reports the missing module.
     if ($this->auditChain === NULL) {
       return 0;
     }

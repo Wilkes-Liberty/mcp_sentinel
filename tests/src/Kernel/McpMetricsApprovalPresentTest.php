@@ -9,6 +9,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel_approval\Entity\McpApprovalRequest;
 use Drupal\mcp_sentinel_approval\Entity\McpApprovalRequestInterface;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests McpMetrics::approvalSummary() with the approval submodule enabled.
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpMetrics
  */
 #[Group('mcp_sentinel')]
+#[RunTestsInSeparateProcesses]
 class McpMetricsApprovalPresentTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;

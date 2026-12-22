@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
+use Drupal\Tests\mcp_sentinel\Traits\McpRuntimeRequirementsTrait;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
 use Drupal\consumers\Entity\Consumer;
+use Drupal\Core\Extension\InstallRequirementsInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
+use Drupal\mcp_sentinel\Install\Requirements\McpSentinelRequirements;
 use Drupal\mcp_sentinel\Service\McpGovernanceReadiness;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Kernel tests for mcp_sentinel_requirements() (the fail-loud guard).
+ * Kernel tests for the runtime requirements hook (the fail-loud guard).
  *
  * Verifies that the runtime status-report check warns when the module is
  * enabled but governance can never engage (no channel can fire, or no policy
@@ -26,8 +30,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * keeps both severities on one ERROR row instead of repeating it as a
  * WARNING. Distinct gaps stay two rows.
  *
- * Approach mirrors McpUpdateHookChainTest: the .install file is loaded directly
- * and the hook function is invoked, simulating each config end-state in turn.
+ * Each test sets a config end-state and collects the rows through the module
+ * handler, the way the status report does.
  *
  * @group mcp_sentinel
  *
@@ -36,6 +40,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]
 final class McpRequirementsTest extends KernelTestBase {
+
+  use McpRuntimeRequirementsTrait;
 
   /**
    * {@inheritdoc}
@@ -73,26 +79,55 @@ final class McpRequirementsTest extends KernelTestBase {
     // schema so that lookup has its table in the kernel test.
     $this->installEntitySchema('path_alias');
     $this->installConfig(['mcp_sentinel']);
-
-    // hook_requirements() uses the REQUIREMENT_* severity constants, which are
-    // defined in core/includes/install.inc. Drupal loads that file before
-    // running requirements at runtime, but a kernel test invoking the hook
-    // directly must load it explicitly.
-    require_once \Drupal::root() . '/core/includes/install.inc';
-
-    // Load the .install file so mcp_sentinel_requirements() is available.
-    // Resolve the module path dynamically — the module is not always at
-    // modules/contrib/ (e.g. on Drupal.org CI it lives at the project root).
-    require_once \Drupal::root() . '/' . \Drupal::service('extension.list.module')
-      ->getPath('mcp_sentinel') . '/mcp_sentinel.install';
   }
 
   /**
-   * The non-runtime phases never emit the warning.
+   * The install and update phases report only a missing Spoofchecker.
+   *
+   * Core finds install-phase checks by class in src/Install/Requirements,
+   * not by hook, and runs hook_update_requirements() from update.php.
    */
   public function testNonRuntimePhaseReturnsNothing(): void {
-    $this->assertSame([], mcp_sentinel_requirements('install'));
-    $this->assertSame([], mcp_sentinel_requirements('update'));
+    $this->assertTrue(class_exists(\Spoofchecker::class));
+    // Core loads every PHP file in src/Install/Requirements and uses the
+    // last class it finds, so this must be the only file there.
+    $directory = $this->root . '/' . $this->container->get('extension.list.module')->getPath('mcp_sentinel') . '/src/Install/Requirements';
+    $this->assertSame(['McpSentinelRequirements.php'], array_values(array_diff((array) scandir($directory), ['.', '..'])));
+    $this->assertContains(InstallRequirementsInterface::class, class_implements(McpSentinelRequirements::class));
+    $this->assertSame([], McpSentinelRequirements::getRequirements());
+    $module_handler = $this->container->get('module_handler');
+    $this->assertTrue($module_handler->hasImplementations('update_requirements', 'mcp_sentinel'));
+    $this->assertSame([], $module_handler->invoke('mcp_sentinel', 'update_requirements'));
+  }
+
+  /**
+   * No procedural hook_requirements() remains, and no REQUIREMENT_* constant.
+   *
+   * Drupal 12 removes the REQUIREMENT_* constants. A reference to one is a
+   * fatal error on the status report there, but still runs on Drupal 11, so
+   * the Drupal 11 legs scan the source for it.
+   */
+  public function testNoLegacyRequirementsApi(): void {
+    $root = $this->root . '/' . $this->container->get('extension.list.module')->getPath('mcp_sentinel');
+    foreach (['mcp_sentinel' => '', 'mcp_sentinel_approval' => '/modules/mcp_sentinel_approval'] as $module => $path) {
+      require_once $root . $path . '/' . $module . '.install';
+      $this->assertFalse(function_exists($module . '_requirements'), "$module has no procedural hook_requirements().");
+    }
+
+    $legacy = ['REQUIREMENT_INFO', 'REQUIREMENT_OK', 'REQUIREMENT_WARNING', 'REQUIREMENT_ERROR'];
+    $found = [];
+    $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+    foreach ($files as $file) {
+      if (!in_array($file->getExtension(), ['php', 'module', 'install', 'inc', 'theme'], TRUE)) {
+        continue;
+      }
+      foreach (token_get_all((string) file_get_contents($file->getPathname())) as $token) {
+        if (is_array($token) && in_array($token[0], [T_STRING, T_NAME_FULLY_QUALIFIED], TRUE) && in_array(ltrim($token[1], '\\'), $legacy, TRUE)) {
+          $found[] = substr($file->getPathname(), strlen($root) + 1) . ':' . $token[2] . ' ' . $token[1];
+        }
+      }
+    }
+    $this->assertSame([], $found, 'REQUIREMENT_* constants are removed in Drupal 12.');
   }
 
   /**
@@ -108,7 +143,7 @@ final class McpRequirementsTest extends KernelTestBase {
     $this->assertNotEmpty($config->get('agent_scopes'));
     $this->assertNotNull(McpPolicyProfile::load('default'));
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayNotHasKey('mcp_sentinel_not_governing', $requirements);
     $this->assertArrayNotHasKey('mcp_sentinel_spoofchecker', $requirements);
   }
@@ -124,7 +159,7 @@ final class McpRequirementsTest extends KernelTestBase {
       ->save();
     $this->deleteAllProfiles();
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayNotHasKey('mcp_sentinel_not_governing', $requirements);
   }
 
@@ -142,10 +177,10 @@ final class McpRequirementsTest extends KernelTestBase {
       ->set('governed_role_fallback', FALSE)
       ->save();
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayHasKey('mcp_sentinel_not_governing', $requirements);
     $this->assertSame(
-      REQUIREMENT_WARNING,
+      RequirementSeverity::Warning,
       $requirements['mcp_sentinel_not_governing']['severity']
     );
     // Kernel tests do not enable mcp_sentinel_server, so the contract ERROR
@@ -153,7 +188,7 @@ final class McpRequirementsTest extends KernelTestBase {
     // problems stay two rows; folding here would hide the WARNING.
     $this->assertArrayHasKey('mcp_sentinel_contract_not_ready', $requirements);
     $this->assertSame(
-      REQUIREMENT_ERROR,
+      RequirementSeverity::Error,
       $requirements['mcp_sentinel_contract_not_ready']['severity']
     );
     $this->assertStringContainsString(
@@ -175,7 +210,7 @@ final class McpRequirementsTest extends KernelTestBase {
       ->set('agent_oauth_clients', [])
       ->save();
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayNotHasKey('mcp_sentinel_not_governing', $requirements);
   }
 
@@ -189,7 +224,7 @@ final class McpRequirementsTest extends KernelTestBase {
       ->set('agent_oauth_clients', ['mcp-agent-prod'])
       ->save();
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayNotHasKey('mcp_sentinel_not_governing', $requirements);
   }
 
@@ -211,7 +246,7 @@ final class McpRequirementsTest extends KernelTestBase {
       ->save();
     $this->assertArrayHasKey(
       'mcp_sentinel_not_governing',
-      mcp_sentinel_requirements('runtime')
+      $this->runtimeRequirements()
     );
 
     // A usable governed role with the fallback on → governance can engage.
@@ -220,7 +255,7 @@ final class McpRequirementsTest extends KernelTestBase {
       ->save();
     $this->assertArrayNotHasKey(
       'mcp_sentinel_not_governing',
-      mcp_sentinel_requirements('runtime')
+      $this->runtimeRequirements()
     );
   }
 
@@ -237,10 +272,10 @@ final class McpRequirementsTest extends KernelTestBase {
       ->save();
     $this->deleteAllProfiles();
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayHasKey('mcp_sentinel_not_governing', $requirements);
     $this->assertSame(
-      REQUIREMENT_WARNING,
+      RequirementSeverity::Warning,
       $requirements['mcp_sentinel_not_governing']['severity']
     );
     // Scopes are set, so the contract ERROR is still the missing server
@@ -270,11 +305,11 @@ final class McpRequirementsTest extends KernelTestBase {
       ->set('governed_role_fallback', FALSE)
       ->save();
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayHasKey('mcp_sentinel_contract_not_ready', $requirements);
     $this->assertArrayNotHasKey('mcp_sentinel_not_governing', $requirements);
     $this->assertSame(
-      REQUIREMENT_ERROR,
+      RequirementSeverity::Error,
       $requirements['mcp_sentinel_contract_not_ready']['severity']
     );
     $value = (string) $requirements['mcp_sentinel_contract_not_ready']['value'];
@@ -318,11 +353,11 @@ final class McpRequirementsTest extends KernelTestBase {
       ->save();
     $this->deleteAllProfiles();
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayHasKey('mcp_sentinel_contract_not_ready', $requirements);
     $this->assertArrayNotHasKey('mcp_sentinel_not_governing', $requirements);
     $this->assertSame(
-      REQUIREMENT_ERROR,
+      RequirementSeverity::Error,
       $requirements['mcp_sentinel_contract_not_ready']['severity']
     );
     $value = (string) $requirements['mcp_sentinel_contract_not_ready']['value'];
@@ -348,15 +383,15 @@ final class McpRequirementsTest extends KernelTestBase {
       ->save();
     $this->deleteAllProfiles();
 
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayHasKey('mcp_sentinel_contract_not_ready', $requirements);
     $this->assertArrayHasKey('mcp_sentinel_not_governing', $requirements);
     $this->assertSame(
-      REQUIREMENT_ERROR,
+      RequirementSeverity::Error,
       $requirements['mcp_sentinel_contract_not_ready']['severity']
     );
     $this->assertSame(
-      REQUIREMENT_WARNING,
+      RequirementSeverity::Warning,
       $requirements['mcp_sentinel_not_governing']['severity']
     );
     $this->assertStringContainsString(
@@ -382,7 +417,7 @@ final class McpRequirementsTest extends KernelTestBase {
    * hook can reach agent_scopes_missing and active_profile_missing.
    */
   private function stubCompanionsEnabled(): void {
-    $modules = $this->createMock(ModuleHandlerInterface::class);
+    $modules = $this->createStub(ModuleHandlerInterface::class);
     $modules->method('moduleExists')->willReturnCallback(
       static function (string $name): bool {
         return in_array($name, [
@@ -426,7 +461,7 @@ final class McpRequirementsTest extends KernelTestBase {
   public function testClassificationWithoutCeilingsWarns(): void {
     // Shipped state: the map labels identity types restricted, but the only
     // profile is the role-less default -> no warning.
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayNotHasKey('mcp_sentinel_classification_ceilings', $requirements);
 
     // A role-bound profile without ceilings -> warning.
@@ -435,9 +470,9 @@ final class McpRequirementsTest extends KernelTestBase {
       'label' => 'Agents',
       'roles' => ['mcp_api'],
     ])->save();
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayHasKey('mcp_sentinel_classification_ceilings', $requirements);
-    $this->assertSame(REQUIREMENT_WARNING, $requirements['mcp_sentinel_classification_ceilings']['severity']);
+    $this->assertSame(RequirementSeverity::Warning, $requirements['mcp_sentinel_classification_ceilings']['severity']);
     $this->assertStringContainsString('agents', (string) $requirements['mcp_sentinel_classification_ceilings']['value']);
 
     // Ceilings on that profile clear it.
@@ -445,7 +480,7 @@ final class McpRequirementsTest extends KernelTestBase {
       ->set('egress_ceilings', ['jsonapi' => 'internal'])
       ->save();
     \Drupal::entityTypeManager()->getStorage('mcp_policy_profile')->resetCache();
-    $this->assertArrayNotHasKey('mcp_sentinel_classification_ceilings', mcp_sentinel_requirements('runtime'));
+    $this->assertArrayNotHasKey('mcp_sentinel_classification_ceilings', $this->runtimeRequirements());
 
     // A disabled role-bound profile without ceilings does not count.
     McpPolicyProfile::create([
@@ -454,7 +489,7 @@ final class McpRequirementsTest extends KernelTestBase {
       'roles' => ['mcp_api'],
       'status' => FALSE,
     ])->save();
-    $this->assertArrayNotHasKey('mcp_sentinel_classification_ceilings', mcp_sentinel_requirements('runtime'));
+    $this->assertArrayNotHasKey('mcp_sentinel_classification_ceilings', $this->runtimeRequirements());
 
     // With nothing labelled above the floor there is nothing to warn about.
     \Drupal::configFactory()->getEditable('mcp_sentinel.mcp_policy_profile.agents')
@@ -462,7 +497,7 @@ final class McpRequirementsTest extends KernelTestBase {
       ->save();
     \Drupal::entityTypeManager()->getStorage('mcp_policy_profile')->resetCache();
     $this->config('mcp_sentinel.settings')->set('classification_map', [])->save();
-    $this->assertArrayNotHasKey('mcp_sentinel_classification_ceilings', mcp_sentinel_requirements('runtime'));
+    $this->assertArrayNotHasKey('mcp_sentinel_classification_ceilings', $this->runtimeRequirements());
   }
 
 }

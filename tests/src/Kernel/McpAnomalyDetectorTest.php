@@ -10,6 +10,7 @@ use Drupal\mcp_sentinel\Service\McpAnomalyDetector;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for the McpAnomalyDetector service.
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAnomalyDetector
  */
 #[Group('mcp_sentinel')]
+#[RunTestsInSeparateProcesses]
 class McpAnomalyDetectorTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;

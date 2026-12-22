@@ -33,14 +33,21 @@ final class McpUpdateHookChainTest extends KernelTestBase {
   use McpAuditSchemaTestTrait;
 
   /**
-   * {@inheritdoc}
+   * Excludes mcp_sentinel.settings from schema checks.
    *
    * Remaining hooks still write keys the active schema no longer
    * defines, so the checker would fail the fixture before the hook runs.
+   *
+   * A method, not the $configSchemaCheckerExclusions property: Drupal 12
+   * types that property and Drupal 11 does not, so no redeclaration loads on
+   * both.
+   *
+   * @return string[]
+   *   Config names excluded from schema checking.
    */
-  protected static $configSchemaCheckerExclusions = [
-    'mcp_sentinel.settings',
-  ];
+  protected function getConfigSchemaExclusions(): array {
+    return [...parent::getConfigSchemaExclusions(), 'mcp_sentinel.settings'];
+  }
 
   /**
    * {@inheritdoc}

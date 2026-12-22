@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Functional;
 
+use Drupal\Tests\mcp_sentinel\Traits\McpRuntimeRequirementsTrait;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\file\Entity\File;
@@ -31,6 +32,7 @@ final class McpDraftTranslationTest extends BrowserTestBase {
   use ContentModerationTestTrait;
   use McpGovernedRequestTrait;
   use TestFileCreationTrait;
+  use McpRuntimeRequirementsTrait;
 
   /**
    * {@inheritdoc}
@@ -752,10 +754,9 @@ final class McpDraftTranslationTest extends BrowserTestBase {
     $this->assertSame(200, $revised->getStatusCode(), (string) $revised->getBody());
     $this->assertTrue(json_decode((string) $revised->getBody(), TRUE)['meta']['multi_pending'] ?? FALSE);
 
-    require_once $this->root . '/core/includes/install.inc';
     require_once $this->root . '/' . $this->container->get('extension.list.module')
       ->getPath('mcp_sentinel') . '/mcp_sentinel.install';
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $this->assertArrayHasKey('mcp_sentinel_multi_pending_translations', $requirements);
     $listed = $requirements['mcp_sentinel_multi_pending_translations']['description']['#items'] ?? [];
     $this->assertNotEmpty(array_filter(
@@ -794,7 +795,7 @@ final class McpDraftTranslationTest extends BrowserTestBase {
     $this->assertNull($meta['working']);
     $this->assertFalse($meta['multi_pending']);
     $this->assertSame([], $meta['pending']);
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
     $after = $requirements['mcp_sentinel_multi_pending_translations']['description']['#items'] ?? [];
     $this->assertEmpty(array_filter(
       $after,

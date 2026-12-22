@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_sentinel\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for the McpChartRenderer helper.
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpChartRenderer
  */
 #[Group('mcp_sentinel')]
+#[RunTestsInSeparateProcesses]
 class McpChartRendererTest extends KernelTestBase {
 
   /**

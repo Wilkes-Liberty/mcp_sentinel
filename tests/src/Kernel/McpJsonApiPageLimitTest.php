@@ -69,7 +69,6 @@ final class McpJsonApiPageLimitTest extends KernelTestBase {
   protected function setUp(): void {
     parent::setUp();
     $this->installEntitySchema('user');
-    $this->installSchema('system', ['sequences']);
     // Governed config saves in these tests are audited by the config-save
     // subscriber, so the audit table must exist.
     $this->installAuditChainSchema();

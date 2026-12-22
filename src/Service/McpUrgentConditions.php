@@ -113,7 +113,7 @@ final class McpUrgentConditions {
    * An empty secret_key is unsigned-by-design and is not an issue. A
    * declared secret_key whose Key entity is missing or resolves to an
    * empty value is the same fail-closed case the worker refuses as
-   * failed_key (#3613291). Shared with hook_requirements() so the
+   * failed_key (#3613291). Shared with hook_runtime_requirements() so the
    * status report and the urgent banner cannot drift.
    *
    * @return array<int, array{id: string, label: string, secret_key: string}>

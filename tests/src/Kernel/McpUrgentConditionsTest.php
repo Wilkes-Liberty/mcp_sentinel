@@ -9,6 +9,7 @@ use Drupal\key\Entity\Key;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for the McpUrgentConditions evaluation service.
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\Group;
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpUrgentConditions
  */
 #[Group('mcp_sentinel')]
+#[RunTestsInSeparateProcesses]
 class McpUrgentConditionsTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;

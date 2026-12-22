@@ -11,6 +11,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Service\McpAlertDispatcher;
 use Drupal\mcp_sentinel\Service\McpAnomalyEvidence;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -20,6 +21,7 @@ use Symfony\Component\HttpFoundation\Request;
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAlertDispatcher
  */
 #[Group('mcp_sentinel')]
+#[RunTestsInSeparateProcesses]
 class McpAlertDispatcherTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;

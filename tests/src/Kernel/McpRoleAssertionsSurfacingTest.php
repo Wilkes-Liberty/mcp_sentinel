@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
+use Drupal\Tests\mcp_sentinel\Traits\McpRuntimeRequirementsTrait;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
@@ -28,6 +30,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 final class McpRoleAssertionsSurfacingTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;
+  use McpRuntimeRequirementsTrait;
 
   /**
    * {@inheritdoc}
@@ -127,7 +130,7 @@ final class McpRoleAssertionsSurfacingTest extends KernelTestBase {
 
     $this->assertArrayHasKey('mcp_sentinel_role_escape_hatch', $requirements);
     $this->assertSame(
-      REQUIREMENT_ERROR,
+      RequirementSeverity::Error,
       $requirements['mcp_sentinel_role_escape_hatch']['severity'],
     );
   }
@@ -211,21 +214,6 @@ final class McpRoleAssertionsSurfacingTest extends KernelTestBase {
 
     $requirements = $this->runtimeRequirements();
     $this->assertArrayNotHasKey('mcp_sentinel_role_escape_hatch', $requirements);
-  }
-
-  /**
-   * Invokes hook_requirements() for the runtime phase.
-   *
-   * The hook lives in the .install file, which ModuleHandler does not load for
-   * invoke(). Load it explicitly instead of depending on whatever ran first.
-   *
-   * @return array
-   *   The runtime requirements.
-   */
-  private function runtimeRequirements(): array {
-    require_once $this->root . '/core/includes/install.inc';
-    \Drupal::moduleHandler()->loadInclude('mcp_sentinel', 'install');
-    return (array) \Drupal::moduleHandler()->invoke('mcp_sentinel', 'requirements', ['runtime']);
   }
 
 }

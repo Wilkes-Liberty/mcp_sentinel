@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
+use Drupal\Tests\mcp_sentinel\Traits\McpRuntimeRequirementsTrait;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Service\McpAuditLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -39,6 +41,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]
 final class McpAuditChainAbsentTest extends KernelTestBase {
+
+  use McpRuntimeRequirementsTrait;
 
   /**
    * {@inheritdoc}
@@ -127,8 +131,8 @@ final class McpAuditChainAbsentTest extends KernelTestBase {
    *
    * The one place a no-op is honest: with no chain there are no rows, so
    * returning zero states a fact rather than hiding a failure. Taking the whole
-   * cron run down over it would help nobody, and hook_requirements() is what
-   * reports the missing module.
+   * cron run down over it would help nobody, and hook_runtime_requirements()
+   * is what reports the missing module.
    */
   public function testPruningReturnsZeroWithoutThrowing(): void {
     $this->assertSame(0, $this->container->get('mcp_sentinel.audit_logger')->pruneOldEntries());
@@ -158,12 +162,11 @@ final class McpAuditChainAbsentTest extends KernelTestBase {
    * operator under pressure nothing about what to do.
    */
   public function testStatusReportNamesTheModuleToEnable(): void {
-    $this->container->get('module_handler')->loadInclude('mcp_sentinel', 'install');
-    $requirements = mcp_sentinel_requirements('runtime');
+    $requirements = $this->runtimeRequirements();
 
     $this->assertArrayHasKey('mcp_sentinel_audit_chain_missing', $requirements);
     $this->assertSame(
-      REQUIREMENT_ERROR,
+      RequirementSeverity::Error,
       $requirements['mcp_sentinel_audit_chain_missing']['severity'],
     );
     $this->assertStringContainsString(

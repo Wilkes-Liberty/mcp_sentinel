@@ -8,6 +8,7 @@ use Drupal\Core\Form\FormState;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Form\McpListEditorTrait;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the reusable in-form multi-row list editor trait.
@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
  * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
+#[RunTestsInSeparateProcesses]
 class McpListEditorTraitTest extends KernelTestBase {
 
   /**

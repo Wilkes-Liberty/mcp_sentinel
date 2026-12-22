@@ -136,10 +136,10 @@ jobs:
       matrix:
         include:
           # The floor of the declared range, plus the D11 ceiling
-          # (^11.4 || ^12). Drupal 12 is declared but is not a
-          # required matrix leg yet: several hard dependencies still omit
-          # ^12, so a D12 scaffold cannot resolve. The drupal.org
-          # OPT_IN_TEST_NEXT_MAJOR job is the next-major signal (manual).
+          # (^11.4 || ^12). Drupal 12 is not a matrix leg: several hard
+          # dependencies still omit ^12, so a plain D12 scaffold cannot
+          # resolve. The phpunit-next-major job covers the Drupal 12
+          # removals with lenient installs and CI-only shims.
           #
           # Support the oldest branch upstream still supports, not the one we
           # happen to run: orgs upgrade slowly and a narrow floor discourages
@@ -1775,6 +1775,150 @@ jobs:
         if: always()
         run: sudo chown -R "$(id -u):$(id -g)" "${GITHUB_WORKSPACE}"
 
+  # Drupal 12 leg for the `^12` half of the core constraint (#3648692).
+  # The phpunit matrix cannot scaffold Drupal 12: consumers, simple_oauth and
+  # tool do not declare ^12 yet. This job installs them with
+  # mglaman/composer-drupal-lenient and applies the CI-only shims in
+  # .github/ci/d12-contrib-compat.sh. It runs the tests that cover the
+  # Drupal 12 removals this module had to move off: the REQUIREMENT_*
+  # constants (status report, update and install requirements) and the
+  # untyped $configSchemaCheckerExclusions redeclaration. The drupal/core
+  # 12.0.1 package installed without core/tests, so when it is missing the
+  # matching tag's test tree is fetched from git.
+  phpunit-next-major:
+    name: PHPUnit — Drupal 12 requirements (PHP 8.5)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the module
+        uses: actions/checkout@v7
+        with:
+          path: module
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: gd, intl, pdo_sqlite, sqlite3
+          coverage: none
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v6
+        with:
+          path: ~/.composer/cache
+          key: ${{ runner.os }}-php8.5-composer
+          restore-keys: |
+            ${{ runner.os }}-php8.5-composer
+            ${{ runner.os }}-composer-
+
+      - name: Scaffold a Drupal 12 site
+        run: |
+          set -euo pipefail
+          composer create-project "drupal/recommended-project:^12" drupal \
+            --no-interaction --no-install --no-progress
+          cd drupal
+          composer config minimum-stability dev
+          composer config prefer-stable true
+          for plugin in composer/installers drupal/core-composer-scaffold \
+            drupal/core-project-message phpstan/extension-installer \
+            dealerdirect/phpcodesniffer-composer-installer \
+            tbachert/spi php-http/discovery mglaman/composer-drupal-lenient; do
+            composer config --no-plugins "allow-plugins.${plugin}" true
+          done
+          composer config repositories.mcp_sentinel path ../module
+          composer config --json policy.advisories.ignore-id "${COMPOSER_ADVISORY_IGNORE_IDS}"
+
+      - name: Install dependencies
+        working-directory: drupal
+        run: |
+          set -euo pipefail
+          composer require --no-interaction --no-progress mglaman/composer-drupal-lenient
+          # Hard dependencies without a ^12 release. Remove each one as it
+          # ships Drupal 12 support.
+          composer config --json extra.drupal-lenient.allowed-list \
+            '["drupal/consumers","drupal/simple_oauth","drupal/tool"]'
+          composer require -W --no-interaction --no-progress "drupal/mcp_sentinel:*@dev"
+          composer require -W --dev --no-interaction --no-progress "drupal/core-dev:^12"
+          bash ../module/.github/ci/d12-contrib-compat.sh
+
+      - name: Fetch the core test tree
+        working-directory: drupal
+        run: |
+          set -euo pipefail
+          core="$(php -r 'require "vendor/autoload.php"; echo \Composer\InstalledVersions::getPrettyVersion("drupal/core");')"
+          echo "Drupal core: ${core}"
+          case "${core}" in
+            12.*) ;;
+            *) echo "::error::This leg claims Drupal 12 but resolved ${core}."; exit 1 ;;
+          esac
+          if [ -f web/core/tests/bootstrap.php ]; then
+            echo "core/tests is already installed."
+            exit 0
+          fi
+          git clone --quiet --depth 1 --branch "${core}" --filter=blob:none \
+            --no-checkout https://git.drupalcode.org/project/drupal.git ../core-src
+          git -C ../core-src sparse-checkout set --no-cone \
+            '/core/tests/' '/core/modules/*/tests/' '/core/profiles/'
+          git -C ../core-src checkout --quiet "${core}"
+          cp -R ../core-src/core/tests web/core/tests
+          for dir in ../core-src/core/modules/*/tests; do
+            name="$(basename "$(dirname "${dir}")")"
+            [ -d "web/core/modules/${name}" ] && cp -R "${dir}" "web/core/modules/${name}/"
+          done
+          for dir in ../core-src/core/profiles/*; do
+            name="$(basename "${dir}")"
+            [ -d "web/core/profiles/${name}" ] || cp -R "${dir}" web/core/profiles/
+          done
+          test -f web/core/tests/bootstrap.php \
+            || { echo "::error::core/tests/bootstrap.php is missing after the fetch."; exit 1; }
+
+      - name: Confirm the working copy is what is under test
+        working-directory: drupal
+        run: |
+          test -L web/modules/contrib/mcp_sentinel \
+            || { echo "::error::mcp_sentinel is not symlinked to the working copy — the path repo did not apply"; exit 1; }
+          readlink web/modules/contrib/mcp_sentinel
+
+      - name: PHPUnit — Drupal 12 requirements (blocking)
+        working-directory: drupal
+        env:
+          SIMPLETEST_DB: 'sqlite://localhost/:memory:'
+          BROWSERTEST_OUTPUT_DIRECTORY: /tmp
+          # 13 + 22 + 12 + 11 + 6 + 7 + 19 + 12 + 15 + 5 collect today.
+          MIN_TESTS: '122'
+        run: |
+          set -euo pipefail
+          rm -f junit-*.xml
+          config="${PWD}/web/core/phpunit.xml.dist"
+          module="${PWD}/web/modules/contrib/mcp_sentinel"
+          tests=(
+            tests/src/Kernel/McpRequirementsTest.php
+            tests/src/Kernel/McpWebhookQueueTest.php
+            tests/src/Kernel/McpReadBudgetResolverTest.php
+            tests/src/Kernel/McpEvidenceRequiredVetoTest.php
+            tests/src/Kernel/McpAuditChainAbsentTest.php
+            tests/src/Kernel/McpRoleAssertionsSurfacingTest.php
+            tests/src/Kernel/McpConfigSetValidationTest.php
+            tests/src/Kernel/McpUpdateHookChainTest.php
+            modules/mcp_sentinel_approval/tests/src/Kernel/McpBreakGlassTest.php
+            modules/mcp_sentinel_approval/tests/src/Kernel/McpApprovalConfigValidationTest.php
+          )
+          i=0
+          for test in "${tests[@]}"; do
+            i=$((i + 1))
+            echo "--- ${test}"
+            vendor/bin/phpunit -c "${config}" \
+              --log-junit "${PWD}/junit-${i}.xml" \
+              "${module}/${test}"
+          done
+          total="$(cat junit-*.xml | grep -ho '<testcase ' | wc -l | tr -d ' ')"
+          echo "Collected ${total} tests (floor ${MIN_TESTS})."
+          if [ "${total}" -lt "${MIN_TESTS}" ]; then
+            echo "::error::Collected only ${total} tests, below the floor of ${MIN_TESTS}."
+            exit 1
+          fi
+
   # The single required check for the suite (#255). A matrix job skipped by a
   # job-level `if:` reports under its unexpanded name, so the per-leg PHPUnit
   # names cannot be required without blocking every docs-only pull request.
@@ -1790,6 +1934,7 @@ jobs:
       - phpunit-functional
       - phpunit-functional-pgsql-draft
       - phpunit-functional-floor
+      - phpunit-next-major
       - phpunit-drupalorg-layout
       - phpcs
       - phpstan

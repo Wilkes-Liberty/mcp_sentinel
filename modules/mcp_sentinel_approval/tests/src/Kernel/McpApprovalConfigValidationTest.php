@@ -48,9 +48,16 @@ final class McpApprovalConfigValidationTest extends KernelTestBase {
   /**
    * Lets the opt-in test save the one name that ships no schema.
    *
-   * @var string[]
+   * A method, not the $configSchemaCheckerExclusions property: Drupal 12
+   * types that property and Drupal 11 does not, so no redeclaration loads on
+   * both.
+   *
+   * @return string[]
+   *   Config names excluded from schema checking.
    */
-  protected static $configSchemaCheckerExclusions = [self::SCHEMALESS];
+  protected function getConfigSchemaExclusions(): array {
+    return [...parent::getConfigSchemaExclusions(), self::SCHEMALESS];
+  }
 
   /**
    * {@inheritdoc}
@@ -271,7 +278,7 @@ final class McpApprovalConfigValidationTest extends KernelTestBase {
     $result = $this->agentConfigSet(ImportValidator::NAME, ['limit' => 7]);
     self::assertTrue($result['context']['queued_for_approval'], $result['message']);
 
-    $typed = $this->createMock(TypedConfigManagerInterface::class);
+    $typed = $this->createStub(TypedConfigManagerInterface::class);
     $typed->method('hasConfigSchema')->willThrowException(new \RuntimeException('typed config down'));
     $this->container->set('mcp_sentinel.config_write_validator', new McpConfigWriteValidator(
       $this->container->get('config.factory'),
