@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel_approval\Kernel;
 
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\KernelTests\KernelTestBase;
@@ -241,7 +242,7 @@ final class McpApprovalWorkflowTest extends KernelTestBase {
       ->fields('l')
       ->condition('operation', 'approval_decision')
       ->execute()
-      ->fetchAll(\PDO::FETCH_ASSOC);
+      ->fetchAll(FetchAs::Associative);
     $this->assertNotEmpty($rows, 'An approval_decision audit row must be written.');
     $meta = $this->container->get('mcp_sentinel.audit_logger')
       ->decodeMetadata((string) end($rows)['metadata']);
@@ -429,7 +430,7 @@ final class McpApprovalWorkflowTest extends KernelTestBase {
       ->fields('l')
       ->condition('operation', 'approval_decision')
       ->execute()
-      ->fetchAll(\PDO::FETCH_ASSOC);
+      ->fetchAll(FetchAs::Associative);
     $meta = $this->container->get('mcp_sentinel.audit_logger')
       ->decodeMetadata((string) end($rows)['metadata']);
     $this->assertFalse($meta['executed']);

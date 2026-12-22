@@ -17,11 +17,8 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
  * approval instead of executing immediately. An authorized human approves or
  * denies it; on approval the stored operation is replayed.
  *
- * Annotation rather than a #[ContentEntityType] attribute: attribute-based
- * entity types require Drupal 11.1, and on 10.6 an attribute yields no
- * entity type at all. Annotations still work on Drupal 12 (removed in 13).
- * See McpPolicyProfile for the full reasoning and the condition for
- * converting back.
+ * Still declared as an annotation; see McpPolicyProfile. Annotations still
+ * work on Drupal 12 and are removed in 13.
  *
  * @ContentEntityType(
  *   id = "mcp_approval_request",

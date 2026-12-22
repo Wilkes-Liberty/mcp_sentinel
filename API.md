@@ -646,8 +646,7 @@ content **publishing**. Both layers are additive and default to the safe value
     allowed-values function.
   - `mcp_sentinel_entity_access()` calls
     `scheduler_content_moderation_integration_entity_access()`, which is
-    unregistered by `#[RemoveHook]` on `McpScheduledPublishHooks` (Drupal 11)
-    and `hook_module_implements_alter()` (Drupal 10.6).
+    unregistered by `#[RemoveHook]` on `McpScheduledPublishHooks`.
 
   The gate takes over a governed request whose profile returns `TRUE` from
   `allowsScheduledPublishForEntityType()`: the scheduled state must be a
@@ -946,9 +945,8 @@ always treat `NULL` as "not governed, do nothing", never as "deny".
 For reference, MCP Sentinel governs the request stack through these core hooks
 (in `mcp_sentinel.module`): `hook_entity_presave`, `hook_entity_delete`,
 `hook_entity_access`, `hook_entity_create_access`, `hook_entity_field_access`
-(redaction), `hook_entity_base_field_info_alter` and
-`hook_module_implements_alter` (scheduled publishing, Drupal 10.6 for the
-latter), `hook_jsonapi_entity_filter_access`, `hook_cron` (prune + anomaly),
+(redaction), `hook_entity_base_field_info_alter` (scheduled publishing),
+`hook_jsonapi_entity_filter_access`, `hook_cron` (prune + anomaly),
 `hook_mail` (anomaly email), `hook_help`, `hook_theme` (the dashboard and
 urgent-banner templates), and `hook_page_top` (the site-wide critical urgent
 banner). The `mcp_sentinel_graphql` submodule adds a

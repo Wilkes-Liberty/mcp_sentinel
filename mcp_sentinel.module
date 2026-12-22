@@ -27,7 +27,6 @@ use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
-use Drupal\Core\Hook\Attribute\LegacyModuleImplementsAlter;
 use Drupal\mcp_sentinel\Plugin\tool\Tool\McpGovernedToolBase;
 use Drupal\mcp_sentinel\Service\McpScheduledPublishGate;
 use Drupal\Core\Routing\RouteMatchInterface;
@@ -659,10 +658,10 @@ function mcp_sentinel_entity_delete(EntityInterface $entity): void {
  * stale neutral result.
  *
  * Also stands in for scheduler_content_moderation_integration_entity_access(),
- * which mcp_sentinel_module_implements_alter() and the RemoveHook attribute on
- * McpScheduledPublishHooks unregister (d.o #3627557). The scheduled-publish
- * gate calls SCMI's original for every request Sentinel does not take over,
- * and the two results combine with orIf() exactly as two hook results would.
+ * which the RemoveHook attribute on McpScheduledPublishHooks unregisters
+ * (d.o #3627557). The scheduled-publish gate calls SCMI's original for every
+ * request Sentinel does not take over, and the two results combine with orIf()
+ * exactly as two hook results would.
  */
 function mcp_sentinel_entity_access(
   EntityInterface $entity,
@@ -1138,22 +1137,6 @@ function _mcp_sentinel_scheduled_states_values(FieldStorageDefinitionInterface $
   }
   $original = McpScheduledPublishGate::SCMI_ALLOWED_VALUES;
   return function_exists($original) ? $original($definition, $entity, $cacheable) : [];
-}
-
-/**
- * Implements hook_module_implements_alter().
- *
- * Drupal 10.6 only: unregisters SCMI's entity access hook, which
- * mcp_sentinel_entity_access() calls through the scheduled-publish gate for
- * every request Sentinel does not take over (d.o #3627557). Drupal 11.2 and
- * later skip this function and read the RemoveHook attribute on
- * \Drupal\mcp_sentinel\Hook\McpScheduledPublishHooks instead.
- */
-#[LegacyModuleImplementsAlter]
-function mcp_sentinel_module_implements_alter(array &$implementations, string $hook): void {
-  if ($hook === 'entity_access') {
-    unset($implementations[McpScheduledPublishGate::SCMI_MODULE]);
-  }
 }
 
 /**

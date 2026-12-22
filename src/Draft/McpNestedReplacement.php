@@ -7,7 +7,6 @@ namespace Drupal\mcp_sentinel\Draft;
 use Drupal\Component\Plugin\Exception\PluginNotFoundException;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\ContentEntityInterface;
-use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityPublishedInterface;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -1105,16 +1104,7 @@ final class McpNestedReplacement {
     if (!$storage instanceof RevisionableStorageInterface) {
       return NULL;
     }
-    if (method_exists($storage, 'loadRevisionUnchanged')) {
-      $entity = $storage->loadRevisionUnchanged($revision_id);
-    }
-    else {
-      $cached = $storage->loadRevision($revision_id);
-      if ($cached instanceof EntityInterface) {
-        $storage->resetCache([(string) $cached->id()]);
-      }
-      $entity = $storage->loadRevision($revision_id);
-    }
+    $entity = $storage->loadRevisionUnchanged($revision_id);
     return $entity instanceof ContentEntityInterface ? $entity : NULL;
   }
 

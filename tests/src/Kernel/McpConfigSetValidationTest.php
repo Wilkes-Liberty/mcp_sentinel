@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
 use Drupal\Core\Config\TypedConfigManagerInterface;
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
@@ -155,7 +156,7 @@ final class McpConfigSetValidationTest extends KernelTestBase {
    */
   private function auditText(): string {
     $rows = $this->container->get('database')->select('audit_chain_log', 'l')
-      ->fields('l')->execute()->fetchAll(\PDO::FETCH_ASSOC);
+      ->fields('l')->execute()->fetchAll(FetchAs::Associative);
     return (string) json_encode($rows);
   }
 

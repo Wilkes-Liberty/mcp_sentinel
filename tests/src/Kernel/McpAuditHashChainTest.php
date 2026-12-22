@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\mcp_sentinel\Service\McpAuditLogger;
 use Drupal\key\Entity\Key;
@@ -97,7 +98,7 @@ final class McpAuditHashChainTest extends KernelTestBase {
       ->fields('l')
       ->orderBy('id', 'ASC')
       ->execute()
-      ->fetchAll(\PDO::FETCH_ASSOC);
+      ->fetchAll(FetchAs::Associative);
 
     $this->assertCount(3, $rows);
 
@@ -157,7 +158,7 @@ final class McpAuditHashChainTest extends KernelTestBase {
       ->fields('l')
       ->orderBy('id', 'ASC')
       ->execute()
-      ->fetchAll(\PDO::FETCH_ASSOC);
+      ->fetchAll(FetchAs::Associative);
 
     // Helper: reproduce buildCanonical() as McpAuditLogger does (FIX I2).
     $buildCanonical = static function (array $row): string {
@@ -421,7 +422,7 @@ final class McpAuditHashChainTest extends KernelTestBase {
       ->fields('l')
       ->orderBy('id', 'ASC')
       ->execute()
-      ->fetchAll(\PDO::FETCH_ASSOC);
+      ->fetchAll(FetchAs::Associative);
 
     $this->assertCount(2, $rows);
 

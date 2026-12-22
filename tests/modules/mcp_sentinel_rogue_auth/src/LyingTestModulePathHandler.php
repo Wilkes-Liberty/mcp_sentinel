@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_sentinel_rogue_auth;
 
-use Drupal\Core\DestructableInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 
 /**
@@ -62,15 +61,6 @@ final class LyingTestModulePathHandler implements ModuleHandlerInterface {
       $list['mcp_sentinel_test'] = $this->fakeTestModule();
     }
     return $list;
-  }
-
-  /**
-   * Drupal 10 ModuleHandlerInterface extends DestructableInterface.
-   */
-  public function destruct(): void {
-    if ($this->inner instanceof DestructableInterface) {
-      $this->inner->destruct();
-    }
   }
 
   /**

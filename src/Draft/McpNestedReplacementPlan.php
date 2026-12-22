@@ -6,7 +6,6 @@ namespace Drupal\mcp_sentinel\Draft;
 
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\ContentEntityInterface;
-use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\RevisionableStorageInterface;
@@ -494,16 +493,7 @@ final class McpNestedReplacementPlan {
    */
   private function loadParagraphRevision(int $revision_id): ?ContentEntityInterface {
     $storage = $this->paragraphRevisions();
-    if (method_exists($storage, 'loadRevisionUnchanged')) {
-      $entity = $storage->loadRevisionUnchanged($revision_id);
-    }
-    else {
-      $cached = $storage->loadRevision($revision_id);
-      if ($cached instanceof EntityInterface) {
-        $storage->resetCache([(string) $cached->id()]);
-      }
-      $entity = $storage->loadRevision($revision_id);
-    }
+    $entity = $storage->loadRevisionUnchanged($revision_id);
     return $entity instanceof ContentEntityInterface ? $entity : NULL;
   }
 

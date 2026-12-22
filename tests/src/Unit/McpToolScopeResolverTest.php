@@ -17,16 +17,6 @@ use PHPUnit\Framework\Attributes\Group;
  * The scope a tool requires is derived from two declared facts about the tool
  * itself — its ToolOperation (read vs modifying) and whether it operates on
  * configuration — rather than a hand-maintained per-tool table.
- *
- * The annotations below duplicate the attributes deliberately. Drupal 10.6 —
- * a supported version — pins PHPUnit to ^9.6, which predates PHP 8 attributes
- * and ignores them silently rather than erroring. Without the data-provider
- * annotation, 9.6 collected this test with no data sets and called a
- * three-argument method with none. Drop an annotation and the 10.6 lane
- * breaks again, silently on any venue that does not run it.
- *
- * @covers \Drupal\mcp_sentinel\Tool\McpToolScopeResolver
- * @group mcp_sentinel
  */
 #[CoversClass(McpToolScopeResolver::class)]
 #[Group('mcp_sentinel')]
@@ -34,8 +24,6 @@ final class McpToolScopeResolverTest extends UnitTestCase {
 
   /**
    * The resolver maps (config-domain, operation) to the correct scope.
-   *
-   * @dataProvider scopeCases
    */
   #[DataProvider('scopeCases')]
   public function testResolveDerivesScopeFromOperationAndDomain(ToolOperation $operation, bool $isConfigDomain, string $expected): void {

@@ -1,6 +1,5 @@
 # The constraints are spelled out here instead of borrowed from a core config
-# object: Drupal 10.6 core objects carry fewer constraints than 11.x, and the
-# tests must mean the same thing on both.
+# object, so the tests do not change meaning when core adds constraints.
 mcp_sentinel_config_validation_test.settings:
   type: config_object
   label: 'Config write validation test settings'
