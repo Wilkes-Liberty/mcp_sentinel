@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
  *
  * Upgrade Status refuses next-major compatibility until every shipped
  * info.yml and composer.json include ^12. These assertions fail if that
- * constraint, or the 10.6 / 11.4 floors, regress. They do not install
+ * constraint, or the 11.4 floor, regress. They do not install
  * Drupal 12 — hard dependencies still have to publish their own ^12
  * constraints before a next-major CI lane can resolve.
  *
@@ -58,7 +58,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
   }
 
   /**
-   * Every info.yml keeps the 10.6 and 11.4 floors and declares Drupal 12.
+   * Every info.yml keeps the 11.4 floor and declares Drupal 12.
    */
   public function testInfoYmlDeclaresDrupal12WithoutDroppingFloors(): void {
     $files = $this->infoYmlFiles($this->checkoutRoot());
@@ -115,19 +115,19 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $checkout = $this->scratchDir();
     file_put_contents(
       $checkout . '/mcp_sentinel.info.yml',
-      "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\nphp: 8.2\n",
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.2\n",
     );
     mkdir($checkout . '/tests/modules/omit_php', 0777, TRUE);
     $omit = $checkout . '/tests/modules/omit_php/omit_php.info.yml';
     file_put_contents(
       $omit,
-      "name: omit\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\n",
+      "name: omit\ncore_version_requirement: '^11.4 || ^12'\n",
     );
     mkdir($checkout . '/modules/example/tests/modules/nested', 0777, TRUE);
     $nested = $checkout . '/modules/example/tests/modules/nested/nested.info.yml';
     file_put_contents(
       $nested,
-      "name: nested\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\n",
+      "name: nested\ncore_version_requirement: '^11.4 || ^12'\n",
     );
 
     $shipped = $this->shippedInfoYmlFiles($checkout);
@@ -180,12 +180,12 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     file_put_contents($checkout . '/.gitattributes', $attributes);
     file_put_contents(
       $checkout . '/mcp_sentinel.info.yml',
-      "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\nphp: 8.2\n",
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.2\n",
     );
     mkdir($checkout . '/modules/example/tests/src', 0777, TRUE);
     file_put_contents(
       $checkout . '/modules/example/example.info.yml',
-      "name: example\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\nphp: 8.2\n",
+      "name: example\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.2\n",
     );
     file_put_contents(
       $checkout . '/modules/example/tests/src/Nested.php',
@@ -239,17 +239,17 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $dir = $this->scratchDir();
     file_put_contents(
       $dir . '/missing.info.yml',
-      "name: missing\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\n",
+      "name: missing\ncore_version_requirement: '^11.4 || ^12'\n",
     );
     $this->assertNotSame([], $this->shippedInfoYmlPhpMisses($dir . '/missing.info.yml'));
     file_put_contents(
       $dir . '/raised.info.yml',
-      "name: raised\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\nphp: 8.3\n",
+      "name: raised\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.3\n",
     );
     $this->assertNotSame([], $this->shippedInfoYmlPhpMisses($dir . '/raised.info.yml'));
     file_put_contents(
       $dir . '/ok.info.yml',
-      "name: ok\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\nphp: 8.2\n",
+      "name: ok\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.2\n",
     );
     $this->assertSame([], $this->shippedInfoYmlPhpMisses($dir . '/ok.info.yml'));
   }
@@ -269,7 +269,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $dir = $this->scratchDir();
     file_put_contents(
       $dir . '/bad.info.yml',
-      "name: bad\ncore_version_requirement: '^11.4 || ^12'\n",
+      "name: bad\ncore_version_requirement: '^11.5 || ^12'\n",
     );
     file_put_contents(
       $dir . '/composer.json',
@@ -277,7 +277,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
         'name' => 'drupal/mcp_sentinel',
         'type' => 'drupal-module',
         'require' => [
-          'drupal/core' => '^11.4 || ^12',
+          'drupal/core' => '^11.5 || ^12',
         ],
       ], JSON_THROW_ON_ERROR),
     );
@@ -296,7 +296,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     mkdir($checkout . '/src', 0777, TRUE);
     file_put_contents(
       $checkout . '/mcp_sentinel.info.yml',
-      "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\n",
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\n",
     );
     file_put_contents($checkout . '/src/Ok.php', "<?php\n");
     $this->plantCustomMount($checkout);
@@ -335,7 +335,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     file_put_contents($checkout . '/web/core/lib/Drupal.php', "<?php\n");
     file_put_contents(
       $checkout . '/web/core/bad.info.yml',
-      "name: planted\ncore_version_requirement: '^11.4 || ^12'\n",
+      "name: planted\ncore_version_requirement: '^11.5 || ^12'\n",
     );
     mkdir($checkout . '/web/core/modules/user', 0777, TRUE);
     file_put_contents(
@@ -360,7 +360,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $checkout = $this->scratchDir();
     file_put_contents(
       $checkout . '/mcp_sentinel.info.yml',
-      "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\n",
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\n",
     );
     $this->initGitCheckout($checkout, ['mcp_sentinel.info.yml']);
     $nested = $checkout . '/src/web';
@@ -374,7 +374,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $planted = $nested . '/planted.info.yml';
     file_put_contents(
       $planted,
-      "name: planted\ncore_version_requirement: '^11.4 || ^12'\n",
+      "name: planted\ncore_version_requirement: '^11.5 || ^12'\n",
     );
     file_put_contents(
       $nested . '/calls.php',
@@ -396,7 +396,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
    */
   public function testCopiedMountInfoYmlDoesNotSkipWeb(): void {
     $checkout = $this->scratchDir();
-    $info = "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\n";
+    $info = "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\n";
     file_put_contents($checkout . '/mcp_sentinel.info.yml', $info);
     $this->initGitCheckout($checkout, ['mcp_sentinel.info.yml']);
 
@@ -408,7 +408,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $planted = $checkout . '/web/core/bad.info.yml';
     file_put_contents(
       $planted,
-      "name: planted\ncore_version_requirement: '^11.4 || ^12'\n",
+      "name: planted\ncore_version_requirement: '^11.5 || ^12'\n",
     );
 
     $this->assertNotSame(
@@ -426,7 +426,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $checkout = $this->scratchDir();
     file_put_contents(
       $checkout . '/mcp_sentinel.info.yml',
-      "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\n",
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\n",
     );
     $this->plantCustomMount($checkout);
     mkdir($checkout . '/web/core/lib', 0777, TRUE);
@@ -434,7 +434,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $planted = $checkout . '/web/core/bad.info.yml';
     file_put_contents(
       $planted,
-      "name: planted\ncore_version_requirement: '^11.4 || ^12'\n",
+      "name: planted\ncore_version_requirement: '^11.5 || ^12'\n",
     );
     $this->initGitCheckout($checkout, [
       'mcp_sentinel.info.yml',
@@ -508,7 +508,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     mkdir($checkout, 0777, TRUE);
     file_put_contents(
       $checkout . '/mcp_sentinel.info.yml',
-      "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\n",
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\n",
     );
     $this->plantCustomMount($checkout);
     mkdir($checkout . '/web/core/lib', 0777, TRUE);
@@ -516,7 +516,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $planted = $checkout . '/web/core/bad.info.yml';
     file_put_contents(
       $planted,
-      "name: planted\ncore_version_requirement: '^11.4 || ^12'\n",
+      "name: planted\ncore_version_requirement: '^11.5 || ^12'\n",
     );
 
     $this->assertDirectoryDoesNotExist($checkout . '/.git');
@@ -538,7 +538,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $checkout = $this->scratchDir();
     file_put_contents(
       $checkout . '/mcp_sentinel.info.yml',
-      "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\n",
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\n",
     );
     $this->plantCustomMount($checkout);
     mkdir($checkout . '/web/core/lib', 0777, TRUE);
@@ -546,7 +546,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $planted = $checkout . '/web/core/bad.info.yml';
     file_put_contents(
       $planted,
-      "name: planted\ncore_version_requirement: '^11.4 || ^12'\n",
+      "name: planted\ncore_version_requirement: '^11.5 || ^12'\n",
     );
     $this->initGitCheckout($checkout, [
       'mcp_sentinel.info.yml',
@@ -638,7 +638,7 @@ SH;
     $planted = $checkout . '/tests/node_modules/planted.info.yml';
     file_put_contents(
       $planted,
-      "name: planted\ncore_version_requirement: '^11.4 || ^12'\n",
+      "name: planted\ncore_version_requirement: '^11.5 || ^12'\n",
     );
 
     $this->assertNotSame([], $this->deprecatedGrantHelperHits($checkout));
@@ -665,13 +665,13 @@ SH;
     mkdir($mount, 0777, TRUE);
     file_put_contents(
       $mount . '/mcp_sentinel.info.yml',
-      "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\n",
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\n",
     );
     $module_composer = json_encode([
       'name' => 'drupal/mcp_sentinel',
       'type' => 'drupal-module',
       'require' => [
-        'drupal/core' => '^10.6 || ^11.4 || ^12',
+        'drupal/core' => '^11.4 || ^12',
       ],
     ], JSON_THROW_ON_ERROR);
     file_put_contents($mount . '/composer.json', $module_composer);
@@ -693,7 +693,7 @@ SH;
       'name' => 'drupal/mcp_sentinel',
       'type' => 'drupal-module',
       'require' => [
-        'drupal/core' => '^10.6 || ^11.4 || ^12',
+        'drupal/core' => '^11.4 || ^12',
       ],
     ], JSON_THROW_ON_ERROR);
     foreach ([
@@ -822,7 +822,7 @@ SH;
    */
   private function missingConstraintTokens(string $constraint): array {
     $missing = [];
-    foreach (['^10.6', '^11.4', '^12'] as $token) {
+    foreach (['^11.4', '^12'] as $token) {
       if (!str_contains($constraint, $token)) {
         $missing[] = $token;
       }
@@ -1458,14 +1458,14 @@ SH;
     $checkout = $this->scratchDir();
     file_put_contents(
       $checkout . '/mcp_sentinel.info.yml',
-      "name: 'MCP Sentinel'\ncore_version_requirement: '^10.6 || ^11.4 || ^12'\n",
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\n",
     );
     $this->plantCustomMount($checkout);
     mkdir($checkout . '/web/core/lib', 0777, TRUE);
     file_put_contents($checkout . '/web/core/lib/Drupal.php', "<?php\n");
     file_put_contents(
       $checkout . '/web/core/bad.info.yml',
-      "name: planted\ncore_version_requirement: '^11.4 || ^12'\n",
+      "name: planted\ncore_version_requirement: '^11.5 || ^12'\n",
     );
     return $checkout;
   }

@@ -78,14 +78,8 @@ concurrency:
 #   PKSA-6wtv-jfvh-h8vh  GHSA-p6cx-pg5p-h3wc  <15.52.5
 #   PKSA-bscj-7gr1-6y9j  GHSA-cm98-c8j7-cfgv  <15.52.6
 #   PKSA-y19g-qzpp-y38g  GHSA-xvw9-jpc5-m6cj  <15.53.2
-#
-# PKSA-cnsr-z4mf-dxg5 and PKSA-hwqc-tm2g-7g35: masterminds/html5 <=2.11.0
-# parser and serializer advisories. Fixed in 2.12.0. CI cannot upgrade on
-# the 10.6 legs: drupal/core-recommended 10.6.x pins html5 ~2.10.0. The
-# 11.x legs already resolve a fixed html5. Drop these ignores when 10.6
-# leaves the matrix or core-recommended 10.6 allows ^2.12.
 env:
-  COMPOSER_ADVISORY_IGNORE_IDS: '["PKSA-p9gd-j6gr-6f9t","PKSA-xwpn-zs9j-6wy5","PKSA-sf9j-1gs7-xzvx","PKSA-7h5p-prw9-w5nr","PKSA-jvc3-fczg-nkp1","PKSA-z5nx-dgqc-gmgs","PKSA-7j7w-bf72-pkq7","PKSA-4r6p-21h6-d49y","PKSA-4dy1-5hx1-xvrw","PKSA-z9fv-6zwk-yqnt","PKSA-ynsg-rb8d-7jb5","PKSA-4kgz-j1b9-ghf8","PKSA-hnps-zj41-dx2c","PKSA-xf9h-85bm-f5k3","PKSA-2q4c-9zvx-5j83","PKSA-c7n7-yf71-ccz8","PKSA-gnzr-v4vv-v569","PKSA-6wtv-jfvh-h8vh","PKSA-bscj-7gr1-6y9j","PKSA-y19g-qzpp-y38g","PKSA-cnsr-z4mf-dxg5","PKSA-hwqc-tm2g-7g35"]'
+  COMPOSER_ADVISORY_IGNORE_IDS: '["PKSA-p9gd-j6gr-6f9t","PKSA-xwpn-zs9j-6wy5","PKSA-sf9j-1gs7-xzvx","PKSA-7h5p-prw9-w5nr","PKSA-jvc3-fczg-nkp1","PKSA-z5nx-dgqc-gmgs","PKSA-7j7w-bf72-pkq7","PKSA-4r6p-21h6-d49y","PKSA-4dy1-5hx1-xvrw","PKSA-z9fv-6zwk-yqnt","PKSA-ynsg-rb8d-7jb5","PKSA-4kgz-j1b9-ghf8","PKSA-hnps-zj41-dx2c","PKSA-xf9h-85bm-f5k3","PKSA-2q4c-9zvx-5j83","PKSA-c7n7-yf71-ccz8","PKSA-gnzr-v4vv-v569","PKSA-6wtv-jfvh-h8vh","PKSA-bscj-7gr1-6y9j","PKSA-y19g-qzpp-y38g"]'
 
 jobs:
   # Detect whether this PR/push touches anything other than documentation. The
@@ -141,8 +135,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The floor of each declared range, plus the D11 ceiling
-          # (^10.6 || ^11.4 || ^12). Drupal 12 is declared but is not a
+          # The floor of the declared range, plus the D11 ceiling
+          # (^11.4 || ^12). Drupal 12 is declared but is not a
           # required matrix leg yet: several hard dependencies still omit
           # ^12, so a D12 scaffold cannot resolve. The drupal.org
           # OPT_IN_TEST_NEXT_MAJOR job is the next-major signal (manual).
@@ -150,13 +144,9 @@ jobs:
           # Support the oldest branch upstream still supports, not the one we
           # happen to run: orgs upgrade slowly and a narrow floor discourages
           # adoption. But "supported upstream" is the test — an EOL branch is
-          # not a kindness to claim, it is a lie. 11.3 went EOL on 2026-12-16.
-          # SA-CORE-2026-020 (critical JSON:API information disclosure) is
-          # fixed in 10.6.24, 11.4.15, 11.5.1, and 12.0.1. There is no 11.3
-          # release that includes it, and Packagist refuses every 11.3 core,
-          # so the 11 floor is 11.4 (~11.4.0). 10.6 stays: 10.6.24 is
-          # installable. 11.4 is EOL 2027-07-07. Recheck 10.6 when it no
-          # longer receives a security release.
+          # not a kindness to claim, it is a lie. Drupal 10.6 and 11.3
+          # reached end of life upstream on 2026-12-11, so the floor is 11.4
+          # (~11.4.0). Recheck when 11.4 security support ends.
           #
           # `constraint` is spelled out per leg rather than derived from
           # `drupal`, because the obvious derivation is wrong: ^11.3 means
@@ -166,32 +156,20 @@ jobs:
           # the words "Drupal 11.3". A floor leg pins its minor (~11.4.0); the
           # ceiling leg deliberately floats (^11).
           #
-          # phpunit is pinned per leg. Drupal 10's core-dev hard-requires ^9.6,
-          # and 9.6 predates PHP 8 attributes: it does not error on one it
-          # cannot read, it ignores it. That is why the suite also carries
-          # annotations (@group, @dataProvider, @runTestsInSeparateProcesses)
-          # alongside its attributes — 9.6 reads the annotations, 10/11 read the
-          # attributes, and this leg is what keeps the pair honest. Drop the
-          # annotations and 9.6 stops expanding the data providers: the Unit
-          # directory alone falls from 62 tests to 53, without erroring.
+          # phpunit is pinned per leg (^11.5 on Drupal 11). The test count is
+          # asserted by the count floor in the PHPUnit step rather than
+          # trusted — a green check has already twice meant "ran almost
+          # nothing" here.
           #
-          # Both PHPUnit versions must therefore report the *same* test count.
-          # That equality is the whole point of this leg, and it is asserted by
-          # the count floor in the PHPUnit step rather than trusted — a green
-          # check has already twice meant "ran almost nothing" here.
-          # Drupal 10.6 / PHP 8.3 pins audit_chain 1.12.x so
+          # Drupal 11.4 / PHP 8.3 pins audit_chain 1.12.x so
           # McpSiemStreamingTest's logger.channel.audit_chain
-          # fallback runs. Other legs refresh to latest-stable
-          # (1.13.0+). The module constraint stays ^1.0.1.
-          - drupal: '10.6'
-            constraint: '~10.6.0'
-            php: '8.3'
-            phpunit: '^9.6'
-            audit_chain: '~1.12.0'
+          # fallback runs. The ceiling leg refreshes to latest-stable.
+          # The module constraint stays ^1.0.1.
           - drupal: '11.4'
             constraint: '~11.4.0'
             php: '8.3'
             phpunit: '^11.5'
+            audit_chain: '~1.12.0'
           - drupal: '11'
             constraint: '^11'
             php: '8.4'
@@ -788,14 +766,13 @@ jobs:
             /tmp/*.html
           if-no-files-found: ignore
 
-  # Drupal 10.6 functional floor for published-translation revise (#3625483).
-  # The unit/kernel matrix already runs 10.6, and it cannot see this HTTP
-  # path. The full functional suite stays on Drupal 11 (a 10.6 BrowserTestBase
-  # of the whole tree was ~31 minutes). This job runs only
-  # McpDraftTranslationTest, which holds the revise coverage, on ~10.6.0.
+  # Drupal 11.4 functional floor for published-translation revise (#3625483).
+  # The unit/kernel matrix cannot see this HTTP path, and the full
+  # functional suite runs on the Drupal 11 ceiling only. This job runs
+  # McpDraftTranslationTest, which holds the revise coverage, on ~11.4.0.
   # PostgreSQL acceptance of the same file is phpunit-functional-pgsql-draft.
-  phpunit-functional-d10:
-    name: PHPUnit — Functional draft translation (Drupal 10.6, PHP 8.3)
+  phpunit-functional-floor:
+    name: PHPUnit — Functional draft translation (Drupal 11.4, PHP 8.3)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -816,7 +793,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.composer/cache
-          key: ${{ runner.os }}-php8.3-composer-functional-d10
+          key: ${{ runner.os }}-php8.3-composer-functional-floor
           restore-keys: |
             ${{ runner.os }}-php8.3-composer
             ${{ runner.os }}-composer-
@@ -837,7 +814,7 @@ jobs:
           }
           scaffold() {
             rm -rf drupal
-            composer create-project "drupal/recommended-project:~10.6.0" drupal \
+            composer create-project "drupal/recommended-project:~11.4.0" drupal \
               --no-interaction --no-install --no-progress
           }
           retry scaffold
@@ -870,8 +847,8 @@ jobs:
           retry composer require -W --no-interaction --no-progress \
             "drupal/mcp_sentinel:*@dev"
           retry composer require -W --dev --no-interaction --no-progress \
-            "drupal/core-dev:~10.6.0" \
-            "phpunit/phpunit:^9.6" \
+            "drupal/core-dev:~11.4.0" \
+            "phpunit/phpunit:^11.5" \
             "drush/drush:^13" \
             "drupal/redirect:^1.10" "drupal/graphql_compose:^2.4" "drupal/mcp_server:^2.0@dev" \
             "drupal/paragraphs:^1.18" "drupal/entity_reference_revisions:^1.11" \
@@ -888,8 +865,8 @@ jobs:
           echo "Drupal core: ${core}"
           vendor/bin/phpunit --version
           case "${core}" in
-            10.6.*) ;;
-            *) echo "::error::Leg claims Drupal 10.6 but resolved ${core}."; exit 1 ;;
+            11.4.*) ;;
+            *) echo "::error::Leg claims Drupal 11.4 but resolved ${core}."; exit 1 ;;
           esac
 
       - name: Confirm the working copy is what is under test
@@ -911,7 +888,7 @@ jobs:
           done
           echo "::error::test webserver never answered"; cat /tmp/php-server.log; exit 1
 
-      - name: PHPUnit — Functional draft translation on Drupal 10.6 (blocking)
+      - name: PHPUnit — Functional draft translation on Drupal 11.4 (blocking)
         working-directory: drupal
         env:
           SIMPLETEST_DB: 'sqlite://localhost/sites/default/files/test.sqlite'
@@ -921,15 +898,15 @@ jobs:
           MIN_TESTS: '4'
         run: |
           set -euo pipefail
-          rm -f junit-Functional-d10-draft.xml
+          rm -f junit-Functional-floor-draft.xml
           config="${PWD}/web/core/phpunit.xml.dist"
           vendor/bin/phpunit -c "${config}" \
-            --log-junit "${PWD}/junit-Functional-d10-draft.xml" \
+            --log-junit "${PWD}/junit-Functional-floor-draft.xml" \
             "${PWD}/web/modules/contrib/mcp_sentinel/tests/src/Functional/McpDraftTranslationTest.php"
-          total="$( (grep -ho '<testcase ' junit-Functional-d10-draft.xml || true) | wc -l | tr -d ' ')"
-          echo "Collected ${total} Drupal 10.6 draft-translation tests (floor ${MIN_TESTS})."
+          total="$( (grep -ho '<testcase ' junit-Functional-floor-draft.xml || true) | wc -l | tr -d ' ')"
+          echo "Collected ${total} Drupal 11.4 draft-translation tests (floor ${MIN_TESTS})."
           if [ "${total}" -lt "${MIN_TESTS}" ]; then
-            echo "::error::Collected only ${total} Drupal 10.6 draft-translation tests, below the floor of ${MIN_TESTS}."
+            echo "::error::Collected only ${total} Drupal 11.4 draft-translation tests, below the floor of ${MIN_TESTS}."
             exit 1
           fi
 
@@ -937,7 +914,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: functional-d10-draft-failure-evidence
+          name: functional-floor-draft-failure-evidence
           path: |
             /tmp/php-server.log
             /tmp/*.html
@@ -1812,7 +1789,7 @@ jobs:
       - phpunit
       - phpunit-functional
       - phpunit-functional-pgsql-draft
-      - phpunit-functional-d10
+      - phpunit-functional-floor
       - phpunit-drupalorg-layout
       - phpcs
       - phpstan
