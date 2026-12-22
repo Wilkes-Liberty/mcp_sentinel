@@ -22,7 +22,7 @@
     "source": "https://git.drupalcode.org/project/mcp_sentinel"
   },
   "require": {
-    "php": ">=8.2",
+    "php": ">=8.3",
     "ext-intl": "*",
     "drupal/core": "^11.4 || ^12",
     "drupal/audit_chain": "^1.0.1",

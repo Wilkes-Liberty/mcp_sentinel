@@ -179,9 +179,8 @@ them rather than replacing entity or field access.
 
 ## Requirements
 
-- Drupal 11.4+ or 12, PHP 8.2+ (base module and approval). Optional MCP
-  transport modules inherit their transport dependencies' PHP requirements;
-  MCP Server currently requires PHP 8.3.
+- Drupal 11.4+ or 12, PHP 8.3+. Optional MCP transport modules inherit their
+  transport dependencies' PHP requirements.
 - **PHP `ext-intl` / `Spoofchecker`.** MCP Sentinel refuses reserved
   look-alike argument keys with intl Spoofchecker (UTS #39). Without
   `ext-intl` / `Spoofchecker`, governed tool calls fail closed

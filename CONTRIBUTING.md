@@ -42,9 +42,8 @@ duplicate it as a second GitHub issue.
 
 ## Coding standards & checks
 
-This module targets Drupal 11.4+/12 and PHP 8.2+ for the base module and
-approval services. `drupal/mcp_server` and the `mcp_sentinel_server` tests
-require PHP 8.3. Please run the same checks CI runs:
+This module targets Drupal 11.4+/12 and PHP 8.3+. Please run the same checks
+CI runs:
 
 ```bash
 # Drupal coding standards (use the committed ruleset)
