@@ -2195,9 +2195,6 @@ final class McpDraftResource extends EntityResource {
   /**
    * Loads a revision from storage, bypassing a mutated static-cache hit.
    *
-   * Drupal 11.1+ exposes loadRevisionUnchanged(). On Drupal 10.6 the method is
-   * missing, so reset the entity static cache then reload the revision.
-   *
    * @param \Drupal\Core\Entity\RevisionableStorageInterface $storage
    *   Entity storage.
    * @param int $revision_id
@@ -2207,14 +2204,7 @@ final class McpDraftResource extends EntityResource {
    *   Fresh revision or NULL.
    */
   private function loadRevisionFresh(RevisionableStorageInterface $storage, int $revision_id): ?EntityInterface {
-    if (method_exists($storage, 'loadRevisionUnchanged')) {
-      return $storage->loadRevisionUnchanged($revision_id);
-    }
-    $cached = $storage->loadRevision($revision_id);
-    if ($cached instanceof EntityInterface) {
-      $storage->resetCache([(string) $cached->id()]);
-    }
-    return $storage->loadRevision($revision_id);
+    return $storage->loadRevisionUnchanged($revision_id);
   }
 
   /**

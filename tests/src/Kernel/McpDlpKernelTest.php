@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
@@ -126,7 +127,7 @@ final class McpDlpKernelTest extends KernelTestBase {
       ->fields('l')
       ->orderBy('id', 'ASC')
       ->execute()
-      ->fetchAll(\PDO::FETCH_ASSOC);
+      ->fetchAll(FetchAs::Associative);
   }
 
   /**
@@ -475,14 +476,7 @@ final class McpDlpKernelTest extends KernelTestBase {
     ]);
     $original->enforceIsNew(FALSE);
     $original->set('nid', 888);
-    // setOriginal() arrived in Drupal 11.2; below that the magic property it
-    // replaced is the only way in.
-    if (method_exists($node, 'setOriginal')) {
-      $node->setOriginal($original);
-    }
-    else {
-      $node->original = $original;
-    }
+    $node->setOriginal($original);
 
     // Change the title to include a PII email address.
     $node->setTitle('Contact secret@example.com now');

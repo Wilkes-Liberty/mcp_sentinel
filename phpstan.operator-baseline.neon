@@ -5,9 +5,7 @@
 # Generated under PHPStan max + phpstan-strict-rules with
 # messages so identifier buckets cannot absorb new errors.
 # QueueManager hold-path reads are typed, so the cast.string /
-# cast.int buckets cannot absorb new type errors. The two
-# 10037 fetchAll(PDO::FETCH_ASSOC) hits are covered by the
-# path-scoped ignore in phpstan.operator.neon, not here.
+# cast.int buckets cannot absorb new type errors.
 # New operator code must not add baseline entries.
 parameters:
   ignoreErrors:
@@ -333,11 +331,6 @@ parameters:
       path: mcp_sentinel.module
     -
       message: '#^Function mcp_sentinel_entity_base_field_info_alter\(\) has parameter \$fields with no value type specified in iterable type array\.$#'
-      identifier: missingType.iterableValue
-      count: 1
-      path: mcp_sentinel.module
-    -
-      message: '#^Function mcp_sentinel_module_implements_alter\(\) has parameter \$implementations with no value type specified in iterable type array\.$#'
       identifier: missingType.iterableValue
       count: 1
       path: mcp_sentinel.module

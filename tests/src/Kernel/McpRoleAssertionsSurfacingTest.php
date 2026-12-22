@@ -214,12 +214,10 @@ final class McpRoleAssertionsSurfacingTest extends KernelTestBase {
   }
 
   /**
-   * Invokes hook_requirements() in a way that works on every supported core.
+   * Invokes hook_requirements() for the runtime phase.
    *
    * The hook lives in the .install file, which ModuleHandler does not load for
-   * invoke(). On Drupal 11 another test had usually loaded it already and this
-   * happened to work; on 10.6 it returned NULL and the assertion died on a
-   * non-array. Load it explicitly instead of depending on whatever ran first.
+   * invoke(). Load it explicitly instead of depending on whatever ran first.
    *
    * @return array
    *   The runtime requirements.

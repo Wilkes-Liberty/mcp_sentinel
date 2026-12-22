@@ -21,42 +21,6 @@ parameters:
     - "#^Unsafe usage of new static#"
     - identifier: missingType.iterableValue
     - identifier: missingType.generics
-    # The test suite uses PHPUnit attributes (#[Group], #[CoversClass], ...).
-    # This module supports Drupal 10.6, which ships PHPUnit 9 — a version with no
-    # PHPUnit\Framework\Attributes namespace at all — so when the previous-major
-    # job analyses against that stack every attribute resolves to a missing class.
-    # That is a static-analysis artifact, not a defect: PHP attributes are inert
-    # unless something reflects on them, so PHPUnit 9 ignores them and the suite
-    # passes there. Reassess when the supported floor rises above Drupal 10.
-    - "#Attribute class PHPUnit.*Attributes.* does not exist#"
-    # getOriginal()/setOriginal() arrived in Drupal 11.2; on the Drupal 10.6
-    # floor the original entity is reached through the ->original property.
-    # loadRevisionUnchanged() arrived in Drupal 11.1 and is missing on 10.6.
-    # The method_exists() guards are that fallback, so they are only "always
-    # true" when analysed against 11 -- on 10.6 they are the branch that runs.
-    # They go when the floor rises above Drupal 10, not before.
-    # PHPStan 2.2 truncates a quoted constant longer than 20 characters and
-    # appends an ellipsis, so this pattern matches the shared prefix. The full
-    # method name is 22 characters and would not match a pattern that requires it.
-    -
-      identifier: function.alreadyNarrowedType
-      message: "#method_exists\\(\\) with .* and '((get|set)Original|loadRevisionUnchang)#"
-    # RemoveHook, LegacyModuleImplementsAlter and ProceduralCall do not exist on
-    # Drupal 10.6. Drupal 10.6 never loads src/Hook/McpScheduledPublishHooks.php
-    # and ignores function attributes; mcp_sentinel_module_implements_alter()
-    # removes the SCMI hook there instead. Reassess when the floor rises above
-    # Drupal 10.
-    -
-      message: '#(Attribute class Drupal\\Core\\Hook\\Attribute\\(RemoveHook|LegacyModuleImplementsAlter) does not exist|Drupal\\Core\\Extension\\ProceduralCall)#'
-    # Drupal 11 replaced fetchAll()'s int $mode with a FetchAs enum that Drupal
-    # 10.6 does not have. \PDO::FETCH_ASSOC is accepted at runtime on both, so
-    # it is the only spelling valid across the range this module supports; the
-    # enum would compile-fail on the 10.6 floor. Analysing against 11 therefore
-    # reports the portable form as a type error. Reassess when the floor rises
-    # above Drupal 10.
-    -
-      identifier: argument.type
-      message: '#fetchAll\(\) expects Drupal\\Core\\Database\\Statement\\FetchAs\|null, int given#'
     # The GraphQL governance test builds operation fixtures via methods the
     # webonyx/graphql-php library marks @internal — unavoidable in tests.
     -
@@ -128,9 +92,9 @@ parameters:
       paths:
         - tests/src/Kernel/McpWebhookWorkerTest.php
         - tests/src/Kernel/McpKillSwitchFreezeHoldTest.php
-    # drupal_static_reset() is deprecated in Drupal 11.5. Drupal 10.6 still
+    # drupal_static_reset() is deprecated in Drupal 11.5. Drupal 11.4 still
     # stores options allowed values there, so the call stays beside the
-    # memory-bin delete. Reassess when the floor rises above Drupal 10.
+    # memory-bin delete. Reassess when the floor reaches Drupal 11.5.
     -
       identifier: function.deprecated
       message: '#drupal_static_reset#'

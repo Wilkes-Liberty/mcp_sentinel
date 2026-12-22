@@ -810,7 +810,7 @@ call, preventing mass-read attacks and accidental data exfiltration.
 | Seam | How caps are applied |
 |------|----------------------|
 | **Tool output** | `McpBulkOperationsTool` truncates `succeeded` list to `result_count_cap`; adds `_result_truncated: true` + `_result_cap` to the result data. The response-size cap is measured on the serialized payload and truncates post-write output (`_size_truncated: true`) rather than failing a completed batch. |
-| **JSON:API** | A `KernelEvents::REQUEST` subscriber blocks `page[limit]` values above `result_count_cap` for governed requests with HTTP 400 before the DB query runs. (`hook_jsonapi_resource_params_alter` does not exist in Drupal 11.3; the subscriber is the correct implementation.) |
+| **JSON:API** | A `KernelEvents::REQUEST` subscriber blocks `page[limit]` values above `result_count_cap` for governed requests with HTTP 400 before the DB query runs. (Core has no `hook_jsonapi_resource_params_alter`; the subscriber is the correct implementation.) |
 | **GraphQL** | `hook_graphql_compose_field_results_alter` in `mcp_sentinel_graphql` truncates multi-value field result lists to `result_count_cap` as a third pass after redaction and DLP masking. |
 
 | **Response bytes** | `McpGovernedResponseSubscriber` measures every governed JSON:API/GraphQL response and replaces an over-budget body with a bounded 413 refusal (`MCP access is denied.`) plus a non-sensitive audit row. The rule id stays on the audit row. |

@@ -5,6 +5,7 @@
  * Install, update, and uninstall functions for MCP Sentinel.
  */
 
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\mcp_sentinel\Enum\McpGovernanceReadinessReason;
 use Drupal\mcp_sentinel\McpRolePermissions;
 use Drupal\mcp_sentinel\McpStatusReportOverlap;
@@ -1363,7 +1364,7 @@ function mcp_sentinel_reset_unproven_operator_binding_uids(): string {
       'Operator binding uid reset could not read existing rows.',
     );
   }
-  $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+  $rows = $statement->fetchAll(FetchAs::Associative);
   if ($rows === []) {
     return '';
   }
@@ -1425,7 +1426,7 @@ function mcp_sentinel_clear_drush_operator_bindings(): string {
       'Drush operator binding clear could not read existing rows.',
     );
   }
-  $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+  $rows = $statement->fetchAll(FetchAs::Associative);
   if ($rows === []) {
     return '';
   }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\Tests\mcp_sentinel\Traits\McpGovernedRequestTrait;
@@ -80,7 +81,7 @@ final class McpConfigSecretRedactionTest extends KernelTestBase {
    */
   private function lastConfigSave(): array {
     $rows = $this->container->get('database')->select('audit_chain_log', 'l')
-      ->fields('l')->orderBy('id')->execute()->fetchAll(\PDO::FETCH_ASSOC);
+      ->fields('l')->orderBy('id')->execute()->fetchAll(FetchAs::Associative);
     $changes = [];
     foreach ($rows as $row) {
       if ($row['operation'] === 'config_save') {

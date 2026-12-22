@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel_graphql\Kernel;
 
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigCrudEvent;
@@ -291,7 +292,7 @@ final class GraphqlGovernanceSubscriberTest extends KernelTestBase {
       ->select('audit_chain_log', 'l')
       ->fields('l', ['operation'])
       ->execute()
-      ->fetchAll(\PDO::FETCH_ASSOC);
+      ->fetchAll(FetchAs::Associative);
 
     $operations = array_column($rows, 'operation');
     $this->assertContains(

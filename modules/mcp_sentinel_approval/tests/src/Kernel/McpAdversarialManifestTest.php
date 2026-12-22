@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel_approval\Kernel;
 
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Session\AnonymousUserSession;
@@ -538,7 +539,7 @@ final class McpAdversarialManifestTest extends KernelTestBase {
       ->condition('operation', 'approval_decision')
       ->orderBy('id')
       ->execute()
-      ->fetchAll(\PDO::FETCH_ASSOC);
+      ->fetchAll(FetchAs::Associative);
   }
 
 }

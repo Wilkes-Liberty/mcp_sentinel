@@ -200,16 +200,7 @@ final class McpScheduledPublishGate {
     $storage = $this->entityTypeManager->getStorage($entity->getEntityTypeId());
     $revision_id = $entity->getLoadedRevisionId();
     if (!empty($revision_id) && $storage instanceof RevisionableStorageInterface) {
-      // Drupal 10.6 has no loadRevisionUnchanged(); the else branch is its
-      // fallback.
-      // @phpstan-ignore function.alreadyNarrowedType
-      if (method_exists($storage, 'loadRevisionUnchanged')) {
-        $stored = $storage->loadRevisionUnchanged($revision_id);
-      }
-      else {
-        $storage->resetCache([$entity->id()]);
-        $stored = $storage->loadRevision($revision_id);
-      }
+      $stored = $storage->loadRevisionUnchanged($revision_id);
     }
     else {
       $stored = $storage->loadUnchanged($entity->id());

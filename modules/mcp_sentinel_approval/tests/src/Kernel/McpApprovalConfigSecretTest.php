@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel_approval\Kernel;
 
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
@@ -126,7 +127,7 @@ final class McpApprovalConfigSecretTest extends KernelTestBase {
    */
   private function auditText(): string {
     return (string) json_encode($this->container->get('database')->select('audit_chain_log', 'l')
-      ->fields('l')->execute()->fetchAll(\PDO::FETCH_ASSOC));
+      ->fields('l')->execute()->fetchAll(FetchAs::Associative));
   }
 
   /**

@@ -313,10 +313,7 @@ final class McpDraftParagraphTranslationTest extends BrowserTestBase {
       $stale = $this->paragraphTranslationRequest('PATCH', $agent, $paragraph, ['field_text' => 'Lost update'], $match, $preflight, state: $state);
       $this->assertSame(409, $stale->getStatusCode(), (string) $stale->getBody());
     }
-    // Reset before loading: Drupal 10 has no loadRevisionUnchanged() API.
-    $storage = $this->paragraphStorage();
-    $storage->resetCache([$paragraph->id()]);
-    $stored = $storage->loadRevision($paragraph->getRevisionId());
+    $stored = $this->paragraphStorage()->loadRevisionUnchanged($paragraph->getRevisionId());
     $this->assertInstanceOf(Paragraph::class, $stored);
     $this->assertSame('Dos', $stored->getTranslation('es')->get('field_text')->value);
     $this->assertSame('Hero', $stored->getUntranslated()->get('field_text')->value);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\encrypt\EncryptionProfileInterface;
 use Drupal\encrypt\EncryptServiceInterface;
@@ -510,7 +511,7 @@ final class McpAuditEncryptionTest extends KernelTestBase {
       ->fields('l', ['id', 'prev_hash', 'row_hash', 'metadata'])
       ->orderBy('id', 'ASC')
       ->execute()
-      ->fetchAll(\PDO::FETCH_ASSOC);
+      ->fetchAll(FetchAs::Associative);
 
     $this->assertCount(5, $rows);
 
