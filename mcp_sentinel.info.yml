@@ -4,8 +4,8 @@ description: 'Enterprise governance for AI-agent access to Drupal — policy pro
 package: 'AI / MCP'
 core_version_requirement: ^11.4 || ^12
 # Drupal installer and status report refuse PHP below this floor.
-# Matches composer.json (>=8.2). Test modules omit this key.
-php: 8.2
+# Matches composer.json (>=8.3). Test modules omit this key.
+php: 8.3
 
 # Hard dependencies — modules whose APIs we call directly in PHP.
 dependencies:

@@ -17,8 +17,8 @@ use PHPUnit\Framework\Attributes\Group;
  * Drupal 12 — hard dependencies still have to publish their own ^12
  * constraints before a next-major CI lane can resolve.
  *
- * Shipped info.yml files also declare php: 8.2 so Drupal's installer
- * and status report refuse 8.1. Test modules may omit that key.
+ * Shipped info.yml files also declare php: 8.3 so Drupal's installer
+ * and status report refuse older PHP. Test modules may omit that key.
  *
  * On GitHub's path-repo job the checkout is only this module. On
  * drupal.org, Drupal is built into that same checkout (web/, vendor/),
@@ -78,13 +78,13 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
   }
 
   /**
-   * Shipped info.yml files declare PHP 8.2 so Drupal refuses 8.1 at install.
+   * Shipped info.yml files declare PHP 8.3 so Drupal refuses 8.2 at install.
    *
-   * Composer already requires PHP >=8.2. Without this key, Drupal's
-   * status report and installer do not refuse 8.1 until Composer has
+   * Composer already requires PHP >=8.3. Without this key, Drupal's
+   * status report and installer do not refuse 8.2 until Composer has
    * already failed. Test modules omit it: they are export-ignored.
    */
-  public function testShippedInfoYmlDeclaresPhp82(): void {
+  public function testShippedInfoYmlDeclaresPhp83(): void {
     $root = $this->checkoutRoot();
     $files = $this->shippedInfoYmlFiles($root);
     $this->assertNotEmpty($files, 'Expected at least one shipped info.yml.');
@@ -99,7 +99,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
       'modules/mcp_sentinel_approval/mcp_sentinel_approval.info.yml',
       'modules/mcp_sentinel_graphql/mcp_sentinel_graphql.info.yml',
     ] as $expected) {
-      $this->assertContains($expected, $relative, $expected . ' must ship php: 8.2.');
+      $this->assertContains($expected, $relative, $expected . ' must ship php: 8.3.');
     }
   }
 
@@ -115,7 +115,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $checkout = $this->scratchDir();
     file_put_contents(
       $checkout . '/mcp_sentinel.info.yml',
-      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.2\n",
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.3\n",
     );
     mkdir($checkout . '/tests/modules/omit_php', 0777, TRUE);
     $omit = $checkout . '/tests/modules/omit_php/omit_php.info.yml';
@@ -152,7 +152,7 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
       $this->assertNotContains(
         $relative_path,
         $live_shipped,
-        $relative_path . ' is a test module and must not be pinned to php: 8.2.',
+        $relative_path . ' is a test module and must not be pinned to php: 8.3.',
       );
     }
   }
@@ -180,12 +180,12 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     file_put_contents($checkout . '/.gitattributes', $attributes);
     file_put_contents(
       $checkout . '/mcp_sentinel.info.yml',
-      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.2\n",
+      "name: 'MCP Sentinel'\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.3\n",
     );
     mkdir($checkout . '/modules/example/tests/src', 0777, TRUE);
     file_put_contents(
       $checkout . '/modules/example/example.info.yml',
-      "name: example\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.2\n",
+      "name: example\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.3\n",
     );
     file_put_contents(
       $checkout . '/modules/example/tests/src/Nested.php',
@@ -229,11 +229,11 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
   }
 
   /**
-   * A shipped info.yml without php: 8.2 is a miss; 8.3 is also a miss.
+   * A shipped info.yml without php: 8.3 is a miss; 8.2 and 8.4 are too.
    *
-   * Raising the info.yml floor to 8.3 while composer.json stays
-   * >=8.2 would refuse PHP 8.2 at install. Omitting the key would
-   * allow 8.1 until Composer already failed.
+   * Raising the info.yml floor to 8.4 while composer.json stays
+   * >=8.3 would refuse PHP 8.3 at install. A lower value or an omitted
+   * key would allow 8.2 until Composer already failed.
    */
   public function testMissingOrRaisedPhpFloorIsDetectedOnShippedInfoYml(): void {
     $dir = $this->scratchDir();
@@ -244,12 +244,17 @@ final class McpCoreCompatibilityTest extends UnitTestCase {
     $this->assertNotSame([], $this->shippedInfoYmlPhpMisses($dir . '/missing.info.yml'));
     file_put_contents(
       $dir . '/raised.info.yml',
-      "name: raised\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.3\n",
+      "name: raised\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.4\n",
     );
     $this->assertNotSame([], $this->shippedInfoYmlPhpMisses($dir . '/raised.info.yml'));
     file_put_contents(
+      $dir . '/lowered.info.yml',
+      "name: lowered\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.2\n",
+    );
+    $this->assertNotSame([], $this->shippedInfoYmlPhpMisses($dir . '/lowered.info.yml'));
+    file_put_contents(
       $dir . '/ok.info.yml',
-      "name: ok\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.2\n",
+      "name: ok\ncore_version_requirement: '^11.4 || ^12'\nphp: 8.3\n",
     );
     $this->assertSame([], $this->shippedInfoYmlPhpMisses($dir . '/ok.info.yml'));
   }
@@ -711,10 +716,10 @@ SH;
   }
 
   /**
-   * PHP 8.2 floor misses for one shipped info.yml, or empty when it holds.
+   * PHP 8.3 floor misses for one shipped info.yml, or empty when it holds.
    *
    * Drupal compares this key with version_compare() against PHP_VERSION.
-   * The value must be the 8.2 floor, not 8.3, and not omitted.
+   * The value must be the 8.3 floor, not higher or lower, and not omitted.
    *
    * @param string $path
    *   Absolute path to an info.yml file.
@@ -728,8 +733,8 @@ SH;
     if (!isset($info['php'])) {
       return ['php'];
     }
-    if ((string) $info['php'] !== '8.2') {
-      return ['php: 8.2'];
+    if ((string) $info['php'] !== '8.3') {
+      return ['php: 8.3'];
     }
     return [];
   }

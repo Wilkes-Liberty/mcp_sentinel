@@ -276,9 +276,8 @@ is not jailbreak detection. Prompt text in a result does not change policy.
 ## Requirements
 
 - Drupal 11.4+ or 12
-- **PHP 8.2+.** The base module and approval services support PHP 8.2.
-  Optional MCP transport modules also inherit their transport dependencies'
-  PHP requirements; MCP Server currently requires PHP 8.3.
+- **PHP 8.3+**, matching Drupal 11.4. Optional MCP transport modules also
+  inherit their transport dependencies' PHP requirements.
 - **PHP `ext-intl` / `Spoofchecker`.** MCP Sentinel refuses reserved
   look-alike argument keys with intl Spoofchecker (UTS #39). Without
   `ext-intl` / `Spoofchecker`, governed tool calls fail closed

@@ -4,8 +4,8 @@ description: 'Extends MCP Sentinel governance (mutation gating, field redaction,
 package: 'AI / MCP'
 core_version_requirement: ^11.4 || ^12
 # Drupal installer and status report refuse PHP below this floor.
-# Matches composer.json (>=8.2). Test modules omit this key.
-php: 8.2
+# Matches composer.json (>=8.3). Test modules omit this key.
+php: 8.3
 
 dependencies:
   - mcp_sentinel:mcp_sentinel

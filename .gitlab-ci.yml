@@ -48,7 +48,7 @@ variables:
   #
   # Set explicitly to 0 (do not leave unset). A Drupal.org schedule or
   # "Run pipeline" form can otherwise opt the lane in; composer then fails
-  # on PHP 8.1 vs php >=8.2/8.3 and the pipeline emails fire again.
+  # on PHP 8.1 vs php >=8.3 and the pipeline emails fire again.
   OPT_IN_TEST_PREVIOUS_MAJOR: '0'
   _AUTORUN_PREVIOUS_MAJOR: 'none'
   # CSpell is already clean on 1.x. Keep it a required job so a new
@@ -108,20 +108,10 @@ variables:
 # composer (previous major) is skipped by OPT_IN_TEST_PREVIOUS_MAJOR=0.
 # If a schedule or UI form opts the lane back in, do not fail the pipeline:
 # pin PHP 8.3 (the template uses Drupal 10's minimum 8.1, #3613940) and
-# allow_failure. The pin gets past php>=8.2 deps; ext-sodium is still
+# allow_failure. The pin gets past php>=8.3 deps; ext-sodium is still
 # missing, so the job stays red and allowed. Do not --ignore-platform-req.
 #
-# PHP floor: composer.json is php >=8.2. The base module and approval
-# services run on 8.2. drupal/simple_oauth ^6.1 is a RUNTIME requirement
-# whose chain (league/oauth2-server, lcobucci/jwt) declares
-# php: ~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0, so PHP 8.1 does not resolve.
-#
-# Drupal 11.3's own minimum is 8.3; that is core's floor, not this
-# module's. Do not raise composer.json to >=8.3 for that reason.
-#
-# One limit stays recorded rather than hidden: drupal/mcp_server sits in
-# require-dev and needs PHP ^8.3, so the mcp_sentinel_server tests stay
-# on 8.3 even though the rest of the module supports 8.2.
+# PHP floor: composer.json is php >=8.3, matching Drupal 11.4's own floor.
 
 composer (previous major):
   allow_failure: true
