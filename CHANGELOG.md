@@ -6,6 +6,19 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.10.0] - 2026-12-21
+
+### Changed
+- Requires Drupal 11.4 or later. Drupal 10.6 and 11.3 reached end of life upstream on 2026-12-11; earlier releases of this module remain available for sites still on them.
+- The packaged tarball now omits nested `modules/*/tests/` trees, not
+  only the root `/tests` directory, so Drupal.org `git archive` matches
+  the rule that a `tests/` path segment is not shipped. Product behavior
+  is unchanged.
+
+### Docs
+- Drop leftover comments that still name Drupal 11.3 as this module's D11 floor. The declared floor is 11.4; behavior is unchanged.
+- Drop leftover comments that still say sealed-action-manifest slice 2 ships dark. Approval already binds execution to the seal. tryMint() still returns NULL when the signing key is missing so a mint failure cannot take down the approval queue.
+
 ## [3.9.2] - 2026-12-18
 
 ### Fixed
