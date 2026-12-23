@@ -6,6 +6,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.10.3] - 2026-12-22
+
+### Changed
+- Content entity types use PHP attributes instead of annotations. Access and product behavior are unchanged.
+
 ## [3.10.2] - 2026-12-22
 
 ### Removed
