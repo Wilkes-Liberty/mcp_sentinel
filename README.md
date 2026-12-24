@@ -354,7 +354,7 @@ never make `/drupal-mcp/readiness` report `contract_ready`.
 
 | Submodule | Purpose |
 |-----------|---------|
-| `mcp_sentinel_server` | Registers the Tool plugins with mcp_server (`mcp_tool_config` entities), requires per-Tool OAuth on production paths, and provisions designated Consumers. Provides `drush mcp-sentinel:setup` / `:teardown` / `:agent-provision`. Depends on `mcp_server_tool_bridge`; production readiness also requires `mcp_server_oauth`. |
+| `mcp_sentinel_server` | Registers the Tool plugins with mcp_server (`mcp_tool_config` entities), requires per-Tool OAuth on production paths, and provisions designated Consumers. Provides `drush mcp-sentinel:setup` / `:teardown` / `:agent-provision` / `:agent-reconcile`. Depends on `mcp_server_tool_bridge`; production readiness also requires `mcp_server_oauth`. |
 | `mcp_sentinel_graphql` | Extends governance to the GraphQL endpoint: gates mutations/reads, redacts fields, and audits operations for governed agents. Depends on `graphql_compose`. |
 | `mcp_sentinel_approval` | Optional human-approval gate: queues governed destructive operations (bulk delete) as approval requests instead of executing them, for an authorized human to approve or deny. Depends only on `mcp_sentinel`. |
 
@@ -1577,6 +1577,7 @@ default rather than merely guarded.
 | `drush mcp-sentinel:setup [--allow-unauthenticated-development]` | (submodule) Preflight and register Sentinel Tool plugins with required OAuth by default. The development escape is explicitly not ready and exits non-zero. |
 | `drush mcp-sentinel:teardown` | (submodule) Unregister all Sentinel tools from mcp_server. |
 | `drush mcp-sentinel:agent-provision <tier> --env=<env>` | (submodule) Provision an agent tier — `content`, `content-auditor`, `auditor`, `developer`, or `admin` — as a role + service account + OAuth consumer (`<tier>-<env>`). Never creates or rotates secrets. |
+| `drush mcp-sentinel:agent-reconcile` (`msar`) | (submodule) Re-provision every `"<tier>:<env>"` in `mcp_sentinel.settings:agent_provision_tiers` (typically a settings.php override) after a database refresh destroys Consumer entities. Idempotent; never creates or rotates secrets. |
 | `drush mcp-sentinel:break-glass <uid>` | (approval submodule) Request the time-boxed `mcp_admin` break-glass role for a user; always approval-gated, auto-revoked at the configured TTL. |
 
 ### Deny-path explain
