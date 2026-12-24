@@ -26,6 +26,4 @@ tests               export-ignore
 /phpstan.operator-baseline.neon export-ignore
 /.cspell.json       export-ignore
 /.cspell-project-words.txt export-ignore
-/AGENTS.md          export-ignore
-/ROADMAP.md         export-ignore
 /PROJECT_PAGE.md    export-ignore
