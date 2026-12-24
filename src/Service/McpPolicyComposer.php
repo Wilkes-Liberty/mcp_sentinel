@@ -12,12 +12,12 @@ use Drupal\mcp_sentinel\McpPolicyProfileInterface;
  * Allow flags that a role earns (read, write, delete, GraphQL mutations,
  * config read, config write) are the union: any matching profile that grants
  * the capability is enough. Restrictions are the most restrictive value
- * across the set: denylists and redaction are unioned, deny_publish and
- * deny_external_redirects win, positive caps take the minimum, and
- * schemaless config write, raw SQL, and scheduled publish stay allowed only
- * when every matching profile allows them. Empty allowlists mean "no
- * restriction"; intersecting two non-empty allowlists that share no entry
- * must not become empty, because empty means unrestricted.
+ * across the set: denylists and redaction are the union of every match,
+ * deny_publish and deny_external_redirects win, positive caps take the
+ * minimum, and schemaless config write, raw SQL, and scheduled publish stay
+ * allowed only when every matching profile allows them. Empty allowlists
+ * mean "no restriction"; intersecting two non-empty allowlists that share
+ * no entry must not become empty, because empty means unrestricted.
  *
  * Composition is order-independent aside from max_moderation_state, which
  * takes the first non-empty value after sorting by weight descending, then
