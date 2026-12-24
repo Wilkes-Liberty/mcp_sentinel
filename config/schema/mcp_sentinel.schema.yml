@@ -115,6 +115,9 @@ mcp_sentinel.settings:
     governed_role_fallback:
       type: boolean
       label: 'Treat governed roles as governed even without an OAuth agent token (local dev)'
+    compose_policy_profiles:
+      type: boolean
+      label: 'Combine every matching policy profile instead of the highest-weight winner'
     require_finite_read_budgets:
       type: boolean
       label: 'Clamp unlimited (0) read-budget values to the finite defaults (disable = explicit non-production override)'

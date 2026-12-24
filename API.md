@@ -490,12 +490,24 @@ absent.
 
 `Drupal\mcp_sentinel\Entity\McpPolicyProfile` implements
 `Drupal\mcp_sentinel\McpPolicyProfileInterface`. A profile is the unit of
-governance the resolver selects per request. Read its gates and limits via:
+governance the resolver selects per request. When
+`mcp_sentinel.settings:compose_policy_profiles` is off (the shipped default),
+the highest-weight matching profile wins and equal weights break on the
+profile id. When it is on and more than one enabled profile matches the
+account's roles, `McpPolicyResolver` returns a request-time composition:
+allow flags (read, write, delete, GraphQL mutations, config read, config
+write) are the union; denylists, redaction, evidence-required actions, and
+deny_publish / deny_external_redirects are the most restrictive value;
+positive caps take the minimum; schemaless config write, raw SQL, and
+scheduled publish stay allowed only when every match allows them. The
+composed view is not configuration and cannot be saved. Read its gates and
+limits via:
 
 | Getter | Meaning |
 |--------|---------|
 | `getRoles()` | roles this profile applies to |
-| `getWeight()` | selection weight (lowest wins on a tie) |
+| `getWeight()` | selection weight (higher wins; equal weights break on the profile id) |
+| `getMatchedProfileIds()` | source profile ids (the composed set, or this id) |
 | `allowsRead()` / `allowsWrite()` / `allowsDelete()` | the read/write/delete gates |
 | `allowsGraphqlMutations()` | GraphQL mutation gate |
 | `getAllowedEntityTypes()` / `getDeniedEntityTypes()` | entity-type allow/deny lists |
@@ -678,7 +690,7 @@ the supported PHP entry points for other modules:
 
 | Service ID | Class | Use |
 |------------|-------|-----|
-| `mcp_sentinel.policy_resolver` | `McpPolicyResolver` | `isGoverned()` and `resolve(?AccountInterface)` → the active `McpPolicyProfile` or `NULL` |
+| `mcp_sentinel.policy_resolver` | `McpPolicyResolver` | `isGoverned()` and `resolve(?AccountInterface)` → the active `McpPolicyProfile` (or a request-time composition when `compose_policy_profiles` is on), or `NULL` |
 | `mcp_sentinel.access_checker` | `McpAccessChecker` | entity/create access decisions, JSON:API filter access, `isClientIpAllowed()`, `checkConfigAccess()`, `checkBundleFloor()` (attested portable-policy deny, d.o #3617702) |
 | `mcp_sentinel.policy_bundle_registry` | `McpPolicyBundleRegistry` | mint / verify / activate / simulate / revoke / rollback / emergency deny for portable policy bundles. Live access consults `simulate()` through `McpAccessChecker` |
 | `mcp_sentinel.audit_logger` | `McpAuditLogger` | MCP policy in front of the shared chain: read-suppression, change diffs (`computeChangeDiff()` / `computeConfigDiff()`), redaction and DLP. Chain mechanics live in `audit_chain.logger`; write there directly if you want tamper-evident audit for something other than MCP traffic |

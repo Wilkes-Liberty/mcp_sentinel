@@ -263,6 +263,12 @@ class McpSettingsForm extends ConfigFormBase {
       '#description' => $this->t('When enabled, a governed-role session without an OAuth token is governed only if settings.php also sets mcp_sentinel_allow_role_fallback to TRUE (config import cannot set that flag). Use that flag only on local-only stacks. Header-based proxy detection misses a proxy that adds no Forwarded or X-Forwarded-* headers (nginx proxy_pass adds none by default). The path is refused when reverse_proxy is on or when any of those headers is present. PHPUnit may use the path without the settings.php flag. Functional tests must set the flag in settings.php. Leave OFF in production so the admin UI stays ungoverned.'),
       '#default_value' => $config->get('governed_role_fallback') ?? FALSE,
     ];
+    $form['oauth']['compose_policy_profiles'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Combine matching policy profiles'),
+      '#description' => $this->t('When an agent holds roles from more than one enabled profile, merge those profiles instead of applying only the highest-weight winner. Allow flags (read, write, delete, GraphQL mutations, config read, config write) are the union. Explicit denials, denylists, redaction, evidence-required actions, and the lowest positive caps win. Schemaless config write, raw SQL, and scheduled publish stay allowed only when every matching profile allows them. Leave off to keep highest-weight-wins selection.'),
+      '#default_value' => $config->get('compose_policy_profiles') ?? FALSE,
+    ];
 
     $form['audit'] = [
       '#type' => 'details',
@@ -1478,6 +1484,7 @@ class McpSettingsForm extends ConfigFormBase {
       ->set('agent_scopes', $split($form_state->getValue('agent_scopes')))
       ->set('agent_oauth_clients', $split($form_state->getValue('agent_oauth_clients')))
       ->set('governed_role_fallback', (bool) $form_state->getValue('governed_role_fallback'))
+      ->set('compose_policy_profiles', (bool) $form_state->getValue('compose_policy_profiles'))
       ->set('audit_enabled', (bool) $form_state->getValue('audit_enabled'))
       ->set('audit_log_reads', (bool) $form_state->getValue('audit_log_reads'))
       ->set('audit_retention_days', (int) $form_state->getValue('audit_retention_days'))

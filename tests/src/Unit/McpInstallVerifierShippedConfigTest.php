@@ -86,6 +86,8 @@ final class McpInstallVerifierShippedConfigTest extends UnitTestCase {
     ));
     $this->assertTrue((bool) $settings['require_finite_read_budgets']);
     $this->assertFalse((bool) $settings['governed_role_fallback']);
+    $this->assertArrayHasKey('compose_policy_profiles', $settings);
+    $this->assertFalse((bool) $settings['compose_policy_profiles']);
     $this->assertArrayNotHasKey('webhook_secret', $settings);
     $this->assertArrayNotHasKey('webhook_url', $settings);
     $this->assertArrayNotHasKey('webhook_enabled', $settings);

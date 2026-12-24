@@ -6,6 +6,7 @@ namespace Drupal\mcp_sentinel\Entity;
 
 use Drupal\Core\Config\Entity\ConfigEntityBase;
 use Drupal\Core\Entity\Attribute\ConfigEntityType;
+use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_sentinel\Enum\McpGovernedSurface;
 use Drupal\mcp_sentinel\McpPolicyProfileInterface;
@@ -345,6 +346,16 @@ final class McpPolicyProfile extends ConfigEntityBase implements McpPolicyProfil
   protected array $egress_ceilings = [];
 
   /**
+   * Source profile ids when this object is a request-time composition.
+   *
+   * Not exported: a composition is never configuration. Empty on every
+   * stored profile, so getMatchedProfileIds() falls back to this id.
+   *
+   * @var string[]
+   */
+  protected array $matched_profile_ids = [];
+
+  /**
    * {@inheritdoc}
    */
   public function getRoles(): array {
@@ -356,6 +367,43 @@ final class McpPolicyProfile extends ConfigEntityBase implements McpPolicyProfil
    */
   public function getWeight(): int {
     return (int) $this->weight;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getMatchedProfileIds(): array {
+    $stored = [];
+    foreach ($this->matched_profile_ids as $id) {
+      $id = (string) $id;
+      if ($id !== '') {
+        $stored[] = $id;
+      }
+    }
+    if ($stored !== []) {
+      return array_values(array_unique($stored));
+    }
+    $id = $this->id();
+    return is_string($id) && $id !== '' ? [$id] : [];
+  }
+
+  /**
+   * Whether this object is a request-time composition of several profiles.
+   */
+  public function isComposed(): bool {
+    return count($this->getMatchedProfileIds()) > 1;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function preSave(EntityStorageInterface $storage): void {
+    if ($this->isComposed()) {
+      throw new \LogicException(
+        'A composed policy profile is a request-time view and cannot be saved.',
+      );
+    }
+    parent::preSave($storage);
   }
 
   /**
