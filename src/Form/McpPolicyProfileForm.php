@@ -105,7 +105,7 @@ final class McpPolicyProfileForm extends EntityForm {
       '#type' => 'number',
       '#title' => $this->t('Weight'),
       '#description' => $this->t(
-        'Higher weight wins when multiple profiles match an agent.'
+        'Higher weight wins when multiple profiles match an agent and Combine matching policy profiles is off. When combination is on, every matching profile is merged; weight does not drop a match.'
       ),
       '#default_value' => $profile->getWeight(),
     ];

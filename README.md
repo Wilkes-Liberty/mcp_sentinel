@@ -209,8 +209,14 @@ See [`API.md`](API.md#migration-paladin-tokens-required-dev-844).
 
 Each governed agent is matched to an **`mcp_policy_profile`** (the highest-weight
 enabled profile whose roles it holds, else the shipped `default` profile), which
-defines its operation gates, entity allow/deny lists, and redacted fields. Manage
-profiles at **Configuration → Web services → MCP Sentinel → MCP policy profiles**.
+defines its operation gates, entity allow/deny lists, and redacted fields. When
+**Combine matching policy profiles** (`compose_policy_profiles`) is on and the
+account holds roles from more than one enabled profile, those profiles are
+merged instead of the single winner: allow flags are the union, and any
+explicit deny, denylist, redaction, or lower positive cap still wins. Leave
+the setting off (the shipped default) to keep highest-weight-wins selection.
+Manage profiles at **Configuration → Web services → MCP Sentinel → MCP policy
+profiles**.
 
 > **Scope-name convention & fail-loud guard.** The `agent_scopes` you configure
 > must match your `oauth2_scope` machine-ids exactly. simple_oauth scope

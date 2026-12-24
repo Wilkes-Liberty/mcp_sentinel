@@ -17,6 +17,7 @@ agent_scopes:
   - 'mcp_config'
   - 'mcp_config_read'
 governed_role_fallback: false
+compose_policy_profiles: false
 require_finite_read_budgets: true
 read_budget_defaults:
   results: 500

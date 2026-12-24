@@ -120,6 +120,7 @@ final class McpUpdateHookChainTest extends KernelTestBase {
       'mcp_sentinel_update_10037',
       'mcp_sentinel_update_10038',
       'mcp_sentinel_update_10039',
+      'mcp_sentinel_update_10040',
     ] as $hook) {
       $hook();
     }
@@ -925,6 +926,27 @@ final class McpUpdateHookChainTest extends KernelTestBase {
     $this->assertNull($state->get(\MCP_SENTINEL_WEBHOOK_PRE_UPGRADE_MAX_ID));
     $again = mcp_sentinel_update_10039();
     $this->assertStringContainsString('already absent', $again);
+  }
+
+  /**
+   * Update 10040 seeds compose_policy_profiles off and is idempotent.
+   */
+  public function testUpdate10040SeedsComposePolicyProfiles(): void {
+    $config = $this->config('mcp_sentinel.settings');
+    $config->clear('compose_policy_profiles')->save();
+    $this->assertNull(
+      $this->config('mcp_sentinel.settings')->get('compose_policy_profiles'),
+    );
+    $message = mcp_sentinel_update_10040();
+    $this->assertStringContainsString('Seeded compose_policy_profiles', $message);
+    $this->assertFalse(
+      (bool) $this->config('mcp_sentinel.settings')->get('compose_policy_profiles'),
+    );
+    $again = mcp_sentinel_update_10040();
+    $this->assertStringContainsString('already present', $again);
+    $this->assertFalse(
+      (bool) $this->config('mcp_sentinel.settings')->get('compose_policy_profiles'),
+    );
   }
 
   /**

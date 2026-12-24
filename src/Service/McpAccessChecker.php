@@ -114,10 +114,7 @@ final class McpAccessChecker {
   ): AccessResult {
     $entityType = $entity->getEntityTypeId();
     $entityId = $entity->isNew() ? '(new)' : (string) $entity->id();
-    $tags = [
-      'config:mcp_sentinel.settings',
-      'config:mcp_sentinel.mcp_policy_profile.' . $profile->id(),
-    ];
+    $tags = $this->profileCacheTags($profile);
 
     // When the profile carries an IP restriction, every result returned by
     // this method must be uncacheable: client IP is not a Drupal cache context,
@@ -308,10 +305,7 @@ final class McpAccessChecker {
     McpPolicyProfileInterface $profile,
     bool $auditDeny = TRUE,
   ): AccessResult {
-    $tags = [
-      'config:mcp_sentinel.settings',
-      'config:mcp_sentinel.mcp_policy_profile.' . $profile->id(),
-    ];
+    $tags = $this->profileCacheTags($profile);
     $ipRestricted = $profile->getAllowedIps() !== [];
 
     if (!$this->configFactory->get('mcp_sentinel.settings')->get('enabled')) {
@@ -404,10 +398,7 @@ final class McpAccessChecker {
     McpPolicyProfileInterface $profile,
     bool $auditDeny = TRUE,
   ): AccessResult {
-    $tags = [
-      'config:mcp_sentinel.settings',
-      'config:mcp_sentinel.mcp_policy_profile.' . $profile->id(),
-    ];
+    $tags = $this->profileCacheTags($profile);
     $ipRestricted = $profile->getAllowedIps() !== [];
 
     if (!$this->configFactory->get('mcp_sentinel.settings')->get('enabled')) {
@@ -603,10 +594,7 @@ final class McpAccessChecker {
     // an IP restriction the result is additionally uncacheable (client IP is
     // not a Drupal cache context), consistent with checkEntityAccess().
     $contexts = ['user.roles', 'oauth2_scopes'];
-    $tags = [
-      'config:mcp_sentinel.settings',
-      'config:mcp_sentinel.mcp_policy_profile.' . $profile->id(),
-    ];
+    $tags = $this->profileCacheTags($profile);
     $ipRestricted = $profile->getAllowedIps() !== [];
 
     $decorate = function (AccessResult $result) use ($contexts, $tags, $ipRestricted): AccessResult {
@@ -718,6 +706,31 @@ final class McpAccessChecker {
     if ($current === Cache::PERMANENT || $current > $ttl) {
       $result->setCacheMaxAge($ttl);
     }
+  }
+
+  /**
+   * Cache tags for the settings object and every matched source profile.
+   *
+   * A composed view's own id is not a CMI object. Tagging the source
+   * profiles keeps a cached allow from surviving an edit to any of them.
+   *
+   * @param \Drupal\mcp_sentinel\McpPolicyProfileInterface $profile
+   *   The resolved profile.
+   *
+   * @return string[]
+   *   Cache tags.
+   */
+  private function profileCacheTags(McpPolicyProfileInterface $profile): array {
+    $ids = $profile->getMatchedProfileIds();
+    if ($ids === []) {
+      $id = $profile->id();
+      $ids = is_string($id) && $id !== '' ? [$id] : [];
+    }
+    $tags = ['config:mcp_sentinel.settings'];
+    foreach ($ids as $id) {
+      $tags[] = 'config:mcp_sentinel.mcp_policy_profile.' . $id;
+    }
+    return $tags;
   }
 
   /**

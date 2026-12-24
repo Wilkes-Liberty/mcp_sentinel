@@ -13,6 +13,7 @@ use Drupal\mcp_sentinel\Service\McpClassificationResolver;
 use Drupal\mcp_sentinel\Service\McpDenyExplainer;
 use Drupal\mcp_sentinel\Service\McpExfiltrationGuard;
 use Drupal\mcp_sentinel\Service\McpGovernanceReadiness;
+use Drupal\mcp_sentinel\Service\McpPolicyComposer;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -125,11 +126,10 @@ final class McpGovernedResponseSubscriber implements EventSubscriberInterface {
     $this->auditLogger->log('read_budget_denied', [
       'surface' => $surface->value,
       'budget' => 'bytes',
-      'profile' => $profile->id(),
       'path' => $request->getPathInfo(),
       'response_bytes' => $bytes,
       'cap' => $cap,
-    ]);
+    ] + McpPolicyComposer::auditFields($profile));
 
     $this->denyExplainer?->refuse(sprintf(
       'The rendered response (%d bytes) exceeds the effective cap of %d bytes for the active profile (response_size_cap_exceeded).',

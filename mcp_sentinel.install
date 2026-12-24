@@ -793,6 +793,19 @@ function mcp_sentinel_update_10039(): string {
 }
 
 /**
+ * Seed compose_policy_profiles off so existing sites keep winner-takes-all.
+ */
+function mcp_sentinel_update_10040(): string {
+  $config = \Drupal::configFactory()->getEditable('mcp_sentinel.settings');
+  if ($config->get('compose_policy_profiles') !== NULL) {
+    return 'compose_policy_profiles is already present.';
+  }
+  $config->set('compose_policy_profiles', FALSE)->save();
+  return 'Seeded compose_policy_profiles (FALSE). Matching profiles still use '
+    . 'highest-weight-wins until an operator turns combination on.';
+}
+
+/**
  * Holds remaining keyless pending rows and fails if they cannot be audited.
  *
  * Update 10038 uses this path so a missing audit logger fails the
