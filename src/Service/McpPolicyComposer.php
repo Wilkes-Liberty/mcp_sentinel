@@ -300,7 +300,7 @@ final class McpPolicyComposer {
     if ($restricted === []) {
       return [];
     }
-    $intersection = array_values($restricted[0]);
+    $intersection = $restricted[0];
     array_shift($restricted);
     foreach ($restricted as $list) {
       $intersection = array_values(array_intersect($intersection, $list));

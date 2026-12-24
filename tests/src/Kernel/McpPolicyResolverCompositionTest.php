@@ -65,7 +65,7 @@ final class McpPolicyResolverCompositionTest extends KernelTestBase {
   }
 
   /**
-   * Combination is off on a fresh install, so existing sites stay winner-takes-all.
+   * Combination defaults off so existing sites stay winner-takes-all.
    */
   public function testCompositionDefaultsOff(): void {
     $this->assertFalse(
@@ -75,7 +75,7 @@ final class McpPolicyResolverCompositionTest extends KernelTestBase {
   }
 
   /**
-   * mcp_write plus mcp_config_read keeps content writes and config read.
+   * Writer plus auditor roles keep content writes and config read.
    */
   public function testMultiRoleCompositionUnionsWriterAndAuditor(): void {
     $this->enableComposition();
