@@ -204,7 +204,7 @@ class McpAuditController extends ControllerBase {
         '#rows'    => $tableRows,
         '#empty'   => $this->t('No audit log entries match the current filters.'),
         '#caption' => $this->t(
-          'Up to 200 most recent MCP operations. Retention: @days days.',
+          'Up to 200 most recent MCP operations. Retention target: @days days.',
           ['@days' => $retentionDays]
         ),
         '#attached' => ['library' => ['mcp_sentinel/admin']],

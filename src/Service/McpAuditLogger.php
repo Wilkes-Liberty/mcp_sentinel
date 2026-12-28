@@ -1091,7 +1091,10 @@ class McpAuditLogger {
   }
 
   /**
-   * Deletes log entries older than the configured retention period.
+   * Applies the configured retention period to the audit log.
+   *
+   * Audit Chain 1.8.0 and later keeps expired entries, because deleting one
+   * would break the shared hash chain. It logs a warning and returns 0.
    *
    * @return int
    *   Number of rows deleted.

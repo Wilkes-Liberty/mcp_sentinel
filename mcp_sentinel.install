@@ -381,12 +381,16 @@ function mcp_sentinel_install(): void {
     Role::create(['id' => 'mcp_api', 'label' => 'MCP API', 'weight' => 10])->save();
     // grantPermission() is the portable path; the plural helper and
     // user_role_grant_permissions() are not (see McpRolePermissions).
-    McpRolePermissions::grant('mcp_api', [
+    $permissions = [
       'access content',
       'access user profiles',
-      'view media',
       'access mcp sentinel context',
-    ]);
+    ];
+    // The Media module defines this permission and is not a dependency.
+    if (\Drupal::moduleHandler()->moduleExists('media')) {
+      $permissions[] = 'view media';
+    }
+    McpRolePermissions::grant('mcp_api', $permissions);
     \Drupal::messenger()->addStatus(t('MCP API role created. Assign it to your API user in /admin/people.'));
   }
   \Drupal::messenger()->addStatus(

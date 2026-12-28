@@ -290,8 +290,8 @@ class McpSettingsForm extends ConfigFormBase {
     ];
     $form['audit']['audit_retention_days'] = [
       '#type'          => 'number',
-      '#title'         => $this->t('Retention (days, 0 = forever)'),
-      '#description'   => $this->t('Purge audit entries older than this many days on cron. 0 keeps them forever. The default of 90 balances forensics against table growth.'),
+      '#title'         => $this->t('Retention target (days, 0 = no target)'),
+      '#description'   => $this->t('Audit Chain 1.8.0 and later keeps entries older than this, because deleting one would break the hash chain. Cron logs a warning and the status report asks you to review retention and storage. 0 turns this check off.'),
       '#default_value' => $config->get('audit_retention_days') ?? 90,
       '#min' => 0,
       '#max' => 3650,
