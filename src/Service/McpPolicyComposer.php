@@ -175,13 +175,9 @@ final class McpPolicyComposer {
       }
     }
 
-    $vocabulary = $classificationLabels === []
-      ? McpClassificationResolver::DEFAULT_LABELS
-      : $classificationLabels;
-
     $ceilings = [];
     foreach ($egressBySurface as $surface => $labels) {
-      $ceilings[$surface] = self::mostRestrictiveLabel($labels, $vocabulary);
+      $ceilings[$surface] = self::mostRestrictiveLabel($labels, $classificationLabels);
     }
 
     return [
@@ -383,13 +379,10 @@ final class McpPolicyComposer {
   }
 
   /**
-   * Lowest-index (most restrictive) label in the site vocabulary.
+   * Highest-index (most restricted) label in the site vocabulary.
    *
-   * Classification labels are ordered lowest sensitivity first, and an
-   * egress ceiling is the maximum data label a principal may receive.
-   * A lower index is therefore more restrictive. Labels missing from
-   * the vocabulary rank below every known label so an unknown ceiling
-   * cannot loosen a known one.
+   * Labels missing from the vocabulary rank above every known label so an
+   * unknown ceiling cannot loosen a known one.
    *
    * @param string[] $labels
    *   Candidate ceilings for one surface.
@@ -401,7 +394,7 @@ final class McpPolicyComposer {
     $bestRank = self::labelRank($best, $vocabulary);
     foreach ($labels as $label) {
       $rank = self::labelRank((string) $label, $vocabulary);
-      if ($rank < $bestRank) {
+      if ($rank > $bestRank) {
         $best = (string) $label;
         $bestRank = $rank;
       }
@@ -410,10 +403,7 @@ final class McpPolicyComposer {
   }
 
   /**
-   * Vocabulary index of a label, or -1 when unknown.
-   *
-   * Unknown ceilings are stricter than the lowest known label, matching
-   * McpClassificationResolver::normaliseCeiling() fail-closed semantics.
+   * Vocabulary index of a label, or count(vocabulary) when unknown.
    *
    * @param string $label
    *   Classification label.
@@ -422,7 +412,7 @@ final class McpPolicyComposer {
    */
   private static function labelRank(string $label, array $vocabulary): int {
     $index = array_search($label, array_values($vocabulary), TRUE);
-    return $index === FALSE ? -1 : $index;
+    return $index === FALSE ? count($vocabulary) : $index;
   }
 
 }

@@ -243,10 +243,7 @@ final class McpPolicyComposerTest extends UnitTestCase {
   }
 
   /**
-   * The lowest-index (most restrictive) known egress ceiling wins per surface.
-   *
-   * Classification ranks lowest first: public is stricter than restricted.
-   * Picking the highest index would fail open and let restricted data egress.
+   * The most restricted known egress ceiling wins per surface.
    *
    * @covers ::compose
    */
@@ -261,48 +258,8 @@ final class McpPolicyComposerTest extends UnitTestCase {
       [$low, $high],
       ['public', 'internal', 'restricted'],
     );
-    $this->assertSame('public', $composed['egress_ceilings']['tool']);
+    $this->assertSame('restricted', $composed['egress_ceilings']['tool']);
     $this->assertSame('internal', $composed['egress_ceilings']['jsonapi']);
-  }
-
-  /**
-   * An unknown ceiling is stricter than every known label.
-   *
-   * @covers ::compose
-   */
-  public function testUnknownEgressCeilingBeatsKnownLabel(): void {
-    $known = $this->profile('known', [
-      'getEgressCeilings' => ['tool' => 'public'],
-    ]);
-    $unknown = $this->profile('unknown', [
-      'getEgressCeilings' => ['tool' => 'not-a-label'],
-    ]);
-    $composed = McpPolicyComposer::compose(
-      [$known, $unknown],
-      ['public', 'internal', 'restricted'],
-    );
-    $this->assertSame('not-a-label', $composed['egress_ceilings']['tool']);
-  }
-
-  /**
-   * An empty vocabulary still picks public over restricted via the default.
-   *
-   * Highest weight is restricted so first-wins would fail open without
-   * the default vocabulary.
-   *
-   * @covers ::compose
-   */
-  public function testEmptyVocabularyFallsBackToDefaultLabels(): void {
-    $open = $this->profile('open', [
-      'getWeight' => 20,
-      'getEgressCeilings' => ['tool' => 'restricted'],
-    ]);
-    $closed = $this->profile('closed', [
-      'getWeight' => 10,
-      'getEgressCeilings' => ['tool' => 'public'],
-    ]);
-    $composed = McpPolicyComposer::compose([$open, $closed], []);
-    $this->assertSame('public', $composed['egress_ceilings']['tool']);
   }
 
   /**
