@@ -30,12 +30,14 @@ See its help at `/admin/help/mcp_sentinel_server` and the project
 ## Usage
 
 ```bash
-# Register the Sentinel tools with required OAuth scopes (the default).
-drush mcp-sentinel:setup
-
-# Provision an agent tier as a role + service account + OAuth consumer.
+# First create the tier's OAuth scopes and an enabled policy profile bound to
+# its role. Then provision the role + service account + OAuth consumer.
 # Tiers: content, content-auditor, auditor, developer, admin.
 drush mcp-sentinel:agent-provision content --env=prod
+
+# Register the Sentinel tools with required OAuth scopes (the default).
+# Exits non-zero until a Consumer has been provisioned.
+drush mcp-sentinel:setup
 
 # Re-provision every declared principal. Consumers are content entities, so
 # database refreshes and copies destroy them; declare each environment's

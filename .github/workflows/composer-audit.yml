@@ -31,6 +31,7 @@ jobs:
       # install and `composer audit` unable to fail the job. Audit the lock
       # Composer writes after requiring the working copy into a Drupal
       # recommended-project scaffold — the same pattern as tests.yml.
+      # The scaffold uses drupal/core, not drupal/core-recommended (#467).
       - name: Scaffold a Drupal site
         run: |
           retry() {
@@ -52,6 +53,7 @@ jobs:
           }
           retry scaffold
           cd drupal
+          bash ../module/.github/ci/use-plain-core.sh "^11"
           composer config minimum-stability dev
           composer config prefer-stable true
           composer config --no-plugins allow-plugins.composer/installers true
