@@ -228,10 +228,12 @@ final class McpScheduledPublishGateTest extends KernelTestBase {
     // bin and deprecated the procedural reset. The memory bin is not
     // registered before 11.5, and asking for it throws. The procedural
     // call stays until the floor reaches Drupal 11.5.
-    // @phpstan-ignore-next-line (Drupal 11.4 still stores this in drupal_static().)
-    drupal_static_reset('options_allowed_values');
     if (\Drupal::hasService('cache.memory')) {
       \Drupal::cache('memory')->delete('options.allowed_values');
+    }
+    else {
+      // @phpstan-ignore-next-line (Drupal 11.4 still uses the static cache.)
+      drupal_static_reset('options_allowed_values');
     }
     return $account;
   }

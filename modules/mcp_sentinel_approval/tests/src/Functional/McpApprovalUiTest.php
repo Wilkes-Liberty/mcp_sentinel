@@ -24,6 +24,7 @@ use PHPUnit\Framework\Attributes\Group;
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_approval')]
+#[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]
 final class McpApprovalUiTest extends BrowserTestBase {
 
   /**

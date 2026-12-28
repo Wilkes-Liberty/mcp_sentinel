@@ -225,7 +225,7 @@ final class McpOperatorBinding {
           $boundUid = $this->uidFor($identity);
           if ($boundUid === $uid) {
             $this->audit(self::AUDIT_BIND, $identity, $existing);
-            unset($txn);
+            $txn->commitOrRelease();
             return $existing;
           }
           if ($boundUid === 0) {
@@ -234,7 +234,7 @@ final class McpOperatorBinding {
               ->condition('identity_hash', $this->identityHash($identity->kind, $identity->id))
               ->execute();
             $this->audit(self::AUDIT_BIND, $identity, $existing);
-            unset($txn);
+            $txn->commitOrRelease();
             return $existing;
           }
           throw new McpKillSwitchException(
@@ -245,7 +245,7 @@ final class McpOperatorBinding {
         $operatorId = $this->uuid->generate();
         $this->upsert($identity, $operatorId, $uid);
         $this->audit(self::AUDIT_BIND, $identity, $operatorId);
-        unset($txn);
+        $txn->commitOrRelease();
         return $operatorId;
       }
       catch (\Throwable $e) {
@@ -377,7 +377,7 @@ final class McpOperatorBinding {
         $this->connection->delete(self::TABLE)
           ->condition('operator_id', $operatorId)
           ->execute();
-        unset($txn);
+        $txn->commitOrRelease();
       }
       catch (\Throwable $e) {
         if ($txn instanceof Transaction) {

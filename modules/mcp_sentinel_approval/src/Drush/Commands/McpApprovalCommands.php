@@ -50,7 +50,7 @@ final class McpApprovalCommands extends DrushCommands {
     $this->eventDispatcher->dispatch($event, McpDestructiveActionEvent::NAME);
 
     if ($event->isVetoed()) {
-      $this->logger()->success(sprintf('Break-glass request raised for user %d: %s', $uid, (string) $event->getVetoReason()));
+      $this->logger()->notice(sprintf('Break-glass request raised for user %d: %s', $uid, (string) $event->getVetoReason()));
       return self::EXIT_SUCCESS;
     }
 

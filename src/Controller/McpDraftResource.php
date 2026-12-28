@@ -921,7 +921,9 @@ final class McpDraftResource extends EntityResource {
       /** @var \Drupal\jsonapi\JsonApiResource\IncludedData $includes */
       $includes = $this->getIncludes($request, $primary_data);
       $meta = $this->withPendingNotice([], $stored_live, $storage, $langcode);
-      return $this->buildWrappedResponse($primary_data, $request, $includes, meta: $meta);
+      $response = $this->buildWrappedResponse($primary_data, $request, $includes, meta: $meta);
+      $transaction->commitOrRelease();
+      return $response;
     }
     catch (\Throwable $exception) {
       if ($nested_applied) {
@@ -2291,7 +2293,9 @@ final class McpDraftResource extends EntityResource {
       $primary_data = new ResourceObjectData([ResourceObject::createFromEntity($resource_type, $translation)], 1);
       /** @var \Drupal\jsonapi\JsonApiResource\IncludedData $includes */
       $includes = $this->getIncludes($request, $primary_data);
-      return $this->buildWrappedResponse($primary_data, $request, $includes, meta: ['draft_state' => $this->paragraphDraftState($addressed)]);
+      $response = $this->buildWrappedResponse($primary_data, $request, $includes, meta: ['draft_state' => $this->paragraphDraftState($addressed)]);
+      $transaction->commitOrRelease();
+      return $response;
     }
     catch (\Throwable $exception) {
       $transaction->rollBack();

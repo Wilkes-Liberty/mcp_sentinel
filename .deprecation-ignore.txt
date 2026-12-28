@@ -1,0 +1,23 @@
+# Simple OAuth, Consumers, Encrypt and their OpenID Connect dependency.
+%^Using @Constraint annotation for plugin with ID Oauth2(?:PrivilegedConsumerField|RedirectUri|ScopeReference) is deprecated %
+%^Using @EntityType annotation for plugin with ID (?:consumer|encryption_profile|oauth2_scope|oauth2_token|oauth2_token_type) is deprecated %
+%^Using @FieldType annotation for plugin with ID oauth2_scope_reference is deprecated %
+%^Using @ScopeProvider annotation for plugin with ID dynamic is deprecated %
+%^Method "OpenIDConnectServer\\Repositories\\IdentityProviderInterface::getUserEntityByIdentifier\(\)" might add .* in implementation "Drupal\\simple_oauth\\OpenIdConnect\\UserIdentityProvider" %
+# Drush 13 and Paragraphs.
+%^Method "Consolidation\\AnnotatedCommand\\State\\SavableState::currentState\(\)" might add .* in implementation "Drush\\Commands\\DrushCommands" %
+%^paragraphs_module_implements_alter without a #\[LegacyModuleImplementsAlter\] attribute is deprecated %
+
+# Scheduler, GraphQL, Paragraphs Library and Entity Reference Revisions.
+%^Autoloading hooks in the file \(modules/contrib/entity_reference_revisions/entity_reference_revisions\.views\.inc\) is deprecated %
+%^Calling drupal_static\(\) with "scheduler_content_moderation_integration_entity_base_field_info" as argument is deprecated %
+%^Not supporting attribute discovery in Drupal\\(?:graphql\\Plugin\\(?:DataProducer|PersistedQuery|SchemaExtension|Schema)PluginManager|scheduler\\SchedulerPluginManager) is deprecated %
+%^Providing template_preprocess_consumer\(\) is deprecated %
+%^Since twig/twig 3\.12: Twig Filter "spaceless" is deprecated in .*/paragraphs/templates/paragraphs-summary\.html\.twig %
+%^The update to add a default table CSS class for view "(?:paragraphs_library|scheduler_scheduled_content)" is deprecated %
+%^Using @EntityType annotation for plugin with ID (?:graphql_server|paragraphs_library_item) is deprecated %
+%^Using @FieldFormatter annotation for plugin with ID oauth2_scope_reference_label is deprecated %
+%^Using @FieldWidget annotation for plugin with ID oauth2_scope_reference is deprecated %
+%^Using @ViewsAccess annotation for plugin with ID scheduler is deprecated %
+%^graphql_requirements without a #\[LegacyRequirementsHook\] attribute is deprecated %
+%^scheduler_content_moderation_integration_module_implements_alter without a #\[LegacyModuleImplementsAlter\] attribute is deprecated %

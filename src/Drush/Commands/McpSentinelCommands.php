@@ -151,7 +151,7 @@ final class McpSentinelCommands extends DrushCommands {
       $this->logger()->error('Install verification failed. Skipped checks fail the run; they are not passes.');
       return self::EXIT_FAILURE;
     }
-    $this->logger()->success('Install verification passed. Residuals above are managed, not solved.');
+    $this->logger()->notice('Install verification passed. Residuals above are managed, not solved.');
     return self::EXIT_SUCCESS;
   }
 
@@ -288,7 +288,7 @@ final class McpSentinelCommands extends DrushCommands {
       return self::EXIT_SUCCESS;
     }
     $deleted = $this->auditLogger->pruneOldEntries();
-    $this->logger()->success(sprintf('Purged %d audit log entr%s older than %d days.', $deleted, $deleted === 1 ? 'y' : 'ies', $retention));
+    $this->logger()->notice(sprintf('Purged %d audit log entr%s older than %d days.', $deleted, $deleted === 1 ? 'y' : 'ies', $retention));
     return self::EXIT_SUCCESS;
   }
 
@@ -299,7 +299,7 @@ final class McpSentinelCommands extends DrushCommands {
   #[CLI\Usage(name: 'drush mcp-sentinel:lock-clear', description: 'Release expired content locks now (also runs on cron).')]
   public function lockClear(): int {
     $released = $this->contentLock->releaseExpired();
-    $this->logger()->success(sprintf('Released %d expired content lock%s.', $released, $released === 1 ? '' : 's'));
+    $this->logger()->notice(sprintf('Released %d expired content lock%s.', $released, $released === 1 ? '' : 's'));
     return self::EXIT_SUCCESS;
   }
 
@@ -310,7 +310,7 @@ final class McpSentinelCommands extends DrushCommands {
   #[CLI\Usage(name: 'drush mcp-sentinel:webhook-prune', description: 'Delete webhook delivery rows past the retention window (also runs on cron).')]
   public function webhookPrune(): int {
     $pruned = $this->webhookQueueManager->pruneOldDeliveries();
-    $this->logger()->success(sprintf('Pruned %d webhook delivery row%s.', $pruned, $pruned === 1 ? '' : 's'));
+    $this->logger()->notice(sprintf('Pruned %d webhook delivery row%s.', $pruned, $pruned === 1 ? '' : 's'));
     return self::EXIT_SUCCESS;
   }
 
@@ -355,7 +355,7 @@ final class McpSentinelCommands extends DrushCommands {
       }
       return self::EXIT_FAILURE;
     }
-    $this->logger()->success(sprintf('Delivery %d reset to pending and re-queued for replay.', $deliveryId));
+    $this->logger()->notice(sprintf('Delivery %d reset to pending and re-queued for replay.', $deliveryId));
     return self::EXIT_SUCCESS;
   }
 
@@ -397,7 +397,7 @@ final class McpSentinelCommands extends DrushCommands {
     $this->state->set('mcp_sentinel.last_verify', $stored);
 
     if ($stored['ok']) {
-      $this->logger()->success('Audit log hash chain OK — no tampering detected.');
+      $this->logger()->notice('Audit log hash chain OK — no tampering detected.');
       return self::EXIT_SUCCESS;
     }
     if (McpLastVerify::isDocumentedUnsignedPrefix($stored)) {
@@ -597,7 +597,7 @@ final class McpSentinelCommands extends DrushCommands {
     $violations = $this->roleAssertions->violations();
 
     if ($violations === []) {
-      $this->logger()->success('No governed role holds a forbidden permission.');
+      $this->logger()->notice('No governed role holds a forbidden permission.');
       return self::EXIT_SUCCESS;
     }
 

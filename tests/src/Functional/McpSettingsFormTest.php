@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
  * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
+#[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]
 final class McpSettingsFormTest extends BrowserTestBase {
 
   /**

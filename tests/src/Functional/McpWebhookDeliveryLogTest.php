@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
  * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
+#[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]
 final class McpWebhookDeliveryLogTest extends BrowserTestBase {
 
   /**
