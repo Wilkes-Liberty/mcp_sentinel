@@ -21,3 +21,10 @@
 %^Using @ViewsAccess annotation for plugin with ID scheduler is deprecated %
 %^graphql_requirements without a #\[LegacyRequirementsHook\] attribute is deprecated %
 %^scheduler_content_moderation_integration_module_implements_alter without a #\[LegacyModuleImplementsAlter\] attribute is deprecated %
+# Consumers reads the original entity when saving the default consumer.
+%^Getting the original property is deprecated in drupal:11\.2\.0 %
+# Paragraphs sets its weight at installation.
+%^module_set_weight\(\) is deprecated in drupal:11\.5\.0 %
+# Audit Chain 1.14.2 releases its append transaction at scope exit.
+# Remove when the minimum dependency includes explicit transaction completion.
+%^Database commit by letting a Transaction object go out of scope is deprecated in drupal:11\.5\.0 %

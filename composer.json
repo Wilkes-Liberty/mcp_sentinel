@@ -41,7 +41,8 @@
     "drupal/paragraphs": "^1.18",
     "drupal/redirect": "^1.10",
     "drupal/scheduler": "^2.1",
-    "drupal/scheduler_content_moderation_integration": "^3.0"
+    "drupal/scheduler_content_moderation_integration": "^3.0",
+    "drush/drush": "^13"
   },
   "suggest": {
     "drupal/mcp_server":     "Exposes MCP Sentinel Tool plugins to MCP clients (via the mcp_sentinel_server submodule). Strongly recommended.",
