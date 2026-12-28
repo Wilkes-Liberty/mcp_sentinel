@@ -63,6 +63,7 @@ final class McpPolicyResolverOauthTest extends KernelTestBase {
       $config->get('agent_scopes'),
     );
     $this->assertFalse($config->get('governed_role_fallback'));
+    $this->assertFalse($config->get('compose_policy_profiles'));
   }
 
   /**

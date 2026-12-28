@@ -8,6 +8,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
 use Drupal\mcp_sentinel\McpPolicyProfileInterface;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -27,7 +28,9 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * present. Profile selection still uses the
  * account's roles so per-admin policy stays intact even on
  * OAuth-authenticated requests (TokenAuthUser returns the subject's
- * roles via getRoles()).
+ * roles via getRoles()). When compose_policy_profiles is on and more
+ * than one enabled profile matches those roles, the resolver returns a
+ * request-time composition instead of the single highest-weight winner.
  */
 final class McpPolicyResolver {
 
@@ -126,8 +129,9 @@ final class McpPolicyResolver {
    * Returns the active policy profile for the given account.
    *
    * Returns the highest-weight enabled profile whose roles intersect the
-   * account's roles, falling back to the 'default' profile. Returns NULL if
-   * the account is not governed.
+   * account's roles, or a request-time composition of every matching
+   * profile when compose_policy_profiles is on, falling back to the
+   * 'default' profile. Returns NULL if the account is not governed.
    *
    * @param \Drupal\Core\Session\AccountInterface|null $account
    *   The account to resolve for, or NULL to use the current user.
@@ -152,8 +156,8 @@ final class McpPolicyResolver {
    * Split out of resolve() so callers that have no account and no request —
    * notably the governed raw-SQL Drush command, which runs on the CLI where
    * there is no OAuth channel to key on — resolve a profile through exactly
-   * the same weighting and tie-breaking as an HTTP request would, instead of
-   * reimplementing it and drifting.
+   * the same weighting, tie-breaking, and optional composition as an HTTP
+   * request would, instead of reimplementing it and drifting.
    *
    * This deliberately does NOT consult isGoverned(): it answers "which profile
    * covers these roles", not "is this request governed". Callers that need the
@@ -163,11 +167,12 @@ final class McpPolicyResolver {
    *   Role IDs to match profiles against.
    *
    * @return \Drupal\mcp_sentinel\McpPolicyProfileInterface|null
-   *   The highest-weight matching profile, the role-less default profile when
+   *   The highest-weight matching profile, a composed view of every match
+   *   when compose_policy_profiles is on, the role-less default profile when
    *   nothing matches, or NULL when no profile exists at all.
    */
   public function resolveForRoles(array $roles): ?McpPolicyProfileInterface {
-    $best = NULL;
+    $matched = [];
     $default = NULL;
     foreach ($this->loadProfiles() as $profile) {
       $profileRoles = $profile->getRoles();
@@ -175,17 +180,42 @@ final class McpPolicyResolver {
         $default = $profile;
         continue;
       }
-      // Highest weight wins; ties break deterministically on the profile ID so
-      // resolution never depends on storage iteration order.
       if (array_intersect($profileRoles, $roles)) {
-        if ($best === NULL
-          || $profile->getWeight() > $best->getWeight()
-          || ($profile->getWeight() === $best->getWeight() && $profile->id() < $best->id())) {
-          $best = $profile;
+        $matched[] = $profile;
+      }
+    }
+    if ($matched === []) {
+      return $default;
+    }
+    $sorted = McpPolicyComposer::sortProfiles($matched);
+    if (count($sorted) === 1 || !$this->composeEnabled()) {
+      return $sorted[0];
+    }
+    $labels = $this->configFactory
+      ->get('mcp_sentinel.settings')
+      ->get('classification_labels');
+    $normalizedLabels = [];
+    if (is_array($labels)) {
+      foreach ($labels as $label) {
+        if (is_scalar($label) && (string) $label !== '') {
+          $normalizedLabels[] = (string) $label;
         }
       }
     }
-    return $best ?? $default;
+    $composed = McpPolicyProfile::create(
+      McpPolicyComposer::compose($sorted, $normalizedLabels),
+    );
+    $composed->enforceIsNew();
+    return $composed;
+  }
+
+  /**
+   * Whether matching profiles are composed instead of winner-takes-all.
+   */
+  public function composeEnabled(): bool {
+    return (bool) $this->configFactory
+      ->get('mcp_sentinel.settings')
+      ->get('compose_policy_profiles');
   }
 
   /**

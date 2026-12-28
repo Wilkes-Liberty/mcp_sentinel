@@ -6,6 +6,7 @@ namespace Drupal\mcp_sentinel\Plugin\tool\Tool;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\mcp_sentinel\Service\McpPolicyComposer;
 use Drupal\tool\Attribute\Tool;
 use Drupal\tool\ExecutableResult;
 use Drupal\tool\Tool\ToolOperation;
@@ -55,7 +56,7 @@ final class McpSecurityPolicyTool extends McpGovernedToolBase {
     $data = [
       'enabled' => $enabled,
       'governed' => TRUE,
-      'profile' => $profile->id(),
+    ] + McpPolicyComposer::auditFields($profile) + [
       'allow_read' => $profile->allowsRead(),
       'allow_write' => $profile->allowsWrite(),
       'allow_delete' => $profile->allowsDelete(),

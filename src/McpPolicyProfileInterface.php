@@ -12,7 +12,8 @@ use Drupal\mcp_sentinel\Enum\McpGovernedSurface;
  *
  * A profile is the per-agent governance posture: which operations are allowed,
  * which entity types are reachable, and which fields are redacted. Profiles
- * bind to user roles; the resolver picks the most specific match, falling back
+ * bind to user roles; the resolver picks the most specific match, or combines
+ * every matching profile when compose_policy_profiles is on, falling back
  * to the 'default' profile.
  */
 interface McpPolicyProfileInterface extends ConfigEntityInterface {
@@ -29,6 +30,17 @@ interface McpPolicyProfileInterface extends ConfigEntityInterface {
    * Resolution weight; higher wins when several profiles match.
    */
   public function getWeight(): int;
+
+  /**
+   * Profile ids that produced this resolved view.
+   *
+   * A stored profile returns its own id. A request-time composition returns
+   * every matched source id, sorted, so audit and cache tags name the set.
+   *
+   * @return string[]
+   *   Matched policy profile ids.
+   */
+  public function getMatchedProfileIds(): array;
 
   /**
    * Whether read operations are permitted under this profile.

@@ -15,6 +15,7 @@ use Drupal\mcp_sentinel\Service\McpClassificationResolver;
 use Drupal\mcp_sentinel\Service\McpDenyExplainer;
 use Drupal\mcp_sentinel\Service\McpGovernanceReadiness;
 use Drupal\mcp_sentinel\Service\McpOauthContext;
+use Drupal\mcp_sentinel\Service\McpPolicyComposer;
 use Drupal\mcp_sentinel\Service\McpPrincipalContextDispatcher;
 use Drupal\mcp_sentinel\Service\McpRateLimiter;
 use Drupal\mcp_sentinel\Service\McpSiteSchemaBuilder;
@@ -151,8 +152,7 @@ class McpContextController extends ControllerBase {
         $this->auditLogger->log('read_budget_denied', [
           'surface' => 'context',
           'budget' => 'requests',
-          'profile' => $profile->id(),
-        ]);
+        ] + McpPolicyComposer::auditFields($profile));
         $this->denyExplainer?->refuse(
           'MCP Sentinel request budget exceeded (read_budget_exceeded). Retry after the current window.',
           NULL,
