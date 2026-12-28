@@ -13,6 +13,8 @@ extension points.
 
 - Drupal 11.4+ or 12. Drupal 10.6 and 11.3 reached end of life on
   11 December 2026; earlier MCP Sentinel releases still declare them.
+  Tool API 1.0.0-rc1 supports Drupal 10.5+ and 11 only, so Composer cannot
+  install this module on Drupal 12 until Tool API supports it.
 - PHP matching your Drupal core requirement, including `ext-intl` /
   `Spoofchecker`. MCP Sentinel refuses reserved look-alike
   argument keys with intl Spoofchecker (UTS #39). Without `ext-intl` /
@@ -35,9 +37,10 @@ These are required because the module calls their PHP APIs directly:
 ### Strongly recommended (optional)
 
 - `drupal/mcp_server` — exposes the Sentinel Tool plugins to MCP clients via the
-  `mcp_sentinel_server` submodule. It currently has **no tagged stable release**,
-  so it is a `require-dev`/`suggest` dependency only; see the note on
-  `minimum-stability` in `README.md`.
+  `mcp_sentinel_server` submodule. It has beta releases only, so it is a
+  `require-dev`/`suggest` dependency and needs a stability flag (see below).
+- `drupal/mcp_server_tool_bridge` and `drupal/mcp_server_oauth` — separate
+  projects that a production MCP Tool path also needs.
 - `drupal/graphql_compose` — enables the `mcp_sentinel_graphql` submodule.
   This pulls `drupal/graphql` 4.x and therefore `webonyx/graphql-php` 14.x.
   That 14.x line has no upstream fix for the open DoS advisories.
@@ -61,21 +64,23 @@ These are required because the module calls their PHP APIs directly:
 Base module only:
 
 ```bash
-composer require drupal/mcp_sentinel
+composer require drupal/mcp_sentinel 'drupal/tool:^1.0@RC'
 ```
 
 With the MCP Server integration (for exposing Tool plugins to MCP clients):
 
 ```bash
-composer require drupal/mcp_sentinel drupal/mcp_server drupal/simple_oauth
+composer require drupal/mcp_sentinel \
+  'drupal/tool:^1.0@RC' \
+  'drupal/mcp_server:^2.0@beta' \
+  'drupal/mcp_server_tool_bridge:^1.0@beta' \
+  'drupal/mcp_server_oauth:^1.0@alpha'
 ```
 
-> **mcp_server 2.x requires a patch to `mcp/sdk`** that adds the runtime element
-> handler interfaces the Tool bridge depends on. The patch ships inside the
-> mcp_server project at
-> `.gitlab-ci/patches/mcp-sdk-runtime-handlers.patch`. Register it with
-> `cweagans/composer-patches` for the `mcp/sdk` package and reinstall/repatch.
-> See `README.md` → Installation for the exact steps.
+The flags are needed because these packages are pre-releases. Without them,
+Composer refuses the install on a project that accepts only stable packages.
+No `mcp/sdk` patch is needed; remove `mcp-sdk-runtime-handlers.patch` if your
+project still applies it.
 
 ## 2. Enable the modules (in order)
 
@@ -103,6 +108,9 @@ drush cr
 
 ## 3. Register the Tool plugins with mcp_server (if using mcp_sentinel_server)
 
+Complete steps 1 and 2 of [section 4](#4-set-up-the-paladin-trust-model) first.
+`mcp-sentinel:setup` exits non-zero until a Consumer has been provisioned.
+
 ```bash
 # Production is fail closed by default: preflight every Tool, then register all
 # of them with authentication_mode=required and the exact derived scope.
@@ -125,8 +133,8 @@ never from a client-supplied header.
 
 Configure `simple_oauth` as the transport:
 
-1. Create the required OAuth scope entities and an enabled role-bound policy
-   profile.
+1. Create the required OAuth scope entities, the tier's role with its
+   permissions, and an enabled policy profile bound to that role.
 2. Run `drush mcp-sentinel:agent-provision <tier> --env=<env>` to create or bind
    the role, service account, and exact designated Consumer. The command never
    creates or rotates a secret; set that out of band.

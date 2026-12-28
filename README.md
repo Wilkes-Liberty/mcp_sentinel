@@ -301,15 +301,12 @@ is not jailbreak detection. Prompt text in a result does not change policy.
   the validated OAuth agent channel governance triggers on
 - **Strongly recommended:** [MCP Server](https://www.drupal.org/project/mcp_server)
 
-> **Why `composer.json` keeps `minimum-stability: dev`.** Every hard runtime
-> dependency is a stable, tagged release, and `prefer-stable: true` keeps your
-> install on stable wherever one exists. The single exception is the
-> *development-only* dependency `drupal/mcp_server`, which has **no tagged stable
-> release** yet (`^2.0@dev`). Pulling it for the `mcp_sentinel_server`
-> integration tests therefore requires `minimum-stability: dev`. This does not
-> loosen production installs — `mcp_server` is in `require-dev`, never `require`.
-> When `mcp_server` ships a stable tag, the dev constraint can be pinned and
-> `minimum-stability` dropped.
+> **Pre-release dependencies.** Tool API, a hard dependency, is a release
+> candidate. MCP Server and its tool bridge are betas, and its OAuth module is
+> an alpha. Composer ignores a dependency's own `minimum-stability`, so a
+> project that accepts only stable packages needs the stability flags shown
+> under Installation. This module's `composer.json` sets
+> `minimum-stability: dev` for its own test builds only.
 
 ## Installation
 
@@ -327,18 +324,47 @@ validation runs outside the exclusive write transaction so node-reference
 checks do not depend on core #2920527.
 
 ```bash
-composer require drupal/mcp_sentinel drupal/mcp_server drupal/simple_oauth
+composer require drupal/mcp_sentinel \
+  'drupal/tool:^1.0@RC' \
+  'drupal/mcp_server:^2.0@beta' \
+  'drupal/mcp_server_tool_bridge:^1.0@beta' \
+  'drupal/mcp_server_oauth:^1.0@alpha'
 
 # Enable the base module plus the production MCP integration and OAuth gate.
 drush en mcp_sentinel mcp_sentinel_server mcp_server_tool_bridge mcp_server_oauth -y
 drush cr
-
-# Register every Tool with required OAuth and its exact derived scope.
-drush mcp-sentinel:setup
-
-# Bind one environment-specific Consumer to an active role/profile.
-drush mcp-sentinel:agent-provision content --env=prod
 ```
+
+Then connect an agent, in this order. The example uses the `content` tier.
+
+1. Create the OAuth scopes the tier needs (`mcp_read` and `mcp_write` here).
+   The module ships none.
+2. Create the tier's role (`mcp_content_editor` here) and grant its
+   permissions. Then create an enabled policy profile bound to that role. The
+   shipped `default` profile is bound to no role.
+3. Provision the agent account and its Consumer:
+
+   ```bash
+   drush mcp-sentinel:agent-provision content --env=prod
+   ```
+
+   A missing scope or bound profile stops the command before it changes
+   anything.
+4. Set the Consumer's secret yourself. No command creates or changes it.
+5. Register every Tool with required OAuth and its exact derived scope:
+
+   ```bash
+   drush mcp-sentinel:setup
+   ```
+
+6. Choose an Audit Chain signing key, then check the install:
+
+   ```bash
+   drush mcp-sentinel:verify
+   ```
+
+[The connector guide](docs/CONNECTOR.md) has commands for the scopes and the
+policy profile.
 
 `mcp-sentinel:setup` is fail closed: production OAuth is required by default,
 all registrations are preflighted before the first save, and partial writes are
@@ -347,14 +373,10 @@ been provisioned. The only unauthenticated escape is the explicit
 `--allow-unauthenticated-development` option; it always returns non-zero and can
 never make `/drupal-mcp/readiness` report `contract_ready`.
 
-> **mcp_server 2.x requires a patch to `mcp/sdk`.** It adds the runtime element
-> handler interfaces (`RuntimeToolHandlerInterface` et al.) that the Tool bridge
-> depends on; without it, tool discovery fails. The patch ships inside the
-> mcp_server project at
-> `web/modules/contrib/mcp_server/.gitlab-ci/patches/mcp-sdk-runtime-handlers.patch`.
-> Register it with `cweagans/composer-patches` for the `mcp/sdk` package and
-> reinstall/repatch (`composer patches-relock && composer patches-repatch` for
-> composer-patches v2).
+No `mcp/sdk` patch is needed. Current MCP Server and tool bridge releases
+require `mcp/sdk` 0.10. If your project still applies
+`mcp-sdk-runtime-handlers.patch`, remove it; MCP Server no longer ships that
+file.
 
 ## Submodules
 
@@ -1576,7 +1598,7 @@ default rather than merely guarded.
 | `drush mcp-sentinel:sql-query <sql> [--profile=ID]` | Run a single read-only SELECT under a policy profile. A local invocation has no bearer and is refused unless the profile sets `allow_raw_sql`. A sealed job principal is still checked. Every attempt is audited. |
 | `drush mcp-sentinel:denied-access-summary [--window-seconds=300] [--top=8] [--json]` | Read-only summary of `denied_access` rows in a lookback window (1..604800 s, `--top` 1..32), grouped by host, client, Origin, IP, and reason. Count is un-capped; a truncated scan is labelled. The run is audited. Never prints tokens or request bodies. |
 | `drush mcp-sentinel:audit-verify` | Verify the tamper-evident audit-log hash chain. |
-| `drush mcp-sentinel:audit-purge` | Delete audit entries past the retention window (also runs on cron). |
+| `drush mcp-sentinel:audit-purge` | Check for audit entries past the retention window (also runs on cron). Audit rows are kept, not deleted: Audit Chain warns and removes nothing, because deleting a row would break verification of the chain. |
 | `drush mcp-sentinel:lock-clear` | Release expired content locks (also runs on cron). |
 | `drush mcp-sentinel:webhook-prune` | Delete webhook delivery rows past retention (also runs on cron). |
 | `drush mcp-sentinel:webhook-replay <id>` | Reset a delivery row to pending and re-queue it. |

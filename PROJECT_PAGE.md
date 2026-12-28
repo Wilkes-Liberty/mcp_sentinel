@@ -70,9 +70,10 @@ them rather than replacing entity or field access.
   audit-chain evidence is verified (and not stale).
 - **Audit logging** — every MCP entity operation and GraphQL query/mutation is
   written to a dedicated, query-optimised log with user, IP, timestamp, and
-  payload metadata. Configurable retention with automatic pruning. The admin
-  listing is filterable (operation, entity type, UID, date range) and exports
-  to CSV or JSON.
+  payload metadata. Entries past the retention period are reported, not
+  deleted, because removing one would break the chain. The admin listing is
+  filterable (operation, entity type, UID, date range) and exports to CSV or
+  JSON.
 - **Tamper-evident audit hash chain** — every audit row is chained via
   [Audit Chain](https://www.drupal.org/project/audit_chain) with a
   `prev_hash`/`row_hash` (HMAC-SHA256 when keyed via a Key entity, SHA-256
@@ -206,10 +207,17 @@ without `mcp_server` installed.
 ## Quick start
 
 ```bash
-composer require drupal/mcp_sentinel drupal/mcp_server drupal/simple_oauth
+composer require drupal/mcp_sentinel \
+  'drupal/tool:^1.0@RC' \
+  'drupal/mcp_server:^2.0@beta' \
+  'drupal/mcp_server_tool_bridge:^1.0@beta' \
+  'drupal/mcp_server_oauth:^1.0@alpha'
 drush en mcp_sentinel mcp_sentinel_server mcp_server_tool_bridge mcp_server_oauth -y
-drush mcp-sentinel:setup
 ```
+
+Then create the OAuth scopes, the agent role and a policy profile bound to it.
+Run `drush mcp-sentinel:agent-provision`, set the Consumer's secret, and run
+`drush mcp-sentinel:setup`. The README lists each step.
 
 Install the PHP intl extension (`ext-intl` / `Spoofchecker`) as well.
 Composer does not install it. Without it, governed tool calls fail closed
@@ -224,7 +232,7 @@ filterable audit log on its **Audit log** tab.
 
 - `drush mcp-sentinel:status` — show the active policy plus audit/lock counts
 - `drush mcp-sentinel:setup` — register all tools with `mcp_server`
-- `drush mcp-sentinel:audit-purge` — prune audit entries past retention
+- `drush mcp-sentinel:audit-purge` — check for audit entries past retention; none are deleted
 - `drush mcp-sentinel:lock-clear` — release expired content locks
 - `drush mcp-sentinel:audit-verify` — verify the tamper-evident audit hash chain
 - `drush mcp-sentinel:denied-access-summary` — group `denied_access` rows by host, client, Origin, IP, and reason
