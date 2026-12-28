@@ -51,7 +51,9 @@ final class McpPolicyComposer {
    *   Matching enabled profiles. Order is ignored.
    * @param string[] $classificationLabels
    *   Ordered classification vocabulary, lowest label first. Used to pick
-   *   the most restrictive egress ceiling per surface.
+   *   the most restrictive egress ceiling per surface. An empty list is
+   *   treated as McpClassificationResolver::DEFAULT_LABELS so composition
+   *   ranks the same labels as enforcement.
    *
    * @return array<string, mixed>
    *   Values suitable for McpPolicyProfile::create().
@@ -62,6 +64,9 @@ final class McpPolicyComposer {
   public static function compose(array $profiles, array $classificationLabels = []): array {
     if ($profiles === []) {
       throw new \InvalidArgumentException('Cannot compose an empty profile set.');
+    }
+    if ($classificationLabels === []) {
+      $classificationLabels = McpClassificationResolver::DEFAULT_LABELS;
     }
 
     $sorted = self::sortProfiles($profiles);
@@ -387,20 +392,13 @@ final class McpPolicyComposer {
    * the vocabulary rank below every known label so an unknown ceiling
    * cannot loosen a known one.
    *
-   * An empty vocabulary cannot rank candidates. Substituting the default
-   * labels would treat `restricted` as a known high index and can widen
-   * a custom vocabulary that was not passed through. Fail closed instead:
-   * do not emit a high-index default name as the composed ceiling.
-   *
    * @param string[] $labels
    *   Candidate ceilings for one surface.
    * @param string[] $vocabulary
-   *   Ordered classification labels, lowest first.
+   *   Ordered classification labels, lowest first. Callers pass the
+   *   site vocabulary or DEFAULT_LABELS; compose() never supplies [].
    */
   private static function mostRestrictiveLabel(array $labels, array $vocabulary): string {
-    if ($vocabulary === []) {
-      return self::failClosedUnrankedCeiling($labels);
-    }
     $best = (string) reset($labels);
     $bestRank = self::labelRank($best, $vocabulary);
     foreach ($labels as $label) {
@@ -411,41 +409,6 @@ final class McpPolicyComposer {
       }
     }
     return $best;
-  }
-
-  /**
-   * Fail-closed ceiling when the site vocabulary was not passed.
-   *
-   * Unknown names (relative to the shipped default list) are treated as
-   * the lowest ceiling at enforcement. Known default names are compared
-   * lowest-index first so `public` beats `restricted`. The default list
-   * is not substituted as the site vocabulary.
-   *
-   * @param string[] $labels
-   *   Candidate ceilings for one surface.
-   */
-  private static function failClosedUnrankedCeiling(array $labels): string {
-    $unknown = NULL;
-    $lowestKnown = NULL;
-    $lowestKnownRank = PHP_INT_MAX;
-    foreach ($labels as $label) {
-      $label = (string) $label;
-      $rank = array_search($label, McpClassificationResolver::DEFAULT_LABELS, TRUE);
-      if ($rank === FALSE) {
-        if ($unknown === NULL) {
-          $unknown = $label;
-        }
-        continue;
-      }
-      if ($rank < $lowestKnownRank) {
-        $lowestKnown = $label;
-        $lowestKnownRank = $rank;
-      }
-    }
-    if ($unknown !== NULL) {
-      return $unknown;
-    }
-    return $lowestKnown ?? (string) reset($labels);
   }
 
   /**

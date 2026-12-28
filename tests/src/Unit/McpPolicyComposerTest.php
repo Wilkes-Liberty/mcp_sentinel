@@ -266,11 +266,10 @@ final class McpPolicyComposerTest extends UnitTestCase {
   }
 
   /**
-   * An empty vocabulary fails closed instead of first-winning a looser ceiling.
+   * An empty vocabulary is the default labels: public beats restricted.
    *
-   * Highest weight is restricted. Substituting the default labels would
-   * rank restricted as a known high index and can widen a custom vocabulary
-   * that was not passed through. Fail closed: restricted must not win.
+   * Highest weight is restricted. First-wins would pick it. Treating []
+   * as DEFAULT_LABELS ranks the same way as enforcement.
    *
    * @covers ::compose
    */
@@ -284,8 +283,26 @@ final class McpPolicyComposerTest extends UnitTestCase {
       'getEgressCeilings' => ['tool' => 'public'],
     ]);
     $composed = McpPolicyComposer::compose([$open, $closed], []);
-    $this->assertArrayHasKey('tool', $composed['egress_ceilings']);
-    $this->assertNotSame('restricted', $composed['egress_ceilings']['tool']);
+    $this->assertSame('public', $composed['egress_ceilings']['tool']);
+  }
+
+  /**
+   * An unknown ceiling is stricter than every known label, including public.
+   *
+   * @covers ::compose
+   */
+  public function testUnknownCeilingBeatsPublic(): void {
+    $known = $this->profile('known', [
+      'getEgressCeilings' => ['tool' => 'public'],
+    ]);
+    $unknown = $this->profile('unknown', [
+      'getEgressCeilings' => ['tool' => 'unlisted'],
+    ]);
+    $composed = McpPolicyComposer::compose(
+      [$known, $unknown],
+      ['public', 'internal', 'restricted'],
+    );
+    $this->assertSame('unlisted', $composed['egress_ceilings']['tool']);
   }
 
   /**
