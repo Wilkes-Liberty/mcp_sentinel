@@ -281,7 +281,8 @@ is not jailbreak detection. Prompt text in a result does not change policy.
 
 ## Requirements
 
-- Drupal 11.4+ or 12
+- Drupal 11.4+ or 12. Composer cannot install the module on Drupal 12 until
+  Tool API supports it.
 - **PHP 8.3+**, matching Drupal 11.4. Optional MCP transport modules also
   inherit their transport dependencies' PHP requirements.
 - **PHP `ext-intl` / `Spoofchecker`.** MCP Sentinel refuses reserved
@@ -357,7 +358,11 @@ Then connect an agent, in this order. The example uses the `content` tier.
    drush mcp-sentinel:setup
    ```
 
-6. Choose an Audit Chain signing key, then check the install:
+6. Mint an access token that carries `iss`, `sub`, `azp` (or `act.sub`),
+   `tenant` and the required scope. `sub` must not be the Drupal user ID.
+   Governed tools refuse a token without these claims. See
+   [INSTALL.md, section 4](INSTALL.md#4-set-up-the-paladin-trust-model).
+7. Choose an Audit Chain signing key, then check the install:
 
    ```bash
    drush mcp-sentinel:verify
@@ -1598,7 +1603,7 @@ default rather than merely guarded.
 | `drush mcp-sentinel:sql-query <sql> [--profile=ID]` | Run a single read-only SELECT under a policy profile. A local invocation has no bearer and is refused unless the profile sets `allow_raw_sql`. A sealed job principal is still checked. Every attempt is audited. |
 | `drush mcp-sentinel:denied-access-summary [--window-seconds=300] [--top=8] [--json]` | Read-only summary of `denied_access` rows in a lookback window (1..604800 s, `--top` 1..32), grouped by host, client, Origin, IP, and reason. Count is un-capped; a truncated scan is labelled. The run is audited. Never prints tokens or request bodies. |
 | `drush mcp-sentinel:audit-verify` | Verify the tamper-evident audit-log hash chain. |
-| `drush mcp-sentinel:audit-purge` | Check for audit entries past the retention window (also runs on cron). Audit rows are kept, not deleted: Audit Chain warns and removes nothing, because deleting a row would break verification of the chain. |
+| `drush mcp-sentinel:audit-purge` | Check for audit entries past the retention window (also runs on cron). With Audit Chain 1.8.0 or later, rows are kept, not deleted: it logs a warning and removes nothing, because deleting a row would break verification of the chain. |
 | `drush mcp-sentinel:lock-clear` | Release expired content locks (also runs on cron). |
 | `drush mcp-sentinel:webhook-prune` | Delete webhook delivery rows past retention (also runs on cron). |
 | `drush mcp-sentinel:webhook-replay <id>` | Reset a delivery row to pending and re-queue it. |

@@ -180,7 +180,8 @@ them rather than replacing entity or field access.
 
 ## Requirements
 
-- Drupal 11.4+ or 12, PHP 8.3+. Optional MCP transport modules inherit their
+- Drupal 11.4+ or 12, PHP 8.3+. Composer cannot install the module on Drupal
+  12 until Tool API supports it. Optional MCP transport modules inherit their
   transport dependencies' PHP requirements.
 - **PHP `ext-intl` / `Spoofchecker`.** MCP Sentinel refuses reserved
   look-alike argument keys with intl Spoofchecker (UTS #39). Without
@@ -217,7 +218,8 @@ drush en mcp_sentinel mcp_sentinel_server mcp_server_tool_bridge mcp_server_oaut
 
 Then create the OAuth scopes, the agent role and a policy profile bound to it.
 Run `drush mcp-sentinel:agent-provision`, set the Consumer's secret, and run
-`drush mcp-sentinel:setup`. The README lists each step.
+`drush mcp-sentinel:setup`. Governed tools also need a token that names the
+issuer, subject, client and tenant. The README lists each step.
 
 Install the PHP intl extension (`ext-intl` / `Spoofchecker`) as well.
 Composer does not install it. Without it, governed tool calls fail closed
