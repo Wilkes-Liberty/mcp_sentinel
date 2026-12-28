@@ -236,6 +236,43 @@ final class McpPolicyResolverCompositionTest extends KernelTestBase {
   }
 
   /**
+   * Empty classification_labels fail closed: restricted data must not egress.
+   *
+   * Highest-weight profile is restricted. First-wins or a default-vocabulary
+   * ranking that treats restricted as a known high index would fail open.
+   */
+  public function testEmptyClassificationLabelsFailClosed(): void {
+    $this->enableComposition();
+    $this->config('mcp_sentinel.settings')
+      ->set('classification_labels', [])
+      ->save();
+    McpPolicyProfile::create([
+      'id' => 'open',
+      'label' => 'Open',
+      'roles' => ['mcp_open'],
+      'weight' => 20,
+      'egress_ceilings' => ['tool' => 'restricted'],
+    ])->save();
+    McpPolicyProfile::create([
+      'id' => 'closed',
+      'label' => 'Closed',
+      'roles' => ['mcp_closed'],
+      'weight' => 10,
+      'egress_ceilings' => ['tool' => 'public'],
+    ])->save();
+    $account = $this->userWithRoles(['mcp_open', 'mcp_closed']);
+    $resolved = $this->resolver()->resolve($account);
+    $this->assertNotNull($resolved);
+    $ceiling = $resolved->getEgressCeilings()['tool'] ?? NULL;
+    $this->assertNotSame('restricted', $ceiling);
+    $classification = $this->container->get('mcp_sentinel.classification');
+    $this->assertTrue(
+      $classification->exceeds('restricted', $ceiling),
+      'Empty classification_labels must fail closed: restricted data must not egress.',
+    );
+  }
+
+  /**
    * A composed view cannot be written back as configuration.
    */
   public function testComposedProfileCannotBeSaved(): void {

@@ -498,8 +498,12 @@ account's roles, `McpPolicyResolver` returns a request-time composition:
 allow flags (read, write, delete, GraphQL mutations, config read, config
 write) are the union; denylists, redaction, evidence-required actions, and
 deny_publish / deny_external_redirects are the most restrictive value;
-positive caps take the minimum; schemaless config write, raw SQL, and
-scheduled publish stay allowed only when every match allows them. The
+composed `egress_ceilings` pick the lowest classification index per surface
+(`public` beats `restricted`; an unknown ceiling is stricter than every
+known label; an empty `classification_labels` list fails closed and does
+not first-win a looser ceiling); positive caps take the minimum;
+schemaless config write, raw SQL, and scheduled publish stay allowed only
+when every match allows them. The
 composed view is not configuration and cannot be saved. Read its gates and
 limits via:
 

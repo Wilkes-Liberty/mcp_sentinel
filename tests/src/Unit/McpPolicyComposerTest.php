@@ -243,7 +243,10 @@ final class McpPolicyComposerTest extends UnitTestCase {
   }
 
   /**
-   * The most restricted known egress ceiling wins per surface.
+   * A stricter (lower-index) egress ceiling always wins per surface.
+   *
+   * Classification ranks lowest first: public is a tighter cap than
+   * restricted. Picking the highest index would fail open.
    *
    * @covers ::compose
    */
@@ -258,8 +261,31 @@ final class McpPolicyComposerTest extends UnitTestCase {
       [$low, $high],
       ['public', 'internal', 'restricted'],
     );
-    $this->assertSame('restricted', $composed['egress_ceilings']['tool']);
+    $this->assertSame('public', $composed['egress_ceilings']['tool']);
     $this->assertSame('internal', $composed['egress_ceilings']['jsonapi']);
+  }
+
+  /**
+   * An empty vocabulary fails closed instead of first-winning a looser ceiling.
+   *
+   * Highest weight is restricted. Substituting the default labels would
+   * rank restricted as a known high index and can widen a custom vocabulary
+   * that was not passed through. Fail closed: restricted must not win.
+   *
+   * @covers ::compose
+   */
+  public function testEmptyVocabularyFailsClosed(): void {
+    $open = $this->profile('open', [
+      'getWeight' => 20,
+      'getEgressCeilings' => ['tool' => 'restricted'],
+    ]);
+    $closed = $this->profile('closed', [
+      'getWeight' => 10,
+      'getEgressCeilings' => ['tool' => 'public'],
+    ]);
+    $composed = McpPolicyComposer::compose([$open, $closed], []);
+    $this->assertArrayHasKey('tool', $composed['egress_ceilings']);
+    $this->assertNotSame('restricted', $composed['egress_ceilings']['tool']);
   }
 
   /**
