@@ -202,6 +202,9 @@ final class McpPolicyResolver {
         }
       }
     }
+    if ($normalizedLabels === []) {
+      $normalizedLabels = McpClassificationResolver::DEFAULT_LABELS;
+    }
     $composed = McpPolicyProfile::create(
       McpPolicyComposer::compose($sorted, $normalizedLabels),
     );

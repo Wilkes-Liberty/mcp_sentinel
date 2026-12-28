@@ -1,3 +1,6 @@
+# Drupal kernel tests still wire cache.backend.memory / cache.static (removed in 13).
+%^The "cache.backend.memory" service is deprecated %
+%^The "cache.static" service is deprecated %
 # Simple OAuth, Consumers, Encrypt and their OpenID Connect dependency.
 %^Using @Constraint annotation for plugin with ID Oauth2(?:PrivilegedConsumerField|RedirectUri|ScopeReference) is deprecated %
 %^Using @EntityType annotation for plugin with ID (?:consumer|encryption_profile|oauth2_scope|oauth2_token|oauth2_token_type) is deprecated %
