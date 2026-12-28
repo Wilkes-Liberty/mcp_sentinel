@@ -458,6 +458,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
       if (!$this->weakened(self::WEAKEN_SKIP_QUEUE_HOLD)) {
         $this->webhookQueue->holdMatching($selectors, $operator, $batchId);
       }
+      $txn->commitOrRelease();
       unset($txn);
     }
     catch (\Throwable $e) {
@@ -576,6 +577,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
         ->condition('batch_id', $batchId)
         ->condition('status', McpKillBlockStatus::KillPending->value)
         ->execute();
+      $txn->commitOrRelease();
       unset($txn);
     }
     catch (\Throwable $e) {
@@ -787,6 +789,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
           ->condition('selector_hash', $selector->hash())
           ->execute();
       }
+      $txn->commitOrRelease();
       unset($txn);
     }
     catch (\Throwable $e) {
@@ -888,6 +891,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
         ->condition('unkill_batch_id', $batchId)
         ->condition('status', McpKillBlockStatus::UnkillPending->value)
         ->execute();
+      $txn->commitOrRelease();
       unset($txn);
     }
     catch (\Throwable $e) {
@@ -1000,6 +1004,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
             'status' => McpKillBlockStatus::KillPending->value,
           ]);
           $this->markUpgradePendingKept($batchId, $target);
+          $txn->commitOrRelease();
           unset($txn);
         }
         catch (\Throwable $e) {
@@ -1318,6 +1323,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
         ])
         ->condition('batch_id', $batchId)
         ->execute();
+      $txn->commitOrRelease();
       unset($txn);
     }
     catch (\Throwable $e) {
@@ -1407,6 +1413,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
         ->condition('batch_id', $batchId)
         ->condition('status', McpKillBlockStatus::KillPending->value)
         ->execute();
+      $txn->commitOrRelease();
       unset($txn);
     }
     catch (\Throwable $e) {
@@ -1990,6 +1997,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
         ->condition('escalated_at', 0)
         ->execute();
       if ($claimed < 1) {
+        $txn->commitOrRelease();
         unset($txn);
         return 0;
       }
@@ -2015,6 +2023,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
         'second_confirmer' => '',
         'timestamp' => (string) $now,
       ]);
+      $txn->commitOrRelease();
       unset($txn);
     }
     catch (\Throwable $e) {
@@ -2087,6 +2096,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
       if ($this->afterUnkillExpireForTest instanceof \Closure) {
         ($this->afterUnkillExpireForTest)();
       }
+      $txn->commitOrRelease();
       unset($txn);
     }
     catch (\Throwable $e) {
@@ -2139,6 +2149,7 @@ final class McpKillSwitch implements McpKillEnforcerInterface {
         'status' => McpKillBlockStatus::Killed->value,
         'second_confirmer' => '',
       ]);
+      $txn->commitOrRelease();
       unset($txn);
     }
     catch (\Throwable $e) {

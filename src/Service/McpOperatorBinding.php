@@ -225,6 +225,7 @@ final class McpOperatorBinding {
           $boundUid = $this->uidFor($identity);
           if ($boundUid === $uid) {
             $this->audit(self::AUDIT_BIND, $identity, $existing);
+            $txn->commitOrRelease();
             unset($txn);
             return $existing;
           }
@@ -234,6 +235,7 @@ final class McpOperatorBinding {
               ->condition('identity_hash', $this->identityHash($identity->kind, $identity->id))
               ->execute();
             $this->audit(self::AUDIT_BIND, $identity, $existing);
+            $txn->commitOrRelease();
             unset($txn);
             return $existing;
           }
@@ -245,6 +247,7 @@ final class McpOperatorBinding {
         $operatorId = $this->uuid->generate();
         $this->upsert($identity, $operatorId, $uid);
         $this->audit(self::AUDIT_BIND, $identity, $operatorId);
+        $txn->commitOrRelease();
         unset($txn);
         return $operatorId;
       }
@@ -377,6 +380,7 @@ final class McpOperatorBinding {
         $this->connection->delete(self::TABLE)
           ->condition('operator_id', $operatorId)
           ->execute();
+        $txn->commitOrRelease();
         unset($txn);
       }
       catch (\Throwable $e) {

@@ -827,6 +827,7 @@ final class McpWebhookQueueManager {
       }
       $ids = array_values(array_unique($ids));
       if ($ids === []) {
+        $txn->commitOrRelease();
         unset($txn);
         return [];
       }
@@ -839,6 +840,7 @@ final class McpWebhookQueueManager {
         ->condition('status', 'pending')
         ->execute();
       $held = $this->idsInStatus($ids, self::STATUS_HELD);
+      $txn->commitOrRelease();
       unset($txn);
     }
     catch (\Throwable $e) {
@@ -1091,6 +1093,7 @@ final class McpWebhookQueueManager {
         ->condition('status', self::STATUS_HELD)
         ->execute();
       $changed = $this->idsInStatus($heldIds, $toStatus);
+      $txn->commitOrRelease();
       unset($txn);
     }
     catch (\Throwable $e) {

@@ -14,6 +14,8 @@ include:
       - '/includes/include.drupalci.workflows.yml'
 
 variables:
+  # Keep project deprecations fatal while dependencies migrate their APIs.
+  DRUPAL_DEPRECATION_FILTER_CONFIG: '{"projectIgnoreFile":"$CI_PROJECT_DIR/.deprecation-ignore.txt"}'
   _GITLAB_TEMPLATES_REPO: project/gitlab_templates
   _GITLAB_TEMPLATES_REF: main
   # This module declares `^11.4 || ^12`, but the default phpunit job
