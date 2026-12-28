@@ -130,9 +130,14 @@ Configure `simple_oauth` as the transport:
 2. Run `drush mcp-sentinel:agent-provision <tier> --env=<env>` to create or bind
    the role, service account, and exact designated Consumer. The command never
    creates or rotates a secret; set that out of band.
-3. Mint a Paladin token (carried as a `simple_oauth` bearer) with `iss`, `sub`,
+3. Declare each environment's tiers in
+   `mcp_sentinel.settings:agent_provision_tiers` (`"<tier>:<env>"`, typically
+   via a settings.php override) and run `drush mcp-sentinel:agent-reconcile`
+   from deploy/refresh tooling so a wiped principal heals on the next run.
+   Idempotent.
+4. Mint a Paladin token (carried as a `simple_oauth` bearer) with `iss`, `sub`,
    `azp` (or `act.sub`), `tenant`, and the exact required scope.
-4. The agent sends `Authorization: Bearer …` on every request. Sentinel seals
+5. The agent sends `Authorization: Bearer …` on every request. Sentinel seals
    the Paladin principal from that token and then resolves the policy profile.
 
 Cookie-session administrators and role-fallback sessions are not a
