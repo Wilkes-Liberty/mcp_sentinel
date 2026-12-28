@@ -329,11 +329,12 @@ After deploying the code and running database updates:
 2. Ensure the four scope entities exist: `mcp_read`, `mcp_write`,
    `mcp_config_read`, and `mcp_config`.
 3. Ensure an enabled policy profile applies to the selected tier role.
-4. Run `drush mcp-sentinel:setup`. OAuth is required by default; the command
-   preflights every Tool and rolls back a partial registration batch.
-5. Run `drush mcp-sentinel:agent-provision <tier> --env=<env>`. It binds an
+4. Run `drush mcp-sentinel:agent-provision <tier> --env=<env>`. It binds an
    enabled Consumer to an active owner account and designates the exact client
    ID as its final write. It never creates or rotates a secret.
+5. Run `drush mcp-sentinel:setup`. OAuth is required by default; the command
+   preflights every Tool and rolls back a partial registration batch. It exits
+   non-zero while no Consumer is designated.
 6. Set the Consumer secret out of band, mint a fresh token, run `drush cr`, and
    call authenticated `GET /drupal-mcp/readiness`.
 
