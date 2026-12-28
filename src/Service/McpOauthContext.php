@@ -161,8 +161,18 @@ class McpOauthContext {
    * Whether the current account came from a validated OAuth access token.
    */
   public function isOauthRequest(): bool {
-    return $this->paladinClaims() !== NULL
+    return $this->isPaladinRequest()
       || $this->tokenAuthUser() !== NULL || $this->sealedClaims() !== NULL;
+  }
+
+  /**
+   * Whether the main request carries verified Paladin claims.
+   *
+   * Hatch simple_oauth and sealed-token requests are OAuth but not
+   * Paladin. evaluate() must not admit those on the designated path.
+   */
+  public function isPaladinRequest(): bool {
+    return $this->paladinClaims() !== NULL;
   }
 
   /**

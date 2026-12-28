@@ -31,8 +31,27 @@ final class McpOauthVerifiedClaimsTest extends UnitTestCase {
     $request->headers->set('X-Client-Id', 'machine-one');
     $ctx = $this->context($request);
     $this->assertFalse($ctx->isOauthRequest());
+    $this->assertFalse($ctx->isPaladinRequest());
     $this->assertNull($ctx->clientId());
     $this->assertSame([], $ctx->scopes());
+  }
+
+  /**
+   * A sealed-token request is OAuth but not Paladin.
+   *
+   * Treating sealed claims as Paladin fails this test.
+   */
+  public function testSealedTokenIsOauthButNotPaladin(): void {
+    $request = Request::create('/mcp');
+    $request->attributes->set(McpOauthContext::SEALED_ATTRIBUTE, [
+      'client_id' => 'machine-one',
+      'scopes' => ['mcp_read'],
+    ]);
+    $ctx = $this->context($request);
+    $this->assertTrue($ctx->isOauthRequest());
+    $this->assertFalse($ctx->isPaladinRequest());
+    $this->assertTrue($ctx->isDesignatedAgentClient());
+    $this->assertTrue($ctx->hasScope('mcp_read'));
   }
 
   /**
@@ -64,6 +83,7 @@ final class McpOauthVerifiedClaimsTest extends UnitTestCase {
     ]);
     $ctx = $this->context($request);
     $this->assertTrue($ctx->isOauthRequest());
+    $this->assertTrue($ctx->isPaladinRequest());
     $this->assertTrue($ctx->isDesignatedAgentClient());
     $this->assertSame(['mcp_read', 'profile'], $ctx->scopes());
     $this->assertTrue($ctx->hasScope('mcp_read'));

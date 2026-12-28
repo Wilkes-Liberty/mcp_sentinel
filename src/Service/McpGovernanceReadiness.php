@@ -149,8 +149,10 @@ final class McpGovernanceReadiness {
    * scope, and an active profile applies — even when the MCP server
    * stack is incomplete or the development role fallback is on
    * (DEV-966). Ordinary JSON:API/GraphQL traffic remains neutral.
-   * Dedicated Tool/context paths always require a designated OAuth
-   * principal or the explicit development role fallback.
+   * Dedicated Tool/context paths always require a designated Paladin
+   * principal or the explicit development role fallback. Sealed and
+   * hatch tokens stay fail-closed even when the MCP OAuth provider
+   * module is missing.
    *
    * $requiredScope is one exact scope, or a list of acceptable scopes
    * when the HTTP seam cannot see the GraphQL operation type. The
@@ -204,7 +206,9 @@ final class McpGovernanceReadiness {
     if (!$gates->isReady()) {
       return $gates;
     }
-    if (!$designated) {
+    // Paladin is the sole issuer on this path. A designated sealed
+    // or hatch token must not ride incomplete-stack admission.
+    if (!$this->oauthContext->isPaladinRequest() || !$designated) {
       return $this->denied(McpGovernanceReadinessReason::RequestConsumerNotDesignated);
     }
     $requiredScopes = is_array($requiredScope) ? $requiredScope : [$requiredScope];

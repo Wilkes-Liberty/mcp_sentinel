@@ -498,6 +498,112 @@ final class McpGovernanceReadinessTest extends UnitTestCase {
   }
 
   /**
+   * Incomplete tool registrations cannot admit an untabled family.
+   *
+   * Dropping the untabled-family deny, or treating an unknown name as
+   * grantable when the catalog is incomplete, fails this test.
+   */
+  public function testIncompleteRegistrationsStillDenyUntabledFamily(): void {
+    $fixture = $this->secureFixture();
+    $fixture['modules']['mcp_sentinel_server'] = FALSE;
+    $fixture['modules']['mcp_server_tool_bridge'] = FALSE;
+    $fixture['modules']['mcp_server_oauth'] = FALSE;
+    $fixture['tools']['mcp_sentinel_site_context']['present'] = FALSE;
+    $account = $this->createMock(UserInterface::class);
+    $account->method('getRoles')->willReturn(['mcp_content_editor']);
+
+    $result = $this->createReadiness($fixture)->evaluate(
+      McpGovernedSurface::Tool,
+      $account,
+      McpScopeSatisfaction::UNTABLED_FAMILY_SCOPE_DENIAL,
+    );
+    $this->assertTrue($result->isApplicable());
+    $this->assertFalse($result->isReady());
+    $this->assertSame(
+      McpGovernanceReadinessReason::UntabledPrivilegedFamily,
+      $result->reason(),
+    );
+  }
+
+  /**
+   * Role fallback cannot fill a Paladin token that is missing the scope.
+   *
+   * Skipping the Paladin path when fallback is on fails this test.
+   */
+  public function testEvaluateFallbackOnDoesNotRescuePaladinMissingScope(): void {
+    $fixture = $this->secureFixture();
+    $fixture['settings']['governed_role_fallback'] = TRUE;
+    $fixture['oauth']['scopes'] = ['mcp_write'];
+    $account = $this->createMock(UserInterface::class);
+    $account->method('getRoles')->willReturn(['mcp_content_editor']);
+
+    $result = $this->createReadiness($fixture)->evaluate(
+      McpGovernedSurface::Tool,
+      $account,
+      'mcp_read',
+    );
+    $this->assertTrue($result->isApplicable());
+    $this->assertFalse($result->isReady());
+    $this->assertSame(
+      McpGovernanceReadinessReason::RequiredScopeMissing,
+      $result->reason(),
+    );
+  }
+
+  /**
+   * Cookie sessions stay denied when the development fallback is off.
+   *
+   * Admitting a non-Paladin principal on the dedicated path fails this test.
+   */
+  public function testEvaluateCookiePrincipalDeniesWhenFallbackOff(): void {
+    $fixture = $this->secureFixture();
+    $fixture['oauth']['request'] = FALSE;
+    $fixture['oauth']['paladin'] = FALSE;
+    $fixture['oauth']['designated'] = FALSE;
+    $account = $this->createMock(UserInterface::class);
+    $account->method('getRoles')->willReturn(['mcp_content_editor']);
+
+    $result = $this->createReadiness($fixture)->evaluate(
+      McpGovernedSurface::Tool,
+      $account,
+      'mcp_read',
+    );
+    $this->assertTrue($result->isApplicable());
+    $this->assertFalse($result->isReady());
+    $this->assertSame(
+      McpGovernanceReadinessReason::RequestConsumerNotDesignated,
+      $result->reason(),
+    );
+  }
+
+  /**
+   * Sealed or hatch OAuth is not Paladin without mcp_server_oauth.
+   *
+   * Treating isOauthRequest as Paladin admission fails this test.
+   */
+  public function testEvaluateDeniesNonPaladinOauthWhenOauthProviderMissing(): void {
+    $fixture = $this->secureFixture();
+    $fixture['modules']['mcp_server_oauth'] = FALSE;
+    $fixture['oauth']['request'] = TRUE;
+    $fixture['oauth']['paladin'] = FALSE;
+    $fixture['oauth']['designated'] = TRUE;
+    $account = $this->createMock(UserInterface::class);
+    $account->method('getRoles')->willReturn(['mcp_content_editor']);
+
+    $result = $this->createReadiness($fixture)->evaluate(
+      McpGovernedSurface::Tool,
+      $account,
+      'mcp_read',
+    );
+    $this->assertTrue($result->isApplicable());
+    $this->assertFalse($result->isReady());
+    $this->assertSame(
+      McpGovernanceReadinessReason::RequestConsumerNotDesignated,
+      $result->reason(),
+    );
+  }
+
+  /**
    * Returns a complete production-ready fixture.
    *
    * @return array<string, mixed>
@@ -726,6 +832,11 @@ final class McpGovernanceReadinessTest extends UnitTestCase {
     $oauth->method('isOauthRequest')->willReturnCallback(
       static function () use (&$fixture): bool {
         return (bool) $fixture['oauth']['request'];
+      },
+    );
+    $oauth->method('isPaladinRequest')->willReturnCallback(
+      static function () use (&$fixture): bool {
+        return (bool) ($fixture['oauth']['paladin'] ?? $fixture['oauth']['request']);
       },
     );
     $oauth->method('isDesignatedAgentClient')->willReturnCallback(

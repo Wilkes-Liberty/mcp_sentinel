@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
+use Drupal\Component\Plugin\Exception\PluginNotFoundException;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultReasonInterface;
 use Drupal\KernelTests\KernelTestBase;
@@ -146,6 +147,7 @@ final class McpGovernedPaladinAdmissionTest extends KernelTestBase {
     $this->assertTrue($access->isForbidden());
     $this->assertInstanceOf(AccessResultReasonInterface::class, $access);
     $this->assertSame(McpDenyExplainer::CALLER_MESSAGE, $access->getReason());
+    $this->assertGreaterThanOrEqual(1, $this->deniedAccessCount());
   }
 
   /**
@@ -163,16 +165,25 @@ final class McpGovernedPaladinAdmissionTest extends KernelTestBase {
     );
     $this->assertInstanceOf(AccessResult::class, $access);
     $this->assertTrue($access->isForbidden());
+    $this->assertGreaterThanOrEqual(1, $this->deniedAccessCount());
   }
 
   /**
    * A sealed-token issuer is refused on the Paladin tool path.
    *
-   * Dropping the non-IdP issuer check fails this test.
+   * Dropping the Paladin-only evaluate() check, or the non-IdP issuer
+   * check on execute, fails this test.
    */
   public function testWrongAudienceSealedTokenIsDenied(): void {
+    $this->assertFalse(
+      $this->container->get('module_handler')->moduleExists('mcp_server_oauth'),
+    );
     $this->stampSealedOnMainRequest();
     $tool = $this->probeTool();
+    $access = $tool->access($this->container->get('current_user'), TRUE);
+    $this->assertInstanceOf(AccessResult::class, $access);
+    $this->assertTrue($access->isForbidden());
+    $this->assertGreaterThanOrEqual(1, $this->deniedAccessCount());
     $tool->execute();
     $this->assertFalse($tool->getResultStatus());
     $this->assertSame(
@@ -208,6 +219,66 @@ final class McpGovernedPaladinAdmissionTest extends KernelTestBase {
       McpDenyExplainer::CALLER_MESSAGE,
       (string) $tool->getResultMessage(),
     );
+    $this->assertSame(0, $this->operationCount('tool_read'));
+    $this->assertGreaterThanOrEqual(1, $this->deniedAccessCount());
+  }
+
+  /**
+   * An unknown tool name is not a plugin and cannot be admitted.
+   *
+   * Registering a catch-all or stub for unknown ids fails this test.
+   */
+  public function testUnknownToolNameCannotBeAdmitted(): void {
+    $this->stampPaladinOnMainRequest($this->paladinClaims());
+    $manager = $this->container->get('plugin.manager.tool');
+    $this->assertFalse($manager->hasDefinition('mcp_sentinel_not_a_tool'));
+    $this->assertFalse($manager->hasDefinition('rm'));
+    $this->expectException(PluginNotFoundException::class);
+    $manager->createInstance('mcp_sentinel_not_a_tool');
+  }
+
+  /**
+   * Role fallback cannot grant a scope the Paladin token does not have.
+   *
+   * Taking the fallback path while Paladin claims are present fails
+   * this test.
+   */
+  public function testFallbackOnDoesNotGrantMissingPaladinScope(): void {
+    $this->config('mcp_sentinel.settings')
+      ->set('governed_role_fallback', TRUE)
+      ->save();
+    $claims = $this->paladinClaims();
+    $claims['scope'] = 'mcp_write';
+    $this->stampPaladinOnMainRequest($claims);
+    $access = $this->probeTool()->access(
+      $this->container->get('current_user'),
+      TRUE,
+    );
+    $this->assertInstanceOf(AccessResult::class, $access);
+    $this->assertTrue($access->isForbidden());
+    $this->assertGreaterThanOrEqual(1, $this->deniedAccessCount());
+    $this->assertSame(0, $this->operationCount('tool_read'));
+  }
+
+  /**
+   * Cookie sessions stay denied when mcp_server_oauth is missing.
+   *
+   * Admitting a non-Paladin principal on the Paladin tool path fails
+   * this test.
+   */
+  public function testCookiePrincipalIsDeniedWhenOauthProviderMissing(): void {
+    $this->assertFalse(
+      $this->container->get('module_handler')->moduleExists('mcp_server_oauth'),
+    );
+    $this->stampCookieOnMainRequest();
+    $access = $this->probeTool()->access(
+      $this->container->get('current_user'),
+      TRUE,
+    );
+    $this->assertInstanceOf(AccessResult::class, $access);
+    $this->assertTrue($access->isForbidden());
+    $this->assertGreaterThanOrEqual(1, $this->deniedAccessCount());
+    $this->assertSame(0, $this->operationCount('tool_read'));
   }
 
   /**
@@ -278,6 +349,25 @@ final class McpGovernedPaladinAdmissionTest extends KernelTestBase {
       'tenant' => 'tenant-a',
     ]);
     $request->attributes->set(McpPrincipalContext::NETWORK_ATTRIBUTE, TRUE);
+    $stack->push($request);
+  }
+
+  /**
+   * Replaces the request stack with a cookie-session main request.
+   */
+  private function stampCookieOnMainRequest(): void {
+    $this->principalContextHolder()->resetForTest();
+    $stack = $this->container->get('request_stack');
+    $session = $stack->getMainRequest()?->hasSession()
+      ? $stack->getMainRequest()->getSession()
+      : NULL;
+    while ($stack->getCurrentRequest() !== NULL) {
+      $stack->pop();
+    }
+    $request = Request::create('/mcp', 'POST');
+    if ($session !== NULL) {
+      $request->setSession($session);
+    }
     $stack->push($request);
   }
 
