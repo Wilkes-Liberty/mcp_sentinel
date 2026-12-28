@@ -177,12 +177,15 @@ class McpSettingsForm extends ConfigFormBase {
         '#title' => $this->t('Quick start for site builders'),
         '#list_type' => 'ol',
         '#items' => [
-          ['#markup' => $this->t('<strong>Install &amp; enable:</strong> <code>composer require drupal/mcp_sentinel</code>, then <code>drush en mcp_sentinel mcp_sentinel_server mcp_server_tool_bridge mcp_server_oauth -y</code> and <code>drush cr</code>.')],
-          ['#markup' => $this->t('<strong>Register the Tool plugins</strong> with mcp_server: <code>drush mcp-sentinel:setup</code>.')],
+          ['#markup' => $this->t("<strong>Install &amp; enable:</strong> <code>composer require drupal/mcp_sentinel 'drupal/tool:^1.0@RC' 'drupal/mcp_server:^2.0@beta' 'drupal/mcp_server_tool_bridge:^1.0@beta' 'drupal/mcp_server_oauth:^1.0@alpha'</code>, then <code>drush en mcp_sentinel mcp_sentinel_server mcp_server_tool_bridge mcp_server_oauth -y</code> and <code>drush cr</code>.")],
+          ['#markup' => $this->t('<strong>Create the OAuth scopes and the agent role.</strong> The module ships no scopes. Grant the role its permissions.')],
+          ['#markup' => $this->t('<strong>Define per-agent policy</strong> at <a href=":profiles">MCP policy profiles</a> (allowed operations, entity scope, redaction, rate limits). Bind an enabled profile to the agent role. The shipped default profile is bound to no role.', [':profiles' => $profiles_url])],
+          ['#markup' => $this->t('<strong>Provision the agent account and its Consumer:</strong> <code>drush mcp-sentinel:agent-provision &lt;tier&gt; --env=&lt;env&gt;</code>. Then set the Consumer secret yourself.')],
           // Overlapping contract ERROR and not-governing WARNING share one
           // Status report row; distinct gaps stay two rows.
           ['#markup' => $this->t('<strong>Make requests governable:</strong> set the governed roles (<em>MCP Access</em> tab) and the OAuth agent scopes / client IDs (<em>OAuth agent channel</em> tab). Until a request can match the agent channel, the Status report warns that the module is <em>not governing any request</em>. When the source-governance contract ERROR already names that same gap, both severities share that one ERROR row.')],
-          ['#markup' => $this->t('<strong>Define per-agent policy</strong> at <a href=":profiles">MCP policy profiles</a> (allowed operations, entity scope, redaction, rate limits).', [':profiles' => $profiles_url])],
+          ['#markup' => $this->t('<strong>Register the Tool plugins</strong> with mcp_server: <code>drush mcp-sentinel:setup</code>. It fails until a Consumer has been provisioned.')],
+          ['#markup' => $this->t('<strong>Choose an Audit Chain signing key,</strong> then check the install: <code>drush mcp-sentinel:verify</code>.')],
           ['#markup' => $this->t('<strong>For signed webhooks or at-rest audit encryption,</strong> create a <a href=":keys">Key</a> and select it in the <em>Audit Logging</em> / <em>Reliable webhooks</em> tabs.', [':keys' => $keys_url])],
         ],
       ],
