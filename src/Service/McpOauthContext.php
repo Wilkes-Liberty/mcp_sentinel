@@ -6,6 +6,7 @@ namespace Drupal\mcp_sentinel\Service;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\mcp_sentinel\Tool\McpScopeSatisfaction;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
 use Drupal\simple_oauth\Authentication\TokenAuthUserInterface;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
@@ -160,8 +161,18 @@ class McpOauthContext {
    * Whether the current account came from a validated OAuth access token.
    */
   public function isOauthRequest(): bool {
-    return $this->paladinClaims() !== NULL
+    return $this->isPaladinRequest()
       || $this->tokenAuthUser() !== NULL || $this->sealedClaims() !== NULL;
+  }
+
+  /**
+   * Whether the main request carries verified Paladin claims.
+   *
+   * Hatch simple_oauth and sealed-token requests are OAuth but not
+   * Paladin. evaluate() must not admit those on the designated path.
+   */
+  public function isPaladinRequest(): bool {
+    return $this->paladinClaims() !== NULL;
   }
 
   /**
@@ -180,9 +191,12 @@ class McpOauthContext {
 
   /**
    * Whether the validated token carries an exact required scope.
+   *
+   * Exact match only; scopes do not nest. The untabled privileged-
+   * family sentinel is never grantable.
    */
   public function hasScope(string $scope): bool {
-    return in_array($scope, $this->scopes(), TRUE);
+    return McpScopeSatisfaction::granted($this->scopes(), $scope);
   }
 
   /**

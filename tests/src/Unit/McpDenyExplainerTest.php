@@ -124,6 +124,32 @@ final class McpDenyExplainerTest extends UnitTestCase {
   }
 
   /**
+   * An untabled privileged family stays denied.
+   *
+   * @covers ::explain
+   */
+  public function testUntabledPrivilegedFamilyStaysDenied(): void {
+    $explained = (new McpDenyExplainer())->explain(
+      'This tool family is not on the policy table and cannot be granted.',
+    );
+    $this->assertSame('untabled_privileged_family', $explained->ruleId);
+    $this->assertFalse($explained->widenAppropriate);
+  }
+
+  /**
+   * A failed governed-read audit write stays denied.
+   *
+   * @covers ::explain
+   */
+  public function testAuditWriteFailedStaysDenied(): void {
+    $explained = (new McpDenyExplainer())->explain(
+      'The governed-read audit row could not be written.',
+    );
+    $this->assertSame('audit_write_failed', $explained->ruleId);
+    $this->assertFalse($explained->widenAppropriate);
+  }
+
+  /**
    * A missing Spoofchecker stays denied.
    *
    * @covers ::explain

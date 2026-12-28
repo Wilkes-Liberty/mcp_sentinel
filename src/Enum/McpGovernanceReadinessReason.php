@@ -28,6 +28,7 @@ enum McpGovernanceReadinessReason: string {
   case ToolScopeMissing = 'tool_scope_missing';
   case RequestConsumerNotDesignated = 'request_consumer_not_designated';
   case RequiredScopeMissing = 'required_scope_missing';
+  case UntabledPrivilegedFamily = 'untabled_privileged_family';
   case Unauthenticated = 'unauthenticated';
 
   /**
@@ -37,6 +38,7 @@ enum McpGovernanceReadinessReason: string {
     return in_array($this, [
       self::RequestConsumerNotDesignated,
       self::RequiredScopeMissing,
+      self::UntabledPrivilegedFamily,
       self::Unauthenticated,
     ], TRUE);
   }
@@ -65,6 +67,7 @@ enum McpGovernanceReadinessReason: string {
       self::ToolScopeMissing => 'A required Sentinel tool is missing its exact derived OAuth scope.',
       self::RequestConsumerNotDesignated => 'This request is not from a designated agent client.',
       self::RequiredScopeMissing => 'The token is missing the exact required OAuth scope.',
+      self::UntabledPrivilegedFamily => 'This tool family is not on the policy table and cannot be granted.',
       self::Unauthenticated => 'The caller is not authenticated.',
     };
   }
@@ -93,6 +96,7 @@ enum McpGovernanceReadinessReason: string {
       self::ToolScopeMissing => 'Rerun setup so each tool carries its exact derived scope, and keep that scope in agent_scopes.',
       self::RequestConsumerNotDesignated => 'Mint or issue a token from a designated agent client. Do not widen allowlists to skip designation.',
       self::RequiredScopeMissing => 'Mint a token that includes the exact required scope. Do not drop the scope check.',
+      self::UntabledPrivilegedFamily => 'Do not grant this family. Add a policy table row before any token can satisfy it.',
       self::Unauthenticated => 'Send a designated OAuth bearer or a short-lived sealed token. Do not grant anonymous access.',
     };
   }

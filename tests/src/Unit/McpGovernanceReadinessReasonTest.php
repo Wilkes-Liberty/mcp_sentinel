@@ -32,6 +32,9 @@ final class McpGovernanceReadinessReasonTest extends UnitTestCase {
     $this->assertFalse(
       McpGovernanceReadinessReason::ServerModuleMissing->isAuthorizationFailure(),
     );
+    $this->assertTrue(
+      McpGovernanceReadinessReason::UntabledPrivilegedFamily->isAuthorizationFailure(),
+    );
   }
 
   /**

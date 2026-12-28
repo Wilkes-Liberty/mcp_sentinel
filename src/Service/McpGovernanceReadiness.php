@@ -13,6 +13,7 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\mcp_sentinel\Enum\McpGovernanceReadinessReason;
 use Drupal\mcp_sentinel\Enum\McpGovernedSurface;
 use Drupal\mcp_sentinel\McpPolicyProfileInterface;
+use Drupal\mcp_sentinel\Tool\McpScopeSatisfaction;
 use Drupal\mcp_sentinel\Tool\McpToolScopeResolver;
 use Drupal\mcp_sentinel\Value\McpGovernanceReadinessResult;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
@@ -22,11 +23,13 @@ use Drupal\user\UserInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
- * Evaluates the connector-facing source-governance readiness contract.
+ * Evaluates source-governance installation and per-request Paladin admission.
  *
- * This contract proves only that required local source-governance wiring is
- * present. It does not assert policy effectiveness, posture, audit-chain
- * verification, external evidence durability, or hosted readiness.
+ * The installation contract proves only that required local
+ * source-governance wiring is present. Per-request evaluation does not
+ * require that contract. Neither asserts policy effectiveness, posture,
+ * audit-chain verification, external evidence durability, or hosted
+ * readiness.
  */
 final class McpGovernanceReadiness {
 
@@ -136,14 +139,24 @@ final class McpGovernanceReadiness {
   }
 
   /**
-   * Evaluates one incoming request against the same readiness contract.
+   * Evaluates one incoming request against per-request fail-closed gates.
    *
-   * Ordinary JSON:API/GraphQL traffic remains neutral. Dedicated Tool/context
-   * paths always require either a designated OAuth principal or the explicit
-   * development role fallback.
+   * This is not the installation contract. contractStatus() still
+   * proves MCP server / tool-bridge / OAuth provider wiring for
+   * /readiness, settings, and the Status report. A Paladin call is
+   * admitted here when the module is on, the audit chain is wired,
+   * the client is designated, the token carries an exact required
+   * scope, and an active profile applies — even when the MCP server
+   * stack is incomplete or the development role fallback is on
+   * (DEV-966). Ordinary JSON:API/GraphQL traffic remains neutral.
+   * Dedicated Tool/context paths always require a designated Paladin
+   * principal or the explicit development role fallback. Sealed and
+   * hatch tokens stay fail-closed even when the MCP OAuth provider
+   * module is missing.
    *
-   * $requiredScope is one exact scope, or a list of acceptable scopes when
-   * the HTTP seam cannot see the GraphQL operation type.
+   * $requiredScope is one exact scope, or a list of acceptable scopes
+   * when the HTTP seam cannot see the GraphQL operation type. The
+   * untabled privileged-family sentinel never satisfies the list.
    *
    * @param \Drupal\mcp_sentinel\Enum\McpGovernedSurface $surface
    *   The governed surface being evaluated.
@@ -186,30 +199,25 @@ final class McpGovernanceReadiness {
         McpPrincipalContext::FALLBACK_ATTRIBUTE,
         TRUE,
       );
-      if (!(bool) $settings->get('enabled')) {
-        return $this->denied(McpGovernanceReadinessReason::ModuleDisabled);
-      }
-      if (!(bool) $settings->get('audit_enabled')
-        || !$this->moduleHandler->moduleExists('audit_chain')
-        || $this->auditChain === NULL) {
-        return $this->denied(McpGovernanceReadinessReason::AuditWiringMissing);
-      }
-      $profile = $this->policyResolver->resolveForRoles($account->getRoles());
-      return $profile instanceof McpPolicyProfileInterface && $profile->status()
-        ? McpGovernanceReadinessResult::ready($profile)
-        : $this->denied(McpGovernanceReadinessReason::ActiveProfileMissing);
+      return $this->requestAdmissionGates($account);
     }
 
-    $contract = $this->contractStatus();
-    if (!$contract->isReady()) {
-      return $contract;
+    $gates = $this->requestAdmissionGates($account);
+    if (!$gates->isReady()) {
+      return $gates;
     }
-    if (!$designated) {
+    // Paladin is the sole issuer on this path. A designated sealed
+    // or hatch token must not ride incomplete-stack admission.
+    if (!$this->oauthContext->isPaladinRequest() || !$designated) {
       return $this->denied(McpGovernanceReadinessReason::RequestConsumerNotDesignated);
     }
     $requiredScopes = is_array($requiredScope) ? $requiredScope : [$requiredScope];
+    $grantable = McpScopeSatisfaction::grantable($requiredScopes);
+    if ($grantable === []) {
+      return $this->denied(McpGovernanceReadinessReason::UntabledPrivilegedFamily);
+    }
     $hasRequiredScope = FALSE;
-    foreach ($requiredScopes as $scope) {
+    foreach ($grantable as $scope) {
       if ($this->oauthContext->hasScope($scope)) {
         $hasRequiredScope = TRUE;
         break;
@@ -217,6 +225,33 @@ final class McpGovernanceReadiness {
     }
     if (!$hasRequiredScope) {
       return $this->denied(McpGovernanceReadinessReason::RequiredScopeMissing);
+    }
+    return $gates;
+  }
+
+  /**
+   * Per-request gates shared by Paladin admission and role fallback.
+   *
+   * Installation wiring (mcp_sentinel_server, mcp_server_tool_bridge,
+   * mcp_server_oauth, tool registrations) is not required here.
+   *
+   * @param \Drupal\Core\Session\AccountInterface $account
+   *   The requesting account.
+   *
+   * @return \Drupal\mcp_sentinel\Value\McpGovernanceReadinessResult
+   *   Ready with the applicable profile, or a fail-closed reason.
+   */
+  private function requestAdmissionGates(
+    AccountInterface $account,
+  ): McpGovernanceReadinessResult {
+    $settings = $this->configFactory->get('mcp_sentinel.settings');
+    if (!(bool) $settings->get('enabled')) {
+      return $this->denied(McpGovernanceReadinessReason::ModuleDisabled);
+    }
+    if (!(bool) $settings->get('audit_enabled')
+      || !$this->moduleHandler->moduleExists('audit_chain')
+      || $this->auditChain === NULL) {
+      return $this->denied(McpGovernanceReadinessReason::AuditWiringMissing);
     }
     $profile = $this->policyResolver->resolveForRoles($account->getRoles());
     return $profile instanceof McpPolicyProfileInterface && $profile->status()
