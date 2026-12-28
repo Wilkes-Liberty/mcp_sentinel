@@ -102,9 +102,11 @@ final class McpPolicyProfile extends ConfigEntityBase implements McpPolicyProfil
   ];
 
   /**
-   * The machine name.
+   * The machine name, or NULL until one is set.
+   *
+   * ConfigEntityBase::createDuplicate() clears it, so it must be nullable.
    */
-  protected string $id;
+  protected ?string $id = NULL;
 
   /**
    * The human-readable label.

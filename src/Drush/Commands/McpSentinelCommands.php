@@ -277,17 +277,21 @@ final class McpSentinelCommands extends DrushCommands {
   }
 
   /**
-   * Prune audit log entries older than the configured retention period.
+   * Check audit log entries against the configured retention period.
    */
   #[CLI\Command(name: 'mcp-sentinel:audit-purge', aliases: ['mcps:audit-purge'])]
-  #[CLI\Usage(name: 'drush mcp-sentinel:audit-purge', description: 'Delete audit entries past the retention window now (also runs on cron).')]
+  #[CLI\Usage(name: 'drush mcp-sentinel:audit-purge', description: 'Check audit retention now (also runs on cron). Audit Chain 1.8.0 and later keeps expired entries.')]
   public function auditPurge(): int {
     $retention = (int) $this->configFactory->get('mcp_sentinel.settings')->get('audit_retention_days');
     if ($retention <= 0) {
-      $this->logger()->notice('Audit retention is set to "forever" (0). Nothing to purge.');
+      $this->logger()->notice('Audit retention has no target (0). Nothing to check.');
       return self::EXIT_SUCCESS;
     }
     $deleted = $this->auditLogger->pruneOldEntries();
+    if ($deleted === 0) {
+      $this->logger()->notice(sprintf('No audit log entries were deleted. Audit Chain 1.8.0 and later keeps entries older than %d days to preserve the hash chain.', $retention));
+      return self::EXIT_SUCCESS;
+    }
     $this->logger()->notice(sprintf('Purged %d audit log entr%s older than %d days.', $deleted, $deleted === 1 ? 'y' : 'ies', $retention));
     return self::EXIT_SUCCESS;
   }

@@ -66,6 +66,24 @@ final class McpPolicyProfileConfigFieldsTest extends KernelTestBase {
   }
 
   /**
+   * A profile can be duplicated and saved under a new ID.
+   */
+  public function testDuplicate(): void {
+    $original = McpPolicyProfile::load('default');
+    $this->assertNotNull($original);
+
+    $duplicate = $original->createDuplicate();
+    $this->assertNull($duplicate->id());
+    $this->assertTrue($duplicate->isNew());
+
+    $duplicate->set('id', 'copy')->save();
+    $copy = McpPolicyProfile::load('copy');
+    $this->assertNotNull($copy);
+    $this->assertSame($original->getRedactedFields(), $copy->getRedactedFields());
+    $this->assertSame('default', McpPolicyProfile::load('default')?->id());
+  }
+
+  /**
    * The installed default profile carries the safe defaults too.
    */
   public function testInstalledDefaultProfile(): void {
