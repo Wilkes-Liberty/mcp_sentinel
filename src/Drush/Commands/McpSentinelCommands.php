@@ -284,7 +284,7 @@ final class McpSentinelCommands extends DrushCommands {
   public function auditPurge(): int {
     $retention = (int) $this->configFactory->get('mcp_sentinel.settings')->get('audit_retention_days');
     if ($retention <= 0) {
-      $this->logger()->notice('Audit retention is set to "forever" (0). Nothing to purge.');
+      $this->logger()->notice('Audit retention has no target (0). Nothing to check.');
       return self::EXIT_SUCCESS;
     }
     $deleted = $this->auditLogger->pruneOldEntries();

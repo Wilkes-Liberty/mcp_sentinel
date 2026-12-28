@@ -7,6 +7,7 @@ namespace Drupal\Tests\mcp_sentinel\Kernel;
 use Drupal\audit_chain\AuditChainLoggerInterface;
 use Drupal\key\Entity\Key;
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
+use ColinODell\PsrTestLogger\TestLogger;
 use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
 use Drupal\KernelTests\KernelTestBase;
@@ -288,7 +289,16 @@ final class McpDrushCommandsTest extends KernelTestBase {
       'operation' => 'fresh_op',
     ])->execute();
 
+    $recorder = new TestLogger();
+    $drushLogger = new DrushLoggerManager();
+    $drushLogger->add('recorder', $recorder);
+    $this->commands->setLogger($drushLogger);
+
     $result = $this->commands->auditPurge();
+    $this->assertTrue(
+      $recorder->hasNoticeThatContains('No audit log entries were deleted.'),
+      'The command must not report a purge that did not happen.',
+    );
     $this->assertSame(
       McpSentinelCommands::EXIT_SUCCESS,
       $result,
