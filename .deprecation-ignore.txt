@@ -28,3 +28,8 @@
 # Audit Chain 1.14.2 releases its append transaction at scope exit.
 # Remove when the minimum dependency includes explicit transaction completion.
 %^Database commit by letting a Transaction object go out of scope is deprecated in drupal:11\.5\.0 %
+# Encrypt still declares its test-only encryption method with an annotation.
+%^Using @EncryptionMethod annotation for plugin with ID test_encryption_method is deprecated %
+# GraphQL Compose 2.x and the GraphQL PHP AST collection.
+%^Not supporting attribute discovery in Drupal\\graphql_compose\\Plugin\\GraphQLCompose(?:Entity|Field|Schema)TypeManager is deprecated %
+%^Method "ArrayAccess::offsetGet\(\)" might add "mixed" as a native return type declaration in the future\. Do the same in implementation "GraphQL\\Language\\AST\\NodeList" %
