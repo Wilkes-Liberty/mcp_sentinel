@@ -50,6 +50,21 @@ final class McpPrincipalContextDeniedException extends \RuntimeException {
   public const REQUIRED_SCOPE_MISSING = 'required_scope_missing';
 
   /**
+   * Required scope is the untabled privileged-family sentinel.
+   *
+   * Never grantable. A token that lists the sentinel still cannot
+   * satisfy it.
+   */
+  public const UNTABLED_PRIVILEGED_FAMILY = 'untabled_privileged_family';
+
+  /**
+   * A successful governed-read audit row could not be written.
+   *
+   * Fail closed: an unaudited allow is not an allow.
+   */
+  public const AUDIT_WRITE_FAILED = 'audit_write_failed';
+
+  /**
    * Constructs a fail-closed refusal.
    *
    * @param string $reasonCode

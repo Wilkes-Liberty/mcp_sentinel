@@ -15,6 +15,7 @@ use Drupal\mcp_sentinel\Service\McpPrincipalContextFactory;
 use Drupal\mcp_sentinel\Service\McpPrincipalContextGuard;
 use Drupal\mcp_sentinel\Service\McpPrincipalContextHolder;
 use Drupal\mcp_sentinel\Service\McpPrincipalContextJob;
+use Drupal\mcp_sentinel\Tool\McpScopeSatisfaction;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -446,6 +447,49 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
     catch (McpPrincipalContextDeniedException $e) {
       $this->assertSame(
         McpPrincipalContextDeniedException::REQUIRED_SCOPE_MISSING,
+        $e->reasonCode,
+      );
+    }
+  }
+
+  /**
+   * An untabled privileged family is refused even when the token lists it.
+   *
+   * Treating the sentinel as a granted exact match fails this test.
+   *
+   * @covers ::assertDispatchAllowed
+   */
+  public function testUntabledPrivilegedFamilyIsRefused(): void {
+    $sentinel = McpScopeSatisfaction::UNTABLED_FAMILY_SCOPE_DENIAL;
+    $stack = new RequestStack();
+    $request = Request::create('/jsonapi/node/article');
+    $request->attributes->set(McpPrincipalContext::CLAIMS_ATTRIBUTE, [
+      'iss' => 'https://idp.example/realms/agents',
+      'sub' => 'human-1',
+      'azp' => 'agent-client',
+      'tenant' => 'tenant-a',
+      'scopes' => ['mcp_read', $sentinel],
+    ]);
+    $request->attributes->set(McpPrincipalContext::NETWORK_ATTRIBUTE, TRUE);
+    $stack->push($request);
+    $holder = new McpPrincipalContextHolder($stack);
+    $audit = $this->createMock(McpAuditLogger::class);
+    $audit->expects($this->once())->method('logAlways')->with(
+      'denied_access',
+      $this->callback(static function (array $meta) use ($sentinel): bool {
+        return ($meta['reason'] ?? '') === 'untabled_privileged_family'
+          && ($meta['required_scopes'] ?? NULL) === [$sentinel]
+          && !array_key_exists('token', $meta);
+      }),
+    );
+    $dispatcher = $this->dispatcher($stack, $holder, $audit);
+    try {
+      $dispatcher->assertDispatchAllowed([], 'jsonapi', [], [], [$sentinel]);
+      $this->fail('An untabled privileged family must be refused.');
+    }
+    catch (McpPrincipalContextDeniedException $e) {
+      $this->assertSame(
+        McpPrincipalContextDeniedException::UNTABLED_PRIVILEGED_FAMILY,
         $e->reasonCode,
       );
     }

@@ -19,6 +19,7 @@ use Drupal\mcp_sentinel\McpPolicyProfileInterface;
 use Drupal\mcp_sentinel\Service\McpGovernanceReadiness;
 use Drupal\mcp_sentinel\Service\McpOauthContext;
 use Drupal\mcp_sentinel\Service\McpPolicyResolver;
+use Drupal\mcp_sentinel\Tool\McpScopeSatisfaction;
 use Drupal\Tests\UnitTestCase;
 use Drupal\user\UserInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -393,6 +394,107 @@ final class McpGovernanceReadinessTest extends UnitTestCase {
     );
 
     $this->assertTrue($result->isReady());
+  }
+
+  /**
+   * A designated Paladin call is admitted without the installation contract.
+   *
+   * DEV-966 / DEV-1388: evaluate() used to call contractStatus(), so a
+   * permitted Paladin token was refused whenever mcp_server_oauth,
+   * mcp_sentinel_server, tool registrations, or the development
+   * fallback flag failed the connector wiring check. Restoring that
+   * contractStatus() call fails this test.
+   */
+  public function testEvaluatePaladinAllowDoesNotRequireInstallationContract(): void {
+    $fixture = $this->secureFixture();
+    $fixture['modules']['mcp_sentinel_server'] = FALSE;
+    $fixture['modules']['mcp_server_tool_bridge'] = FALSE;
+    $fixture['modules']['mcp_server_oauth'] = FALSE;
+    $fixture['settings']['governed_role_fallback'] = TRUE;
+    $fixture['tools']['mcp_sentinel_site_context']['present'] = FALSE;
+    $account = $this->createMock(UserInterface::class);
+    $account->method('getRoles')->willReturn(['mcp_content_editor']);
+    $readiness = $this->createReadiness($fixture);
+
+    $this->assertFalse($readiness->contractStatus()->isReady());
+    $this->assertNotNull($readiness->contractStatus()->reason());
+
+    $result = $readiness->evaluate(
+      McpGovernedSurface::Tool,
+      $account,
+      'mcp_read',
+    );
+    $this->assertTrue($result->isApplicable());
+    $this->assertTrue($result->isReady());
+    $this->assertNull($result->reason());
+  }
+
+  /**
+   * JSON:API Paladin with mcp_read is admitted on an incomplete server stack.
+   */
+  public function testEvaluateJsonApiPaladinAllowWhenOauthProviderMissing(): void {
+    $fixture = $this->secureFixture();
+    $fixture['modules']['mcp_server_oauth'] = FALSE;
+    $account = $this->createMock(UserInterface::class);
+    $account->method('getRoles')->willReturn(['mcp_content_editor']);
+
+    $result = $this->createReadiness($fixture)->evaluate(
+      McpGovernedSurface::JsonApi,
+      $account,
+      'mcp_read',
+    );
+    $this->assertTrue($result->isReady());
+  }
+
+  /**
+   * An undesignated consumer is refused even when the token has the scope.
+   *
+   * Dropping the designated-client check fails this test.
+   */
+  public function testEvaluateDeniesWrongConsumer(): void {
+    $fixture = $this->secureFixture();
+    $fixture['oauth']['designated'] = FALSE;
+    $account = $this->createMock(UserInterface::class);
+    $account->method('getRoles')->willReturn(['mcp_content_editor']);
+
+    $result = $this->createReadiness($fixture)->evaluate(
+      McpGovernedSurface::Tool,
+      $account,
+      'mcp_read',
+    );
+    $this->assertTrue($result->isApplicable());
+    $this->assertFalse($result->isReady());
+    $this->assertSame(
+      McpGovernanceReadinessReason::RequestConsumerNotDesignated,
+      $result->reason(),
+    );
+  }
+
+  /**
+   * An untabled privileged family is refused even if the token lists it.
+   *
+   * Treating the sentinel as a grantable scope fails this test.
+   */
+  public function testEvaluateDeniesUntabledPrivilegedFamily(): void {
+    $fixture = $this->secureFixture();
+    $fixture['oauth']['scopes'] = [
+      'mcp_read',
+      McpScopeSatisfaction::UNTABLED_FAMILY_SCOPE_DENIAL,
+    ];
+    $account = $this->createMock(UserInterface::class);
+    $account->method('getRoles')->willReturn(['mcp_content_editor']);
+
+    $result = $this->createReadiness($fixture)->evaluate(
+      McpGovernedSurface::Tool,
+      $account,
+      McpScopeSatisfaction::UNTABLED_FAMILY_SCOPE_DENIAL,
+    );
+    $this->assertTrue($result->isApplicable());
+    $this->assertFalse($result->isReady());
+    $this->assertSame(
+      McpGovernanceReadinessReason::UntabledPrivilegedFamily,
+      $result->reason(),
+    );
   }
 
   /**

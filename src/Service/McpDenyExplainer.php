@@ -163,6 +163,26 @@ final class McpDenyExplainer {
         'Stay denied.',
       );
     }
+    if (str_contains($reason, 'untabled_privileged_family')
+      || str_contains($reason, 'not on the policy table')) {
+      return new McpDenyExplanation(
+        'untabled_privileged_family',
+        'untabled privileged family',
+        FALSE,
+        'Do not grant this family. Add a policy table row before any token can satisfy it.',
+        'Stay denied.',
+      );
+    }
+    if (str_contains($reason, 'audit_write_failed')
+      || str_contains($reason, 'audit row could not be written')) {
+      return new McpDenyExplanation(
+        'audit_write_failed',
+        'governed-read audit write failed',
+        FALSE,
+        'Restore the audit chain. An unaudited allow is refused.',
+        'Stay denied.',
+      );
+    }
     if (str_contains($reason, 'principal_killed')) {
       return new McpDenyExplanation(
         'principal_killed',

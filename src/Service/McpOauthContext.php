@@ -6,6 +6,7 @@ namespace Drupal\mcp_sentinel\Service;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\mcp_sentinel\Tool\McpScopeSatisfaction;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
 use Drupal\simple_oauth\Authentication\TokenAuthUserInterface;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
@@ -180,9 +181,12 @@ class McpOauthContext {
 
   /**
    * Whether the validated token carries an exact required scope.
+   *
+   * Exact match only; scopes do not nest. The untabled privileged-
+   * family sentinel is never grantable.
    */
   public function hasScope(string $scope): bool {
-    return in_array($scope, $this->scopes(), TRUE);
+    return McpScopeSatisfaction::granted($this->scopes(), $scope);
   }
 
   /**

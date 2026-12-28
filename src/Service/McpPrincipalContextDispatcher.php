@@ -7,6 +7,7 @@ namespace Drupal\mcp_sentinel\Service;
 use Drupal\Core\Site\Settings;
 use Drupal\mcp_sentinel\Exception\McpPrincipalContextDeniedException;
 use Drupal\mcp_sentinel\Exception\McpPrincipalKeyException;
+use Drupal\mcp_sentinel\Tool\McpScopeSatisfaction;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -407,6 +408,7 @@ final class McpPrincipalContextDispatcher {
    * Empty $requiredScopes skips. Role-fallback and kernel fixture
    * sources skip. A Paladin or sealed-token context is refused when
    * it grants none of the required names, including an empty list.
+   * The untabled privileged-family sentinel is never grantable.
    *
    * @param \Drupal\mcp_sentinel\Value\McpPrincipalContext $ctx
    *   The sealed context.
@@ -429,8 +431,18 @@ final class McpPrincipalContextDispatcher {
       || $ctx->fromFixture()) {
       return;
     }
-    foreach ($requiredScopes as $scope) {
-      if (in_array($scope, $ctx->scopes(), TRUE)) {
+    $grantable = McpScopeSatisfaction::grantable($requiredScopes);
+    if ($grantable === []) {
+      $this->deny(
+        $toolId,
+        McpPrincipalContextDeniedException::UNTABLED_PRIVILEGED_FAMILY,
+        'This tool family is not on the policy table and cannot be granted.',
+        NULL,
+        $requiredScopes,
+      );
+    }
+    foreach ($grantable as $scope) {
+      if (McpScopeSatisfaction::granted($ctx->scopes(), $scope)) {
         return;
       }
     }

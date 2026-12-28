@@ -270,7 +270,17 @@ abstract class McpGovernedToolBase extends ToolBase {
     catch (McpPrincipalContextDeniedException $e) {
       return $this->principalDenialResult($e);
     }
-    $this->governanceAuditLogger?->log($operation, $stamped);
+    try {
+      $this->governanceAuditLogger?->log($operation, $stamped);
+    }
+    catch (\Throwable) {
+      return $this->principalDenialResult(
+        new McpPrincipalContextDeniedException(
+          McpPrincipalContextDeniedException::AUDIT_WRITE_FAILED,
+          'The governed-read audit row could not be written.',
+        ),
+      );
+    }
     $this->governedReadAudited = TRUE;
     return NULL;
   }
@@ -450,25 +460,32 @@ abstract class McpGovernedToolBase extends ToolBase {
     McpPrincipalContextDeniedException $e,
     bool $audit = TRUE,
   ): ExecutableResult {
-    if ($audit && $this->governancePrincipalDispatcher !== NULL) {
-      $this->governancePrincipalDispatcher->writeDenialAudit(
-        $this->getPluginId(),
-        $e->reasonCode,
-      );
-    }
-    elseif ($audit && $this->governanceAuditLogger !== NULL) {
-      $ctx = new McpPrincipalContext('', '', '', '', [], '', [], FALSE);
-      $meta = McpPrincipalContextDispatcher::denialAuditMetadata(
-        $this->getPluginId(),
-        $e->reasonCode,
-        $ctx,
-      );
-      if ($this->governanceDenyExplainer !== NULL) {
-        $meta['explain'] = $this->governanceDenyExplainer->operatorNotice(
-          $e->getMessage(),
+    try {
+      if ($audit && $this->governancePrincipalDispatcher !== NULL) {
+        $this->governancePrincipalDispatcher->writeDenialAudit(
+          $this->getPluginId(),
+          $e->reasonCode,
         );
       }
-      $this->governanceAuditLogger->logAlways('denied_access', $meta);
+      elseif ($audit && $this->governanceAuditLogger !== NULL) {
+        $ctx = new McpPrincipalContext('', '', '', '', [], '', [], FALSE);
+        $meta = McpPrincipalContextDispatcher::denialAuditMetadata(
+          $this->getPluginId(),
+          $e->reasonCode,
+          $ctx,
+        );
+        if ($this->governanceDenyExplainer !== NULL) {
+          $meta['explain'] = $this->governanceDenyExplainer->operatorNotice(
+            $e->getMessage(),
+          );
+        }
+        $this->governanceAuditLogger->logAlways('denied_access', $meta);
+      }
+    }
+    catch (\Throwable) {
+      // Caller stays denied. Dispatcher::deny() already logs
+      // DENIED_ACCESS_WRITE_FAILED; a tool-path write failure is the
+      // same class of gap.
     }
     return ExecutableResult::failure($this->t('MCP access is denied.'));
   }
