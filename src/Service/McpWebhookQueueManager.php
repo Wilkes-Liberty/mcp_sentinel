@@ -642,6 +642,12 @@ final class McpWebhookQueueManager {
 
     $now = $this->time->getRequestTime();
     [$principalKey, $humanKey, $tenant] = $this->currentPrincipalKeys();
+    // Character-safe: a byte substr can split a multibyte machine id
+    // and store invalid UTF-8 in the delivery row or the refuse audit.
+    $boundedEndpoint = McpWebhookEvents::boundText(
+      McpStoredValue::string($endpoint['id'] ?? ''),
+      McpWebhookEvents::ENDPOINT_ID_MAX,
+    );
     if (strlen($principalKey) >= self::KEY_MAX_LENGTH
       || strlen($humanKey) >= self::KEY_MAX_LENGTH
       || strlen($tenant) >= self::TENANT_MAX_LENGTH) {
@@ -653,10 +659,10 @@ final class McpWebhookQueueManager {
         'actor' => McpOperatorIdentity::system()->storageId(),
         'reason_code' => self::REASON_OVERSIZED_KEY,
         'reason' => 'Webhook keys exceed column length.',
-        'endpoint_id' => substr(McpStoredValue::string($endpoint['id'] ?? ''), 0, 64),
+        'endpoint_id' => $boundedEndpoint,
         'event' => substr($eventName, 0, 128),
         'batch_id' => '',
-        'correlation_id' => substr(McpStoredValue::string($endpoint['id'] ?? ''), 0, 64),
+        'correlation_id' => $boundedEndpoint,
         'item_ids' => '',
         'timestamp' => (string) $now,
       ], TRUE);
@@ -665,7 +671,7 @@ final class McpWebhookQueueManager {
     $rowId = McpStoredValue::int($this->database
       ->insert('mcp_sentinel_webhook_delivery')
       ->fields([
-        'endpoint_id'  => substr(McpStoredValue::string($endpoint['id'] ?? ''), 0, 64),
+        'endpoint_id'  => $boundedEndpoint,
         'event_name'   => substr($eventName, 0, 128),
         'payload_hash' => hash('sha256', $payloadJson),
         'payload'      => $storedPayload,

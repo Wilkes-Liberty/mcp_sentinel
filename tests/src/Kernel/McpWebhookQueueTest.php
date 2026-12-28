@@ -92,12 +92,15 @@ final class McpWebhookQueueTest extends KernelTestBase {
 
   /**
    * Enables one empty-filter HTTPS endpoint.
+   *
+   * @param string $id
+   *   Endpoint machine id written into settings.
    */
-  private function enableEmptyFilterEndpoint(): void {
+  private function enableEmptyFilterEndpoint(string $id = 'all_events'): void {
     \Drupal::configFactory()->getEditable('mcp_sentinel.settings')
       ->set('webhook_endpoints', [
         [
-          'id' => 'all_events',
+          'id' => $id,
           'label' => 'All',
           'url' => 'https://example.com/all',
           'secret_key' => '',
@@ -510,6 +513,67 @@ final class McpWebhookQueueTest extends KernelTestBase {
   }
 
   /**
+   * Enqueue stores endpoint_id at ENDPOINT_ID_MAX characters.
+   *
+   * Pins the delivery-row insert in enqueueEndpoint(). The fixture
+   * starts with one ASCII byte so substr(..., 0, 64) splits a
+   * following é (2 bytes) and fails mb_check_encoding. The length
+   * and equality checks still fail if the cut is removed.
+   *
+   * @covers ::enqueueForEvent
+   */
+  public function testEnqueueCutsMultibyteEndpointIdByCharacters(): void {
+    $long = 'a' . str_repeat('é', 100);
+    $this->enableEmptyFilterEndpoint($long);
+    \Drupal::service('mcp_sentinel.webhook_queue_manager')
+      ->enqueueForEvent(McpWebhookEvents::ENTITY_PRESAVE, ['event' => 'cut']);
+    $row = \Drupal::database()->select('mcp_sentinel_webhook_delivery', 'd')
+      ->fields('d', ['endpoint_id'])
+      ->execute()
+      ->fetchAssoc();
+    $this->assertIsArray($row);
+    $this->assertBoundedEndpointId((string) $row['endpoint_id']);
+  }
+
+  /**
+   * An oversized-key refuse audit cuts endpoint_id by characters.
+   *
+   * Pins the AUDIT_REFUSE metadata written when principal keys
+   * meet KEY_MAX_LENGTH. correlation_id is the same bounded id.
+   * The fixture matches testEnqueueCutsMultibyteEndpointIdByCharacters.
+   *
+   * @covers ::enqueueForEvent
+   */
+  public function testOversizedKeyRefuseCutsMultibyteEndpointId(): void {
+    $long = 'a' . str_repeat('é', 100);
+    $this->enableEmptyFilterEndpoint($long);
+    $job = $this->container->get('mcp_sentinel.principal_context_job');
+    $handle = $job->beginCarrying(
+      str_repeat('p', McpWebhookQueueManager::KEY_MAX_LENGTH),
+      'h',
+      't',
+    );
+    try {
+      \Drupal::service('mcp_sentinel.webhook_queue_manager')
+        ->enqueueForEvent(
+          McpWebhookEvents::ENTITY_PRESAVE,
+          ['event' => 'oversize'],
+        );
+    }
+    finally {
+      $job->release($handle);
+    }
+    $this->assertNoWebhookDelivery();
+    $meta = $this->latestRefuseAudit();
+    $this->assertSame(
+      McpWebhookQueueManager::REASON_OVERSIZED_KEY,
+      $meta['reason_code'],
+    );
+    $this->assertBoundedEndpointId((string) $meta['endpoint_id']);
+    $this->assertSame($meta['endpoint_id'], $meta['correlation_id']);
+  }
+
+  /**
    * Dispatch refuses mcp.anomaly.alert on an entity.
    *
    * The alert name is live for enqueueForEvent() but dispatch()
@@ -849,6 +913,50 @@ final class McpWebhookQueueTest extends KernelTestBase {
     \assert(is_object($item));
     $this->assertSame($originalPayload, $item->data['payload'],
       'Replay must enqueue the stored payload byte-for-byte.');
+  }
+
+  /**
+   * Latest agent_side_effect_refuse metadata, or fail if none.
+   *
+   * @return array<string, mixed>
+   *   Decoded metadata.
+   */
+  private function latestRefuseAudit(): array {
+    $row = $this->container->get('database')
+      ->select('audit_chain_log', 'l')
+      ->fields('l', ['operation', 'metadata'])
+      ->condition('l.operation', McpWebhookQueueManager::AUDIT_REFUSE)
+      ->orderBy('l.id', 'DESC')
+      ->range(0, 1)
+      ->execute()
+      ->fetchAssoc();
+    $this->assertNotFalse(
+      $row,
+      'An agent_side_effect_refuse audit row must exist.',
+    );
+    return $this->container->get('mcp_sentinel.audit_logger')
+      ->decodeMetadata((string) $row['metadata']);
+  }
+
+  /**
+   * Asserts a stored endpoint_id is 64 characters of valid UTF-8.
+   *
+   * The expected value is a plus 63 é. A 64-byte substr splits the
+   * 32nd é and fails encoding and length.
+   *
+   * @param string $endpoint
+   *   Stored endpoint_id.
+   */
+  private function assertBoundedEndpointId(string $endpoint): void {
+    $this->assertTrue(mb_check_encoding($endpoint, 'UTF-8'));
+    $this->assertSame(
+      'a' . str_repeat('é', McpWebhookEvents::ENDPOINT_ID_MAX - 1),
+      $endpoint,
+    );
+    $this->assertSame(
+      McpWebhookEvents::ENDPOINT_ID_MAX,
+      mb_strlen($endpoint, 'UTF-8'),
+    );
   }
 
 }
