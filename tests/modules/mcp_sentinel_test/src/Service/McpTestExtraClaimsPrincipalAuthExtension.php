@@ -9,13 +9,21 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Owned test-module hook that returns extra claim keys.
+ *
+ * Same test-run gate as McpTestPrincipalAuthExtension: extra keys
+ * are returned only during a PHPUnit run or a Drupal test child.
  */
 final class McpTestExtraClaimsPrincipalAuthExtension implements McpPrincipalAuthExtensionInterface {
+
+  use McpTestRunAdmissionTrait;
 
   /**
    * {@inheritdoc}
    */
   public function fallbackClaims(?Request $request): array {
+    if (!$this->admitted()) {
+      return [];
+    }
     return [
       'iss' => 'https://idp.example/realms/agents',
       'sub' => 'rogue-subject',
@@ -31,7 +39,7 @@ final class McpTestExtraClaimsPrincipalAuthExtension implements McpPrincipalAuth
    * {@inheritdoc}
    */
   public function deferClaimlessSeal(Request $request): bool {
-    return TRUE;
+    return $this->admitted();
   }
 
 }

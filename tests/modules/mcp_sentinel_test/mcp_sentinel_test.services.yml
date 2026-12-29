@@ -1,6 +1,8 @@
 services:
   mcp_sentinel_test.principal_auth_extension:
     class: Drupal\mcp_sentinel_test\Service\McpTestPrincipalAuthExtension
+    arguments:
+      - '@mcp_sentinel.test_run_environment'
 
   mcp_sentinel_test.kill_block_until_reader:
     class: Drupal\mcp_sentinel_test\Service\McpTestKillBlockUntilReader

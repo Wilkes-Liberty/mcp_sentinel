@@ -15,18 +15,25 @@ use Symfony\Component\HttpFoundation\Request;
  * Functional-test principal and claimless-seal deferral.
  *
  * Enabled only with this test module. Production never loads this
- * class. Presence of the module is the permit — not PHP_SAPI,
- * PHPUnit, or DRUPAL_TEST_IN_CHILD_SITE. Core sets that constant
- * from the drupal_valid_test_ua() request HMAC, not from
- * settings.php. sites/simpletest/ is a test-runner directory and
- * must never ship.
+ * class. Module presence is not a permit: claims and claimless-seal
+ * deferral are admitted only during a PHPUnit run or when
+ * DRUPAL_TEST_IN_CHILD_SITE is TRUE (core sets that constant from
+ * the drupal_valid_test_ua() request HMAC, not from settings.php).
+ * Tests inject McpTestRunEnvironment(FALSE) to prove the refuse
+ * path. sites/simpletest/ is a test-runner directory and must
+ * never ship.
  */
 final class McpTestPrincipalAuthExtension implements McpPrincipalAuthExtensionInterface {
+
+  use McpTestRunAdmissionTrait;
 
   /**
    * {@inheritdoc}
    */
   public function fallbackClaims(?Request $request): array {
+    if (!$this->admitted()) {
+      return [];
+    }
     if ($request === NULL) {
       return [];
     }
@@ -62,6 +69,9 @@ final class McpTestPrincipalAuthExtension implements McpPrincipalAuthExtensionIn
    * {@inheritdoc}
    */
   public function deferClaimlessSeal(Request $request): bool {
+    if (!$this->admitted()) {
+      return FALSE;
+    }
     $network = $request->attributes->get(McpPrincipalContext::NETWORK_ATTRIBUTE);
     $fixture = $request->attributes->get(McpPrincipalContext::FIXTURE_ATTRIBUTE);
     return !$request->attributes->has(McpPrincipalContext::CLAIMS_ATTRIBUTE)

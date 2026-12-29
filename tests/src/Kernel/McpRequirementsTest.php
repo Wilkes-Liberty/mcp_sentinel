@@ -13,6 +13,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
 use Drupal\mcp_sentinel\Install\Requirements\McpSentinelRequirements;
 use Drupal\mcp_sentinel\Service\McpGovernanceReadiness;
+use Drupal\mcp_sentinel\Service\McpTestRunEnvironment;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -498,6 +499,47 @@ final class McpRequirementsTest extends KernelTestBase {
     \Drupal::entityTypeManager()->getStorage('mcp_policy_profile')->resetCache();
     $this->config('mcp_sentinel.settings')->set('classification_map', [])->save();
     $this->assertArrayNotHasKey('mcp_sentinel_classification_ceilings', $this->runtimeRequirements());
+  }
+
+  /**
+   * The test module on a non-test site is a runtime ERROR.
+   *
+   * Fails if the check is removed. Tests inject a production process
+   * because this kernel test itself is PHPUnit.
+   */
+  public function testTestModuleOutsideTestRunIsError(): void {
+    $this->enableModules(['mcp_sentinel_test']);
+    $this->container->set(
+      'mcp_sentinel.test_run_environment',
+      new McpTestRunEnvironment(FALSE),
+    );
+    $requirements = $this->runtimeRequirements();
+    $this->assertArrayHasKey('mcp_sentinel_test_enabled', $requirements);
+    $this->assertSame(
+      RequirementSeverity::Error,
+      $requirements['mcp_sentinel_test_enabled']['severity'],
+    );
+    $this->assertStringContainsString(
+      'mcp_sentinel_test',
+      (string) $requirements['mcp_sentinel_test_enabled']['value'],
+    );
+  }
+
+  /**
+   * The test module during a test run does not raise the ERROR.
+   *
+   * Existing Functional tests enable the module. A status-report
+   * error here would fail those runs.
+   */
+  public function testTestModuleDuringTestRunIsSilent(): void {
+    $this->enableModules(['mcp_sentinel_test']);
+    $this->assertTrue(
+      $this->container->get('mcp_sentinel.test_run_environment')->inTestRun(),
+    );
+    $this->assertArrayNotHasKey(
+      'mcp_sentinel_test_enabled',
+      $this->runtimeRequirements(),
+    );
   }
 
 }
