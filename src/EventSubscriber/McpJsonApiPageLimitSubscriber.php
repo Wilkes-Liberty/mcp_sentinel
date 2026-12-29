@@ -30,7 +30,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 /**
  * Governs JSON:API and GraphQL requests: IP allowlist, budgets, result caps.
  *
- * Drupal 11.3 core does not expose a hook_jsonapi_resource_params_alter hook.
+ * Core has no hook_jsonapi_resource_params_alter.
  * This subscriber runs at KernelEvents::REQUEST priority -20 (after routing and
  * authentication but before the JSON:API controller parses pagination params),
  * so the database never reads excess rows for governed agents.

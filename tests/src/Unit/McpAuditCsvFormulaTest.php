@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Unit;
 
+use Drupal\Component\Serialization\Yaml;
 use Drupal\mcp_sentinel\Controller\McpAuditController;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -102,12 +103,21 @@ final class McpAuditCsvFormulaTest extends UnitTestCase {
   }
 
   /**
-   * Library versions follow the 3.x release line, not a stale 2.x label.
+   * Libraries omit version so Drupal.org packaging injects the release.
    */
-  public function testLibraryVersionsMatchReleaseLine(): void {
-    $yaml = (string) file_get_contents(dirname(__DIR__, 3) . '/mcp_sentinel.libraries.yml');
-    $this->assertStringNotContainsString('version: 2.x', $yaml);
-    $this->assertSame(4, preg_match_all('/^  version: 3\.x$/m', $yaml));
+  public function testLibraryVersionsAreOmittedForPackaging(): void {
+    $libraries = Yaml::decode((string) file_get_contents(
+      dirname(__DIR__, 3) . '/mcp_sentinel.libraries.yml',
+    ));
+    $this->assertIsArray($libraries);
+    $this->assertEqualsCanonicalizing(
+      ['admin', 'charts', 'dashboard', 'sealed_token'],
+      array_keys($libraries),
+    );
+    foreach ($libraries as $definition) {
+      $this->assertIsArray($definition);
+      $this->assertArrayNotHasKey('version', $definition);
+    }
   }
 
   /**
