@@ -97,10 +97,10 @@ trait McpEntityToolTrait {
       }
       $explain = $this->governanceDenyExplainer?->operatorNotice($reason, $profileId)
         ?? $reason;
-      // The holder is public: false. A compiled Drupal 10 container
-      // inlined it, so Drupal::service() throws and the caller sees a
-      // container exception instead of the denial. Tools already have
-      // the dispatcher; read the seal through that public path.
+      // The holder is public: false. A compiled container inlines it,
+      // so Drupal::service() throws and the caller sees a container
+      // exception instead of the denial. Tools already have the
+      // dispatcher; read the seal through that public path.
       $ctx = NULL;
       try {
         $ctx = $this->governancePrincipalDispatcher?->sealedContext();

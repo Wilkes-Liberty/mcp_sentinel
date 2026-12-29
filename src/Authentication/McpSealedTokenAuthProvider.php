@@ -24,10 +24,6 @@ final class McpSealedTokenAuthProvider implements AuthenticationProviderInterfac
   /**
    * Constructs the provider.
    *
-   * The first argument changed from McpSealedTokenManager to a
-   * \Closure (service closure for mcp_sentinel.sealed_token_manager)
-   * and a third \Closure logger argument was added.
-   *
    * @param \Closure $lazyTokenManager
    *   Lazy sealed-token manager. Drupal constructs every tagged
    *   authentication provider when the collector is first resolved;
