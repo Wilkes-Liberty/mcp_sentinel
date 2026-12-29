@@ -6,6 +6,9 @@ namespace Drupal\mcp_sentinel\Service;
 
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\DatabaseException;
+use Drupal\Core\KeyValueStore\DatabaseStorage;
 use Drupal\Core\KeyValueStore\KeyValueExpirableFactoryInterface;
 use Drupal\Core\KeyValueStore\KeyValueStoreExpirableInterface;
 use Drupal\mcp_sentinel\Enum\McpSealedTokenDenyReason;
@@ -23,6 +26,14 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * {@see self::DEFAULT_WINDOW} seconds unless
  * mcp_sentinel.settings:sealed_token_deny_audit_window is a value in
  * 1..3600.
+ *
+ * Suppressed repeats increment a per-minute counter in the
+ * key_value table (collection
+ * mcp_sentinel.sealed_token_deny_volume) with n = n + 1 so a
+ * count-based denied_access storm rule (20 in 300 s) still sees
+ * the volume without a site-wide state cache invalidation.
+ * Fallback logger->error() is itself guarded: a throwing logger
+ * cannot escape record() or drop the count.
  *
  * @internal
  */
@@ -49,6 +60,31 @@ final class McpSealedTokenDenialAuditor {
   public const HASH_PREFIX_LENGTH = 12;
 
   /**
+   * Key-value collection for suppressed sealed-token denial volume.
+   *
+   * One row per minute bucket. The count is an ASCII integer so
+   * a merge can do n = n + 1 without serializing PHP and without
+   * invalidating the state cache.
+   */
+  public const VOLUME_COLLECTION = 'mcp_sentinel.sealed_token_deny_volume';
+
+  /**
+   * Name of the last-pruned minute bucket in key_value.
+   *
+   * Sorts after numeric bucket names so a name < cutoff delete
+   * cannot remove it.
+   */
+  public const VOLUME_PRUNE_KEY = '~';
+
+  /**
+   * How long suppressed volume is kept, in seconds.
+   *
+   * Longer than the shipped storm window (300) and equal to
+   * {@see self::MAX_WINDOW}.
+   */
+  public const VOLUME_TTL = 3600;
+
+  /**
    * Audit metadata keys that may be stored. Everything else is dropped.
    *
    * @var list<string>
@@ -72,6 +108,7 @@ final class McpSealedTokenDenialAuditor {
     private readonly RequestStack $requestStack,
     private readonly LoggerInterface $logger,
     private readonly KeyValueExpirableFactoryInterface $keyValueFactory,
+    private readonly Connection $database,
   ) {}
 
   /**
@@ -84,38 +121,261 @@ final class McpSealedTokenDenialAuditor {
    *   are discarded.
    */
   public function record(McpSealedTokenDenyReason $reason, array $context = []): void {
+    try {
+      $this->recordInner($reason, $context);
+    }
+    catch (\Throwable) {
+      // A denial must never throw to the caller.
+    }
+  }
+
+  /**
+   * Records one denial. Failures are logged without escaping.
+   *
+   * @param \Drupal\mcp_sentinel\Enum\McpSealedTokenDenyReason $reason
+   *   Enumerated denial reason.
+   * @param array<string, mixed> $context
+   *   Non-secret context already filtered by the caller.
+   */
+  private function recordInner(McpSealedTokenDenyReason $reason, array $context): void {
     $context = $this->allowedContext($context);
     $metadata = $this->metadata($reason, $context);
     try {
       if ($this->inWindow($reason, $metadata)) {
+        $this->recordSuppressedVolume();
         return;
       }
     }
     catch (\Throwable $exception) {
-      $this->logger->error(
+      $this->logFailure(
         'Sealed-token denial audit dedupe failed with @class.',
-        ['@class' => $exception::class],
+        $exception,
       );
     }
     try {
       $this->auditLogger->logAlways('denied_access', $metadata);
     }
     catch (\Throwable $exception) {
-      $this->logger->error(
+      $this->logFailure(
         'Sealed-token denial audit write failed with @class.',
-        ['@class' => $exception::class],
+        $exception,
       );
+      $this->recordSuppressedVolume();
       return;
     }
     try {
       $this->remember($reason, $metadata);
     }
     catch (\Throwable $exception) {
-      $this->logger->error(
+      $this->logFailure(
         'Sealed-token denial audit dedupe failed with @class.',
-        ['@class' => $exception::class],
+        $exception,
       );
     }
+  }
+
+  /**
+   * Logs a fallback error without throwing.
+   *
+   * @param string $message
+   *   Logger message. The only placeholder is @class.
+   * @param \Throwable $exception
+   *   The failure being reported.
+   */
+  private function logFailure(string $message, \Throwable $exception): void {
+    try {
+      $this->logger->error($message, ['@class' => $exception::class]);
+    }
+    catch (\Throwable) {
+      // Logging must not replace the denial or drop the count.
+    }
+  }
+
+  /**
+   * Adds one suppressed denial to the storm-visible volume.
+   */
+  private function recordSuppressedVolume(): void {
+    try {
+      $now = $this->time->getRequestTime();
+      $bucket = (string) intdiv($now, 60);
+      $this->incrementVolumeBucket($bucket);
+      $this->pruneVolumeBuckets($bucket, $now);
+    }
+    catch (\Throwable) {
+      // Volume persistence must not throw past record().
+    }
+  }
+
+  /**
+   * Atomically adds one to the minute-bucket counter.
+   *
+   * INSERT 1 on first write; UPDATE n = n + 1 after that. A racing
+   * insert retries as an update. The value is an ASCII integer, not
+   * serialized PHP, so the expression can increment it.
+   *
+   * @param string $bucket
+   *   Minute bucket (unix time divided by 60).
+   */
+  private function incrementVolumeBucket(string $bucket): void {
+    [$expression, $arguments] = $this->volumeIncrementExpression();
+    try {
+      $this->mergeVolumeBucket($bucket, $expression, $arguments);
+    }
+    catch (\Exception $exception) {
+      // Kernel tests and a first-boot site have no key_value table
+      // until DatabaseStorage creates it. Match that lazy create.
+      if (!$this->ensureVolumeTable()) {
+        throw $exception;
+      }
+      $this->mergeVolumeBucket($bucket, $expression, $arguments);
+    }
+  }
+
+  /**
+   * Merges n = n + 1 into one minute bucket.
+   *
+   * @param string $bucket
+   *   Minute bucket (unix time divided by 60).
+   * @param string $expression
+   *   SQL increment expression.
+   * @param array<string, int> $arguments
+   *   Placeholder arguments for the expression.
+   */
+  private function mergeVolumeBucket(string $bucket, string $expression, array $arguments): void {
+    $this->database->merge('key_value')
+      ->keys([
+        'collection' => self::VOLUME_COLLECTION,
+        'name' => $bucket,
+      ])
+      ->insertFields([
+        'collection' => self::VOLUME_COLLECTION,
+        'name' => $bucket,
+        'value' => '1',
+      ])
+      ->expression('value', $expression, $arguments)
+      ->execute();
+  }
+
+  /**
+   * Creates the core key_value table when it is missing.
+   *
+   * Uses Drupal's DatabaseStorage schema. This is not a module
+   * schema; no updatedb.
+   *
+   * @return bool
+   *   TRUE when the table exists or was created.
+   */
+  private function ensureVolumeTable(): bool {
+    try {
+      $this->database->schema()->createTable(
+        'key_value',
+        DatabaseStorage::schemaDefinition(),
+      );
+    }
+    catch (DatabaseException) {
+      // Another request created the table.
+    }
+    catch (\Exception) {
+      return FALSE;
+    }
+    return TRUE;
+  }
+
+  /**
+   * SQL expression that increments an ASCII integer in key_value.value.
+   *
+   * @return array{0: string, 1: array<string, int>}
+   *   Expression and placeholder arguments.
+   */
+  private function volumeIncrementExpression(): array {
+    if ($this->database->databaseType() === 'pgsql') {
+      return [
+        "convert_to((COALESCE(CAST(NULLIF(convert_from(value, 'UTF8'), '') AS INTEGER), 0) + :one)::text, 'UTF8')",
+        [':one' => 1],
+      ];
+    }
+    return ['value + :one', [':one' => 1]];
+  }
+
+  /**
+   * Drops volume buckets older than VOLUME_TTL, at most once per minute.
+   *
+   * @param string $bucket
+   *   Current minute bucket.
+   * @param int $now
+   *   Request time.
+   */
+  private function pruneVolumeBuckets(string $bucket, int $now): void {
+    $last = $this->database->select('key_value', 'kv')
+      ->fields('kv', ['value'])
+      ->condition('collection', self::VOLUME_COLLECTION)
+      ->condition('name', self::VOLUME_PRUNE_KEY)
+      ->execute()
+      ->fetchField();
+    if (is_resource($last)) {
+      $last = stream_get_contents($last);
+    }
+    if ((string) $last === $bucket) {
+      return;
+    }
+    $cutoff = (string) intdiv($now - self::VOLUME_TTL, 60);
+    $this->database->delete('key_value')
+      ->condition('collection', self::VOLUME_COLLECTION)
+      ->condition('name', $cutoff, '<')
+      ->condition('name', self::VOLUME_PRUNE_KEY, '<>')
+      ->execute();
+    $this->database->merge('key_value')
+      ->keys([
+        'collection' => self::VOLUME_COLLECTION,
+        'name' => self::VOLUME_PRUNE_KEY,
+      ])
+      ->fields(['value' => $bucket])
+      ->execute();
+  }
+
+  /**
+   * Suppressed sealed-token denials newer than $since.
+   *
+   * These are repeats that did not write a chain row. Add them
+   * to a denied_access row count so a storm rule sees volume.
+   *
+   * @param \Drupal\Core\Database\Connection $database
+   *   Database connection.
+   * @param int $since
+   *   Exclusive lower bound on stored timestamps.
+   *
+   * @return int
+   *   Non-negative suppressed count in the lookback.
+   */
+  public static function suppressedVolume(Connection $database, int $since): int {
+    try {
+      $minBucket = (string) intdiv($since + 1, 60);
+      $rows = $database->select('key_value', 'kv')
+        ->fields('kv', ['name', 'value'])
+        ->condition('collection', self::VOLUME_COLLECTION)
+        ->condition('name', $minBucket, '>=')
+        ->condition('name', self::VOLUME_PRUNE_KEY, '<>')
+        ->execute();
+    }
+    catch (\Throwable) {
+      return 0;
+    }
+    $total = 0;
+    foreach ($rows as $row) {
+      $name = (string) $row->name;
+      if ($name === '' || !ctype_digit($name)) {
+        continue;
+      }
+      $raw = $row->value;
+      if (is_resource($raw)) {
+        $raw = stream_get_contents($raw);
+      }
+      $n = (int) $raw;
+      if ($n > 0) {
+        $total += $n;
+      }
+    }
+    return $total;
   }
 
   /**

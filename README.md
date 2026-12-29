@@ -1721,7 +1721,10 @@ never the bearer. Repeat denials of the same reason and
 principal share one row per 60-second window
 (`mcp_sentinel.settings:sealed_token_deny_audit_window`).
 The row keeps the site and path of the first denial in
-the window.
+the window. Suppressed repeats increment a per-minute
+`key_value` counter and are counted by a `denied_access`
+storm rule (20 in 300 s). A failed audit write still
+denies.
 
 ## Companion Node.js Connector
 
