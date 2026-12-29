@@ -209,6 +209,10 @@ services:
       - '@mcp_sentinel.principal_context_holder'
       - '@?mcp_sentinel.deny_explainer'
 
+  mcp_sentinel.test_run_environment:
+    class: Drupal\mcp_sentinel\Service\McpTestRunEnvironment
+    factory: ['Drupal\mcp_sentinel\Service\McpTestRunEnvironment', 'detect']
+
   mcp_sentinel.principal_context_factory:
     class: Drupal\mcp_sentinel\Service\McpPrincipalContextFactory
     arguments:

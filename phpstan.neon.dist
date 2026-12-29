@@ -73,6 +73,14 @@ parameters:
     -
       identifier: method.alreadyNarrowedType
       path: tests/src/Unit/McpSealedTokenManagerTtlClampTest.php
+    # Drupal stubs DRUPAL_TEST_IN_CHILD_SITE as FALSE. Functional test
+    # children set it TRUE at bootstrap; live() must still read it.
+    -
+      identifier: booleanAnd.alwaysFalse
+      path: src/Service/McpTestRunEnvironment.php
+    -
+      identifier: identical.alwaysFalse
+      path: src/Service/McpTestRunEnvironment.php
     # Drupal calls these hook implementations with a fixed argument list.
     # PHP 8 rejects extra arguments, so an unused hook parameter stays.
     # PHPStan 2.3 bleeding edge reports that as function.unusedParameter.

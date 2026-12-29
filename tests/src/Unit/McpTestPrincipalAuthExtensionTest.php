@@ -7,7 +7,9 @@ namespace Drupal\Tests\mcp_sentinel\Unit;
 use Drupal\Core\Site\Settings;
 use Drupal\mcp_sentinel\Service\McpOauthContext;
 use Drupal\mcp_sentinel\Service\McpRoleFallbackGate;
+use Drupal\mcp_sentinel\Service\McpTestRunEnvironment;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
+use Drupal\mcp_sentinel_test\Service\McpTestExtraClaimsPrincipalAuthExtension;
 use Drupal\mcp_sentinel_test\Service\McpTestPrincipalAuthExtension;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -22,6 +24,7 @@ use Symfony\Component\HttpFoundation\Request;
  * @group mcp_sentinel
  */
 #[CoversClass(McpTestPrincipalAuthExtension::class)]
+#[CoversClass(McpTestExtraClaimsPrincipalAuthExtension::class)]
 #[Group('mcp_sentinel')]
 final class McpTestPrincipalAuthExtensionTest extends UnitTestCase {
 
@@ -110,6 +113,38 @@ final class McpTestPrincipalAuthExtensionTest extends UnitTestCase {
     $network = Request::create('/jsonapi/node/page');
     $network->attributes->set(McpPrincipalContext::NETWORK_ATTRIBUTE, TRUE);
     $this->assertFalse($extension->deferClaimlessSeal($network));
+  }
+
+  /**
+   * Outside a test run the extension returns no claims and does not defer.
+   *
+   * Fails if the test-run gate is removed: module presence must not
+   * admit a principal on a live site.
+   *
+   * @covers ::fallbackClaims
+   * @covers ::deferClaimlessSeal
+   */
+  public function testRefusesOutsideTestRun(): void {
+    new Settings([
+      McpRoleFallbackGate::TEST_PRINCIPAL_KEY => [
+        'iss' => 'https://idp.example/realms/agents',
+        'sub' => 'functional-role-fallback',
+        'azp' => 'functional-role-fallback-client',
+      ],
+    ]);
+    $production = new McpTestRunEnvironment(FALSE);
+    $extension = new McpTestPrincipalAuthExtension($production);
+    $fallback = Request::create('/jsonapi/node/page', 'PATCH');
+    $fallback->attributes->set(McpPrincipalContext::FALLBACK_ATTRIBUTE, TRUE);
+    $this->assertSame([], $extension->fallbackClaims($fallback));
+    $this->assertSame([], $extension->fallbackClaims(NULL));
+    $claimless = Request::create('/jsonapi/node/page');
+    $this->assertFalse($extension->deferClaimlessSeal($claimless));
+
+    $extra = new McpTestExtraClaimsPrincipalAuthExtension($production);
+    $this->assertSame([], $extra->fallbackClaims($fallback));
+    $this->assertFalse($extra->deferClaimlessSeal($claimless));
+    new Settings([]);
   }
 
 }

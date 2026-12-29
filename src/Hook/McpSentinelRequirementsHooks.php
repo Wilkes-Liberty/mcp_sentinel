@@ -20,6 +20,7 @@ use Drupal\mcp_sentinel\Service\McpClassificationResolver;
 use Drupal\mcp_sentinel\Service\McpEvidenceGuard;
 use Drupal\mcp_sentinel\Service\McpGovernanceReadiness;
 use Drupal\mcp_sentinel\Service\McpRoleAssertions;
+use Drupal\mcp_sentinel\Service\McpTestRunEnvironment;
 use Drupal\mcp_sentinel\Service\McpTranslationDraftReporter;
 use Drupal\mcp_sentinel\Service\McpUrgentConditions;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -54,6 +55,8 @@ final class McpSentinelRequirementsHooks {
     private readonly McpTranslationDraftReporter $translationDraftReporter,
     #[Autowire(service: 'mcp_sentinel.role_assertions')]
     private readonly McpRoleAssertions $roleAssertions,
+    #[Autowire(service: 'mcp_sentinel.test_run_environment')]
+    private readonly McpTestRunEnvironment $testRun,
   ) {}
 
   /**
@@ -75,6 +78,8 @@ final class McpSentinelRequirementsHooks {
    * Fail-loud guard against the silent no-op failure mode: when the module is
    * enabled but governance can never engage, it fails open without telling
    * anyone. A missing Spoofchecker is an ERROR in every phase.
+   * Enabling mcp_sentinel_test outside a PHPUnit run or Drupal test
+   * child is an ERROR: that module admits a test principal.
    * This emits a runtime status-report WARNING in either of the two situations
    * where no request can ever be governed and gated:
    *
@@ -107,8 +112,26 @@ final class McpSentinelRequirementsHooks {
   public function runtime(): array {
     $requirements = InstallRequirements::getRequirements();
 
-    // Checked first, and deliberately before the governance early-return
-    // below: without audit_chain this module cannot record anything at all,
+    // The hidden test module admits a principal. That is never safe
+    // on a live site. Check before every other runtime row so a
+    // disabled-governance early-return cannot hide it. Tests inject
+    // McpTestRunEnvironment(FALSE) to prove the error; a live PHPUnit
+    // or Drupal test child stays silent so existing Functional tests
+    // keep a green status report.
+    if ($this->moduleHandler->moduleExists('mcp_sentinel_test')
+      && !$this->testRun->inTestRun()) {
+      $requirements['mcp_sentinel_test_enabled'] = [
+        'title' => $this->t(
+          'MCP Sentinel: test module enabled outside a test run',
+        ),
+        'value' => $this->t('mcp_sentinel_test is enabled'),
+        'severity' => RequirementSeverity::Error,
+        'description' => $this->t('The hidden <code>mcp_sentinel_test</code> module admits a functional-test principal and defers the claimless seal. It must run only under PHPUnit or a Drupal test child (<code>DRUPAL_TEST_IN_CHILD_SITE</code>). Uninstall it with <code>drush pmu mcp_sentinel_test</code>.'),
+      ];
+    }
+
+    // Deliberately before the governance early-return below: without
+    // audit_chain this module cannot record anything at all,
     // which is true whether or not governance is switched on. McpAuditLogger
     // throws rather than recording nothing quietly, so in this state governed
     // writes are refused — the status report has to say why.
