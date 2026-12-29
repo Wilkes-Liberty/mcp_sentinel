@@ -6,6 +6,67 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.11.0] - 2026-12-29
+
+### Added
+- Policy profiles can be combined when a governed token holds several matching
+  roles (`compose_policy_profiles`, off by default). Allow flags are the union;
+  explicit denials, denylists, and the lowest positive caps still win
+  (#3649318).
+
+### Changed
+- Dropped the stale CI ignore for `PKSA-p9gd-j6gr-6f9t` (`mcp/sdk`).
+  `drupal/mcp_server` 2.0.0-beta10 requires `mcp/sdk` ^0.10, which is
+  outside the affected range. README and INSTALL now say
+  `composer require drupal/graphql_compose` installs graphql-php 14.x,
+  and that Composer 2.10+ refuses that require unless the site adds its
+  own audited `policy.advisories.ignore-id` (DEV-1225).
+- Removed duplicate checks from GitHub Actions. Drupal.org runs the shared Drupal checks.
+- Content entity types use PHP attributes instead of annotations. Access and product behavior are unchanged.
+- Omit `version` on the four asset libraries so Drupal.org packaging
+  injects the release version. A hardcoded `3.x` shared one cache key
+  across every 3.x tag. Drop the unused PHP 8.2 / Drupal 10.6 autoload
+  fixture and reword leftover floor comments to name core.
+
+### Fixed
+- Webhook enqueue now cuts `endpoint_id` at 64 characters of valid UTF-8
+  (`boundText()`), matching the refusal-audit path. A byte `substr` at the
+  remaining sites could split a multibyte machine id and store invalid UTF-8
+  in the delivery row and the oversized-key refuse audit (DEV-1214).
+- Commit database work explicitly and isolate functional tests on Drupal 11.5.
+- Duplicating a policy profile no longer throws a TypeError (#3650044). Installing without Media no longer logs an error for the `view media` permission (#3650045). The audit retention setting and `mcp-sentinel:audit-purge` now say that Audit Chain keeps expired entries (#3650043). The quick start on the settings form now lists the required packages and the setup steps in working order (#3650042).
+- CI installs `drupal/core` in place of `drupal/core-recommended`, which pins
+  `masterminds/html5` to a version Composer blocks over security advisories.
+  Advisory blocking stays on. The module is unchanged.
+- Governed Paladin tool, JSON:API, and GraphQL calls that policy permits are admitted even when the MCP server installation contract is incomplete or the development role fallback is on (DEV-966, unblocks hosted MCP DEV-1388). Denied calls still deny: an unknown tool name, insufficient exact scope, an untabled privileged family, a non-designated consumer, a sealed or hatch token (including when mcp_server_oauth is missing), role fallback that cannot fill a Paladin token's missing scope, and a failed governed-read audit write. `/readiness` still reports the installation contract.
+
+### Security
+- The hidden `mcp_sentinel_test` module no longer admits a test principal merely because it is enabled. Claims and claimless-seal deferral require a PHPUnit run or `DRUPAL_TEST_IN_CHILD_SITE` (DEV-1042). Enabling the module outside a test run is a status-report ERROR. Uninstall with `drush pmu mcp_sentinel_test`. Rebuild caches (`drush cr`); no `updatedb`.
+- Suppressed sealed-token denials now count toward a `denied_access` storm rule (DEV-1044). Repeats still share one audit_chain row per window; the suppressed volume is an atomic per-minute `key_value` counter (`n = n + 1`) so 20 denials in 300 s fire the shipped Denied access storm alert without invalidating site state. A throwing fallback logger cannot escape the auditor or drop the count. A failed audit write still denies. Rebuild caches (`drush cr`); no `updatedb`.
+- Multi-role tokens on sites with compose_policy_profiles enabled previously
+  received the looser egress ceiling and now receive the stricter one (tokens
+  may lose access to data above their strictest role's ceiling). An unknown
+  ceiling is stricter than every known label. An empty classification
+  vocabulary is treated as the default labels (DEV-2433, #459).
+- With `compose_policy_profiles` on, the workflow transition tool, the scheduled
+  publish gate and the composite-redirect draft state now apply every matching
+  profile's moderation ceiling. The strictest one in the entity's workflow wins.
+  Before, they used only the ceiling of the highest-weight profile that set one.
+  `McpPolicyProfileInterface` gains `getModerationCeilings()`. Rebuild caches
+  (`drush cr`); no `updatedb`.
+
+### Docs
+- Document `mcp-sentinel:agent-reconcile` (alias `msar`) and
+  `mcp_sentinel.settings:agent_provision_tiers` in the main README and INSTALL
+  so operators following the install path can heal wiped principals after a
+  database refresh.
+
+### Documentation
+- Installation steps now list every package with its stability flag, provision the agent before registering tools, and drop the obsolete `mcp/sdk` patch. The audit retention text now says that expired entries are kept, not deleted.
+
+### Tests
+- The IP-allowlist write-tool gate cases share one trait instead of four copies. Sealed-token denial-audit tests use `McpSettableClock::setNow()`; the one-field clock class is gone.
+
 ## [3.10.3] - 2026-12-22
 
 ### Changed
