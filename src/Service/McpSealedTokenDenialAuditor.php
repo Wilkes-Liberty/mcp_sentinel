@@ -8,6 +8,7 @@ use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\KeyValueStore\KeyValueExpirableFactoryInterface;
 use Drupal\Core\KeyValueStore\KeyValueStoreExpirableInterface;
+use Drupal\Core\State\StateInterface;
 use Drupal\mcp_sentinel\Enum\McpSealedTokenDenyReason;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -23,6 +24,11 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * {@see self::DEFAULT_WINDOW} seconds unless
  * mcp_sentinel.settings:sealed_token_deny_audit_window is a value in
  * 1..3600.
+ *
+ * Suppressed repeats are persisted in state so a count-based
+ * denied_access storm rule (20 in 300 s) still sees the volume.
+ * Fallback logger->error() is itself guarded: a throwing logger
+ * cannot escape record() or drop the count.
  *
  * @internal
  */
@@ -49,6 +55,22 @@ final class McpSealedTokenDenialAuditor {
   public const HASH_PREFIX_LENGTH = 12;
 
   /**
+   * State key for suppressed sealed-token denial volume.
+   *
+   * Minute buckets of {t, n} so a 300 s denied_access storm
+   * rule still sees repeats that did not write a chain row.
+   */
+  public const VOLUME_STATE_KEY = 'mcp_sentinel.sealed_token_deny_volume';
+
+  /**
+   * How long suppressed volume is kept, in seconds.
+   *
+   * Longer than the shipped storm window (300) and equal to
+   * {@see self::MAX_WINDOW}.
+   */
+  public const VOLUME_TTL = 3600;
+
+  /**
    * Audit metadata keys that may be stored. Everything else is dropped.
    *
    * @var list<string>
@@ -72,6 +94,7 @@ final class McpSealedTokenDenialAuditor {
     private readonly RequestStack $requestStack,
     private readonly LoggerInterface $logger,
     private readonly KeyValueExpirableFactoryInterface $keyValueFactory,
+    private readonly StateInterface $state,
   ) {}
 
   /**
@@ -84,38 +107,145 @@ final class McpSealedTokenDenialAuditor {
    *   are discarded.
    */
   public function record(McpSealedTokenDenyReason $reason, array $context = []): void {
+    try {
+      $this->recordInner($reason, $context);
+    }
+    catch (\Throwable) {
+      // A denial must never throw to the caller.
+    }
+  }
+
+  /**
+   * Records one denial. Failures are logged without escaping.
+   *
+   * @param \Drupal\mcp_sentinel\Enum\McpSealedTokenDenyReason $reason
+   *   Enumerated denial reason.
+   * @param array<string, mixed> $context
+   *   Non-secret context already filtered by the caller.
+   */
+  private function recordInner(McpSealedTokenDenyReason $reason, array $context): void {
     $context = $this->allowedContext($context);
     $metadata = $this->metadata($reason, $context);
     try {
       if ($this->inWindow($reason, $metadata)) {
+        $this->recordSuppressedVolume();
         return;
       }
     }
     catch (\Throwable $exception) {
-      $this->logger->error(
+      $this->logFailure(
         'Sealed-token denial audit dedupe failed with @class.',
-        ['@class' => $exception::class],
+        $exception,
       );
     }
     try {
       $this->auditLogger->logAlways('denied_access', $metadata);
     }
     catch (\Throwable $exception) {
-      $this->logger->error(
+      $this->logFailure(
         'Sealed-token denial audit write failed with @class.',
-        ['@class' => $exception::class],
+        $exception,
       );
+      $this->recordSuppressedVolume();
       return;
     }
     try {
       $this->remember($reason, $metadata);
     }
     catch (\Throwable $exception) {
-      $this->logger->error(
+      $this->logFailure(
         'Sealed-token denial audit dedupe failed with @class.',
-        ['@class' => $exception::class],
+        $exception,
       );
     }
+  }
+
+  /**
+   * Logs a fallback error without throwing.
+   *
+   * @param string $message
+   *   Logger message. The only placeholder is @class.
+   * @param \Throwable $exception
+   *   The failure being reported.
+   */
+  private function logFailure(string $message, \Throwable $exception): void {
+    try {
+      $this->logger->error($message, ['@class' => $exception::class]);
+    }
+    catch (\Throwable) {
+      // Logging must not replace the denial or drop the count.
+    }
+  }
+
+  /**
+   * Adds one suppressed denial to the storm-visible volume.
+   */
+  private function recordSuppressedVolume(): void {
+    try {
+      $now = $this->time->getRequestTime();
+      $store = $this->state->get(self::VOLUME_STATE_KEY, []);
+      if (!is_array($store)) {
+        $store = [];
+      }
+      $bucket = (string) intdiv($now, 60);
+      $entry = is_array($store[$bucket] ?? NULL) ? $store[$bucket] : [];
+      $n = (int) ($entry['n'] ?? 0);
+      $store[$bucket] = [
+        't' => $now,
+        'n' => $n + 1,
+      ];
+      $cutoff = $now - self::VOLUME_TTL;
+      foreach ($store as $key => $row) {
+        if (!is_array($row) || (int) ($row['t'] ?? 0) <= $cutoff) {
+          unset($store[$key]);
+        }
+      }
+      $this->state->set(self::VOLUME_STATE_KEY, $store);
+    }
+    catch (\Throwable) {
+      // Volume persistence must not throw past record().
+    }
+  }
+
+  /**
+   * Suppressed sealed-token denials newer than $since.
+   *
+   * These are repeats that did not write a chain row. Add them
+   * to a denied_access row count so a storm rule sees volume.
+   *
+   * @param \Drupal\Core\State\StateInterface $state
+   *   Site state.
+   * @param int $since
+   *   Exclusive lower bound on stored timestamps.
+   *
+   * @return int
+   *   Non-negative suppressed count in the lookback.
+   */
+  public static function suppressedVolume(StateInterface $state, int $since): int {
+    try {
+      $store = $state->get(self::VOLUME_STATE_KEY, []);
+    }
+    catch (\Throwable) {
+      return 0;
+    }
+    if (!is_array($store)) {
+      return 0;
+    }
+    $total = 0;
+    foreach ($store as $row) {
+      if (!is_array($row)) {
+        continue;
+      }
+      $t = (int) ($row['t'] ?? 0);
+      if ($t <= $since) {
+        continue;
+      }
+      $n = (int) ($row['n'] ?? 0);
+      if ($n > 0) {
+        $total += $n;
+      }
+    }
+    return $total;
   }
 
   /**

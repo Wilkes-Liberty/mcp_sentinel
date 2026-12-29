@@ -199,6 +199,22 @@ caches (`drush cr`). No `updatedb`; 10039 is unchanged.
 constructor argument. Until the container is rebuilt, resolving
 the manager fails with a TypeError.
 
+## Sealed-token denial floods count toward Denied access storm
+
+Suppressed sealed-token denials (repeats in the same
+`sealed_token_deny_audit_window`) are persisted in state so a
+count-based `denied_access` rule, such as the README Denied
+access storm example (20 in 300 s), sees the volume. Fallback
+`logger->error()` is guarded and cannot throw past the auditor.
+`McpSealedTokenDenialAuditor` gained a `StateInterface`
+constructor argument. Rebuild caches (`drush cr`). No `updatedb`;
+10040 is unchanged. Until the container is rebuilt, resolving
+the auditor fails with a TypeError. A failed audit write still
+denies.
+
+Revert this change and `drush cr` to drop the volume. There is
+no schema to roll back.
+
 ## Sealed-token auth provider first argument is a \Closure; a third \Closure logger was added
 
 The first argument of `McpSealedTokenAuthProvider` changed from

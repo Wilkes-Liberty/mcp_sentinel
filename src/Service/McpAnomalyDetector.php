@@ -24,6 +24,11 @@ use Drupal\Core\State\StateInterface;
  *   mcp_sentinel.anomaly_last_alert.{rule_id}
  * A rule fires at most once per debounce_seconds (default 3600).
  * Set debounce_seconds to 0 to disable debouncing for a rule.
+ *
+ * A count rule whose pattern matches denied_access also adds
+ * suppressed sealed-token denials from
+ * McpSealedTokenDenialAuditor::VOLUME_STATE_KEY so a flood that
+ * collapsed to one chain row still trips the shipped storm.
  */
 final class McpAnomalyDetector {
 
@@ -112,6 +117,13 @@ final class McpAnomalyDetector {
           $since,
         ),
       };
+      if ($signal !== 'off_hours' && $signal !== 'bulk_read'
+        && self::patternMatchesDeniedAccess($pattern)) {
+        $count += McpSealedTokenDenialAuditor::suppressedVolume(
+          $this->state,
+          $since,
+        );
+      }
 
       if ($count >= $threshold) {
         $scope = $this->evidenceScope($pattern, $since, $signal, $config, $rule);
@@ -348,6 +360,18 @@ final class McpAnomalyDetector {
    */
   private function opsQuery(string $pattern, int $since): SelectInterface {
     return McpAuditOperationQuery::selectMatching($this->database, $pattern, $since);
+  }
+
+  /**
+   * TRUE when a count rule should weigh sealed-token suppressions.
+   *
+   * Exact `denied_access`, or a trailing-* prefix that includes it.
+   */
+  private static function patternMatchesDeniedAccess(string $pattern): bool {
+    if (str_ends_with($pattern, '*')) {
+      return str_starts_with('denied_access', substr($pattern, 0, -1));
+    }
+    return $pattern === 'denied_access';
   }
 
 }

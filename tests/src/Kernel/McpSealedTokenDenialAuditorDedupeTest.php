@@ -235,6 +235,7 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
       $this->container->get('request_stack'),
       new TestLogger(),
       $kv ?? $this->container->get('keyvalue.expirable'),
+      $this->container->get('state'),
     );
   }
 

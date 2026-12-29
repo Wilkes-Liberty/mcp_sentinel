@@ -357,6 +357,7 @@ services:
       - '@request_stack'
       - '@logger.channel.mcp_sentinel'
       - '@keyvalue.expirable'
+      - '@state'
 
   mcp_sentinel.sealed_token_manager:
     class: Drupal\mcp_sentinel\Service\McpSealedTokenManager
