@@ -176,6 +176,17 @@ interface McpPolicyProfileInterface extends ConfigEntityInterface {
   public function getMaxModerationState(): string;
 
   /**
+   * Every moderation ceiling that applies to this resolved view.
+   *
+   * A stored profile returns its own ceiling. A request-time composition
+   * returns the ceiling of every matched profile, and all of them apply.
+   *
+   * @return string[]
+   *   Ceiling moderation state IDs; empty for no ceiling.
+   */
+  public function getModerationCeilings(): array;
+
+  /**
    * Whether the agent is forbidden from creating off-domain redirects.
    *
    * When TRUE (the safe default), a governed agent may not create or update a

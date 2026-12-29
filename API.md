@@ -525,7 +525,8 @@ limits via:
 | `allowsSchemalessConfigWrite()` | whether a governed write may target a config name that has no schema (default off) |
 | `getDeniedConfigTypes()` | config name-prefix denylist (deny always wins, e.g. `system.`) |
 | `deniesPublish()` | publish gate — when `TRUE` (default) the agent cannot publish content |
-| `getMaxModerationState()` | ceiling moderation state ID the agent may set (empty = no ceiling) |
+| `getMaxModerationState()` | ceiling moderation state ID the agent may set (empty = no ceiling); on a composed profile, one of the ceilings, for display only |
+| `getModerationCeilings()` | every ceiling that applies: a stored profile's own, or those of all matched profiles; the strictest one in the entity's workflow is enforced |
 | `allowsScheduledPublishForEntityType($type)` | whether the agent may schedule a publish or unpublish state (Scheduler Content Moderation Integration) for the type; `entity_rules.<type>.allow_scheduled_publish` overrides `allow_scheduled_publish` (default off) (#3627557) |
 | `getForbiddenRolePermissions()` | permissions a governed role must not hold (escape hatches; ships populated) |
 | `getAcknowledgedRolePermissions()` | `role_id:permission` grants deliberately accepted, recorded in config |
@@ -645,7 +646,7 @@ content **publishing**. Both layers are additive and default to the safe value
   is withheld — the gate is value-aware and shares one published-state check
   (`mcp_sentinel.moderation_gate` / `McpModerationGate::targetIsPublishedState()`)
   across both write paths: the `mcp_sentinel_workflow_transition` tool refuses a
-  transition to a published state (and beyond `getMaxModerationState()`), and
+  transition to a published state (and beyond the strictest of `getModerationCeilings()`), and
   the `McpDenyPublish` validation constraint refuses a go-live on the
   JSON:API/REST write path (it sees the incoming `moderation_state` / `status`,
   which field edit-access cannot). Non-publish editorial transitions a role
@@ -668,8 +669,8 @@ content **publishing**. Both layers are additive and default to the safe value
 
   The gate takes over a governed request whose profile returns `TRUE` from
   `allowsScheduledPublishForEntityType()`: the scheduled state must be a
-  workflow transition from the state it is scheduled from and at or below
-  `getMaxModerationState()`; the role's transition permissions are not read.
+  workflow transition from the state it is scheduled from and at or below the
+  strictest of `getModerationCeilings()`; the role's transition permissions are not read.
   The entity-level `McpScheduledPublish` constraint refuses a governed
   scheduled change the profile does not allow (off, or over the ceiling), and
   `hook_entity_presave` aborts the same change on unvalidated saves. Allowed

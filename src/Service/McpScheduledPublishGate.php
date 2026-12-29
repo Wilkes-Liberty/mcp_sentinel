@@ -496,10 +496,9 @@ final class McpScheduledPublishGate {
       return sprintf('Scheduled state "%s" is not a valid transition from "%s" in this workflow.', $to, $from);
     }
     $type = $this->moderationInformation?->getWorkflowForEntity($entity)?->getTypePlugin();
-    $max = $profile->getMaxModerationState();
-    if ($type !== NULL && $max !== '' && $type->hasState($max)
-      && $type->getState($to)->weight() > $type->getState($max)->weight()) {
-      return sprintf('Scheduled state "%s" exceeds the maximum permitted state "%s".', $to, $max);
+    $ceiling = $type === NULL ? NULL : McpModerationCeiling::resolve($profile, $type);
+    if ($ceiling !== NULL && $type->getState($to)->weight() > $ceiling->weight()) {
+      return sprintf('Scheduled state "%s" exceeds the maximum permitted state "%s".', $to, $ceiling->id());
     }
     return NULL;
   }
