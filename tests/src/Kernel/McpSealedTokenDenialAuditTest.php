@@ -14,6 +14,7 @@ use Drupal\mcp_sentinel\Service\McpAuditLogger;
 use Drupal\mcp_sentinel\Service\McpOauthContext;
 use Drupal\mcp_sentinel\Service\McpSealedTokenDenialAuditor;
 use Drupal\mcp_sentinel\Service\McpSealedTokenManager;
+use Drupal\Tests\mcp_sentinel\Support\McpSettableClock;
 use Drupal\Tests\mcp_sentinel\Traits\McpSealedTokenDenialAuditTestTrait;
 use Drupal\user\Entity\User;
 use Drupal\user\UserInterface;
@@ -537,8 +538,8 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
    * @covers \Drupal\mcp_sentinel\Service\McpSealedTokenDenialAuditor::record
    */
   public function testDenialAuditDedupesWithinWindow(): void {
-    $now = $this->container->get('datetime.time')->getRequestTime();
-    $clock = new McpSealedTokenDenyAuditTestClock($now);
+    $now = (int) $this->container->get('datetime.time')->getRequestTime();
+    $clock = new McpSettableClock($now);
     $auditor = new McpSealedTokenDenialAuditor(
       $this->container->get('mcp_sentinel.audit_logger'),
       $this->container->get('config.factory'),
@@ -564,7 +565,7 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
     $this->assertNull($manager->verify($token));
     $this->assertNull($manager->verify($token));
     $this->assertCount(1, $this->sealedTokenDenialRows());
-    $clock->now += McpSealedTokenDenialAuditor::DEFAULT_WINDOW;
+    $clock->setNow($now + McpSealedTokenDenialAuditor::DEFAULT_WINDOW);
     $this->assertNull($manager->verify($token));
     $this->assertCount(2, $this->sealedTokenDenialRows());
   }

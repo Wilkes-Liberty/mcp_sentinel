@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
-use Drupal\Core\Access\AccessResult;
+use Drupal\Tests\mcp_sentinel\Traits\McpIpAllowlistWriteToolGateTrait;
 use Drupal\mcp_sentinel\McpRolePermissions;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
@@ -17,7 +17,6 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\user\Entity\Role;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
-use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Kernel tests for McpWorkflowTransitionTool governed behavior.
@@ -38,7 +37,7 @@ use Symfony\Component\HttpFoundation\Request;
 final class McpWorkflowTransitionToolTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;
-
+  use McpIpAllowlistWriteToolGateTrait;
   use UserCreationTrait;
   use ContentModerationTestTrait;
   use ContentTypeCreationTrait;
@@ -448,82 +447,24 @@ final class McpWorkflowTransitionToolTest extends KernelTestBase {
   }
 
   /**
-   * CheckAccess() denies a governed account from a disallowed IP (F15).
+   * {@inheritdoc}
    */
-  public function testCheckAccessDeniedFromDisallowedIp(): void {
-    $this->setProfileIps(['203.0.113.0/24']);
-    $account = $this->createGovernedAccount();
-    $this->pushRequest('192.0.2.1');
-
-    $tool = \Drupal::service('plugin.manager.tool')
-      ->createInstance('mcp_sentinel_workflow_transition');
-    // Required inputs must be set: access() validates before checkAccess().
-    $tool->setInputValue('id', '1');
-    $tool->setInputValue('state', 'published');
-    $result = $tool->access($account, TRUE);
-
-    // access() returns bool|AccessResultInterface; the TRUE argument is what
-    // selects the object. Asserted rather than assumed, so the checks below
-    // cannot fail with "method on bool" if that ever changes.
-    //
-    // Narrowed to the concrete AccessResult, not AccessResultInterface: the
-    // interface declares isForbidden() but not getCacheMaxAge(), which comes
-    // from the cacheability side. Asserting the interface alone trades one
-    // static error for another.
-    $this->assertInstanceOf(AccessResult::class, $result);
-    $this->assertTrue($result->isForbidden(),
-      'McpWorkflowTransitionTool must deny a governed account whose IP is not in the allowlist.');
-    $this->assertSame(0, $result->getCacheMaxAge(),
-      'An IP-gate denial must be uncacheable.');
-    $this->popRequest();
+  protected function ipAllowlistWriteTool(): array {
+    return [
+      'mcp_sentinel_workflow_transition',
+      [
+        'id' => '1',
+        'state' => 'published',
+      ],
+      'McpWorkflowTransitionTool',
+    ];
   }
 
   /**
-   * CheckAccess() allows a governed account from an allowed IP (F15).
+   * {@inheritdoc}
    */
-  public function testCheckAccessAllowedFromAllowedIp(): void {
-    $this->setProfileIps(['203.0.113.0/24']);
-    $account = $this->createGovernedAccount();
-    $this->pushRequest('203.0.113.42');
-
-    $tool = \Drupal::service('plugin.manager.tool')
-      ->createInstance('mcp_sentinel_workflow_transition');
-    $tool->setInputValue('id', '1');
-    $tool->setInputValue('state', 'published');
-    $result = $tool->access($account, TRUE);
-
-    $this->assertFalse($result->isForbidden(),
-      'McpWorkflowTransitionTool must allow a governed account whose IP is in the allowlist.');
-    $this->popRequest();
-  }
-
-  /**
-   * Sets an IP restriction on the default profile.
-   *
-   * @param string[] $allowedIps
-   *   The list of allowed IPs/CIDRs.
-   */
-  private function setProfileIps(array $allowedIps): void {
-    \Drupal::configFactory()
-      ->getEditable('mcp_sentinel.mcp_policy_profile.default')
-      ->set('allowed_ips', $allowedIps)
-      ->save();
-    \Drupal::entityTypeManager()->getStorage('mcp_policy_profile')->resetCache();
-  }
-
-  /**
-   * Pushes a request with the given REMOTE_ADDR onto the request stack.
-   */
-  private function pushRequest(string $remoteAddr): void {
-    $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => $remoteAddr]);
-    \Drupal::service('request_stack')->push($request);
-  }
-
-  /**
-   * Pops the current request from the stack.
-   */
-  private function popRequest(): void {
-    \Drupal::service('request_stack')->pop();
+  protected function ipAllowlistGovernedAccount(): AccountInterface {
+    return $this->createGovernedAccount();
   }
 
 }
