@@ -122,6 +122,27 @@ final class McpPolicyComposerTest extends UnitTestCase {
   }
 
   /**
+   * Every matched ceiling survives composition, whatever the weights.
+   *
+   * @covers ::compose
+   */
+  public function testEveryModerationCeilingIsKept(): void {
+    $reviewer = $this->profile('reviewer', [
+      'getWeight' => 20,
+      'getMaxModerationState' => 'needs_review',
+      'getModerationCeilings' => ['needs_review'],
+    ]);
+    $drafter = $this->profile('drafter', [
+      'getWeight' => 5,
+      'getMaxModerationState' => 'draft',
+      'getModerationCeilings' => ['draft'],
+    ]);
+    $open = $this->profile('open', ['getWeight' => 50]);
+    $composed = McpPolicyComposer::compose([$open, $reviewer, $drafter]);
+    $this->assertSame(['draft', 'needs_review'], $composed['moderation_ceilings']);
+  }
+
+  /**
    * A single profile's gates pass through unchanged.
    *
    * @covers ::compose
@@ -370,6 +391,7 @@ final class McpPolicyComposerTest extends UnitTestCase {
       'getDeniedConfigTypes' => [],
       'deniesPublish' => TRUE,
       'getMaxModerationState' => '',
+      'getModerationCeilings' => [],
       'deniesExternalRedirects' => TRUE,
       'getAllowedRedirectHosts' => [],
       'getEntityRules' => [],
@@ -405,6 +427,7 @@ final class McpPolicyComposerTest extends UnitTestCase {
     $profile->method('getDeniedConfigTypes')->willReturn($values['getDeniedConfigTypes']);
     $profile->method('deniesPublish')->willReturn($values['deniesPublish']);
     $profile->method('getMaxModerationState')->willReturn($values['getMaxModerationState']);
+    $profile->method('getModerationCeilings')->willReturn($values['getModerationCeilings']);
     $profile->method('deniesExternalRedirects')->willReturn($values['deniesExternalRedirects']);
     $profile->method('getAllowedRedirectHosts')->willReturn($values['getAllowedRedirectHosts']);
     $profile->method('getEntityRules')->willReturn($values['getEntityRules']);

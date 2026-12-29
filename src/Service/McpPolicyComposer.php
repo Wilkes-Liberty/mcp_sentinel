@@ -19,9 +19,10 @@ use Drupal\mcp_sentinel\McpPolicyProfileInterface;
  * mean "no restriction"; intersecting two non-empty allowlists that share
  * no entry must not become empty, because empty means unrestricted.
  *
- * Composition is order-independent aside from max_moderation_state, which
- * takes the first non-empty value after sorting by weight descending, then
- * profile id ascending.
+ * Composition is order-independent. Moderation ceilings are the union of
+ * every match, because the strictest one depends on the entity's workflow;
+ * McpModerationCeiling picks it at enforcement. max_moderation_state keeps the
+ * first non-empty value, by weight then profile id, for display only.
  */
 final class McpPolicyComposer {
 
@@ -92,6 +93,7 @@ final class McpPolicyComposer {
     $denyExternalRedirects = FALSE;
     $maxWeight = NULL;
     $maxModeration = '';
+    $moderationCeilings = [];
     $roles = [];
     $deniedEntityTypes = [];
     $redactedFields = [];
@@ -128,6 +130,7 @@ final class McpPolicyComposer {
       if ($maxModeration === '' && $profile->getMaxModerationState() !== '') {
         $maxModeration = $profile->getMaxModerationState();
       }
+      $moderationCeilings = array_merge($moderationCeilings, $profile->getModerationCeilings());
       $roles = array_merge($roles, $profile->getRoles());
       $deniedEntityTypes = array_merge($deniedEntityTypes, $profile->getDeniedEntityTypes());
       $redactedFields = array_merge($redactedFields, $profile->getRedactedFields());
@@ -215,6 +218,7 @@ final class McpPolicyComposer {
       'denied_config_types' => self::uniqueSorted($deniedConfigTypes),
       'deny_publish' => $denyPublish,
       'max_moderation_state' => $maxModeration,
+      'moderation_ceilings' => self::uniqueSorted($moderationCeilings),
       'allow_scheduled_publish' => $allowScheduled,
       'deny_external_redirects' => $denyExternalRedirects,
       'allowed_redirect_hosts' => self::intersectRedirectHosts($redirectHostLists),

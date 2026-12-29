@@ -412,10 +412,7 @@ final class McpCompositeRedirect {
     }
     $typePlugin = $workflow->getTypePlugin();
 
-    $max = $profile->getMaxModerationState();
-    $ceilingWeight = ($max !== '' && $typePlugin->hasState($max))
-      ? $typePlugin->getState($max)->weight()
-      : NULL;
+    $ceilingWeight = McpModerationCeiling::resolve($profile, $typePlugin)?->weight();
 
     // Prefer the workflow's default state when it is non-published and fits.
     $config = $typePlugin->getConfiguration();

@@ -358,6 +358,16 @@ final class McpPolicyProfile extends ConfigEntityBase implements McpPolicyProfil
   protected array $matched_profile_ids = [];
 
   /**
+   * Moderation ceilings of every matched profile in a composition.
+   *
+   * Not exported, like $matched_profile_ids. Empty on every stored profile,
+   * so getModerationCeilings() falls back to max_moderation_state.
+   *
+   * @var string[]
+   */
+  protected array $moderation_ceilings = [];
+
+  /**
    * {@inheritdoc}
    */
   public function getRoles(): array {
@@ -532,6 +542,17 @@ final class McpPolicyProfile extends ConfigEntityBase implements McpPolicyProfil
    */
   public function getMaxModerationState(): string {
     return (string) $this->max_moderation_state;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getModerationCeilings(): array {
+    if ($this->moderation_ceilings !== []) {
+      return array_values($this->moderation_ceilings);
+    }
+    $max = $this->getMaxModerationState();
+    return $max === '' ? [] : [$max];
   }
 
   /**

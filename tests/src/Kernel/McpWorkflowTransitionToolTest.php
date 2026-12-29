@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_sentinel\Kernel;
 
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
 use Drupal\Tests\mcp_sentinel\Traits\McpIpAllowlistWriteToolGateTrait;
+use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
 use Drupal\mcp_sentinel\McpRolePermissions;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
@@ -244,6 +245,55 @@ final class McpWorkflowTransitionToolTest extends KernelTestBase {
     $reloaded = \Drupal::entityTypeManager()->getStorage('node')->load($node->id());
     $this->assertSame('draft', $reloaded->get('moderation_state')->value,
       'The node must remain unpublished when the publish gate denies.');
+  }
+
+  /**
+   * Every matching profile's ceiling applies, not only the heaviest one's.
+   *
+   * The heavier profile allows 'published' and the lighter one stops at
+   * 'draft'. A third ceiling names a state outside this workflow.
+   */
+  public function testStrictestComposedCeilingDeniesTransition(): void {
+    $this->config('mcp_sentinel.settings')
+      ->set('compose_policy_profiles', TRUE)
+      ->save();
+    $ceilings = ['loose' => 'published', 'strict' => 'draft', 'foreign' => 'other_state'];
+    $weight = 30;
+    foreach ($ceilings as $id => $ceiling) {
+      McpPolicyProfile::create([
+        'id' => $id,
+        'label' => $id,
+        'weight' => $weight,
+        'status' => TRUE,
+        'roles' => ['mcp_api'],
+        'allow_read' => TRUE,
+        'allow_write' => TRUE,
+        'deny_publish' => FALSE,
+        'max_moderation_state' => $ceiling,
+      ])->save();
+      $weight -= 10;
+    }
+
+    $this->createGovernedAccount();
+    $node = $this->createDraftArticle();
+    $tool = \Drupal::service('plugin.manager.tool')
+      ->createInstance('mcp_sentinel_workflow_transition');
+    $tool->setInputValue('entity_type', 'node');
+    $tool->setInputValue('id', (string) $node->id());
+    $tool->setInputValue('state', 'published');
+    $tool->execute();
+
+    $this->assertFalse($tool->getResultStatus(),
+      'The lighter profile\'s draft ceiling must refuse the transition.');
+    $storage = \Drupal::entityTypeManager()->getStorage('node');
+    $storage->resetCache([$node->id()]);
+    $this->assertSame('draft', $storage->load($node->id())->get('moderation_state')->value);
+
+    // Without the strict profile, the same request succeeds. This shows the
+    // ceiling refused it, not another gate.
+    McpPolicyProfile::load('strict')->delete();
+    $tool->execute();
+    $this->assertTrue($tool->getResultStatus(), (string) $tool->getResultMessage());
   }
 
   /**

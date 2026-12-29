@@ -11,6 +11,7 @@ use Drupal\content_moderation\ModerationInformationInterface;
 use Drupal\mcp_sentinel\McpPolicyProfileInterface;
 use Drupal\mcp_sentinel\Service\McpContentLock;
 use Drupal\mcp_sentinel\Service\McpDenyExplainer;
+use Drupal\mcp_sentinel\Service\McpModerationCeiling;
 use Drupal\mcp_sentinel\Service\McpModerationGate;
 use Drupal\tool\Attribute\Tool;
 use Drupal\tool\Exception\RequirementsException;
@@ -233,15 +234,14 @@ final class McpWorkflowTransitionTool extends McpGovernedToolBase {
       ]));
     }
 
-    $max = $profile->getMaxModerationState();
-    if ($max !== '' && $typePlugin->hasState($max)) {
-      $ceiling = $typePlugin->getState($max);
+    $ceiling = McpModerationCeiling::resolve($profile, $typePlugin);
+    if ($ceiling !== NULL) {
       if ($target->weight() > $ceiling->weight()) {
         $this->logResolvedEntityDenial('mcp_sentinel_workflow_transition', $entity, $id, 'update', 'moderation state exceeds policy ceiling');
         return ExecutableResult::failure($this->t('@msg', [
           '@msg' => $this->governanceDenyExplainer?->refuse(
             'MCP Sentinel denied the transition: state "' . $state
-            . '" exceeds the maximum permitted state "' . $max . '".',
+            . '" exceeds the maximum permitted state "' . $ceiling->id() . '".',
             NULL,
             FALSE,
             resource: $entity,
