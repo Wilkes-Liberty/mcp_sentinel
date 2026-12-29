@@ -10,6 +10,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Enum\McpSealedTokenDenyReason;
 use Drupal\mcp_sentinel\Service\McpSealedTokenDenialAuditor;
 use Drupal\mcp_sentinel\Service\McpSealedTokenManager;
+use Drupal\Tests\mcp_sentinel\Support\McpSettableClock;
 use Drupal\Tests\mcp_sentinel\Traits\McpSealedTokenDenialAuditTestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -63,7 +64,7 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
   /**
    * Test clock shared by the auditor under test.
    */
-  private McpSealedTokenDenyAuditTestClock $clock;
+  private McpSettableClock $clock;
 
   /**
    * {@inheritdoc}
@@ -71,8 +72,8 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
   protected function setUp(): void {
     parent::setUp();
     $this->installSealedTokenDenialAudit();
-    $this->clock = new McpSealedTokenDenyAuditTestClock(
-      $this->container->get('datetime.time')->getRequestTime(),
+    $this->clock = new McpSettableClock(
+      (int) $this->container->get('datetime.time')->getRequestTime(),
     );
   }
 
@@ -128,10 +129,11 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
   public function testConfiguredWindowIsHonoured(): void {
     $this->config('mcp_sentinel.settings')
       ->set('sealed_token_deny_audit_window', 300)->save();
-    $this->clock->now = intdiv($this->clock->now, 300) * 300;
+    $aligned = intdiv($this->clock->request, 300) * 300;
+    $this->clock->setNow($aligned);
     $auditor = $this->auditor();
     $auditor->record(McpSealedTokenDenyReason::Revoked, ['uid' => 5]);
-    $this->clock->now += 120;
+    $this->clock->setNow($aligned + 120);
     $auditor->record(McpSealedTokenDenyReason::Revoked, ['uid' => 5]);
     $this->assertCount(1, $this->sealedTokenDenialRows());
     $this->assertSame(300, $this->sealedTokenDenialRows()[0]['window_seconds']);
