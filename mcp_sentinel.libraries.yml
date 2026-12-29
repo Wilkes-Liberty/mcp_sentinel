@@ -1,19 +1,16 @@
-# Cache-busting versions track the 3.x release tags, not the git
-# branch name 1.x. Drupal.org packages those tags from 1.x.
+# Omit version so Drupal.org packaging injects the release version.
+# A hardcoded 3.x would share one cache key across every 3.x tag.
 admin:
-  version: 3.x
   css:
     theme:
       css/admin.css: {}
 
 charts:
-  version: 3.x
   css:
     theme:
       css/charts.css: {}
 
 dashboard:
-  version: 3.x
   css:
     theme:
       css/dashboard.css: {}
@@ -26,7 +23,6 @@ dashboard:
     - core/drupalSettings
 
 sealed_token:
-  version: 3.x
   js:
     js/sealed-token.js: {}
   dependencies:
