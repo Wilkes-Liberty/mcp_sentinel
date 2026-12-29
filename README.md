@@ -432,8 +432,9 @@ For governed agents — requests whose authenticated account holds a governed ro
 A `mcp_sentinel_graphql_schema` tool exposes the GraphQL SDL so agents can
 discover available types, queries, and mutations.
 
-Enabling this submodule installs `drupal/graphql` 4.x, which requires
-`webonyx/graphql-php` 14.x. That 14.x line has no upstream fix for the
+`composer require drupal/graphql_compose` installs `drupal/graphql` 4.x,
+which requires `webonyx/graphql-php` 14.x. Enabling this submodule does
+not install those packages. That 14.x line has no upstream fix for the
 open DoS advisories. The earliest three are
 [GHSA-r7cg-qjjm-xhqq](https://github.com/advisories/GHSA-r7cg-qjjm-xhqq)
 (high, unbounded parser recursion, fixed in 15.32.3),
@@ -445,6 +446,19 @@ Sixteen more, published 2–17 December 2026, are fixed only in 15.43.1
 through 15.53.2. The core module does not use GraphQL. Sites that enable
 the submodule should enforce GraphQL query depth and complexity limits,
 and HTTP request size limits, at the edge.
+
+On Composer 2.10+, Packagist refuses `composer require
+drupal/graphql_compose` until the site adds its own
+`policy.advisories.ignore-id` list. This module does not ship that
+list in `composer.json`. After reviewing the open 14.x advisories,
+add every Packagist ID the refused require names:
+
+```bash
+composer config --json --merge policy.advisories.ignore-id '["PKSA-…"]'
+```
+
+The IDs change. Copy them from the Composer error, not from this
+repository's CI list.
 
 ## What This Adds
 

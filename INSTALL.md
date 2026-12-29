@@ -42,7 +42,9 @@ These are required because the module calls their PHP APIs directly:
 - `drupal/mcp_server_tool_bridge` and `drupal/mcp_server_oauth` — separate
   projects that a production MCP Tool path also needs.
 - `drupal/graphql_compose` — enables the `mcp_sentinel_graphql` submodule.
-  This pulls `drupal/graphql` 4.x and therefore `webonyx/graphql-php` 14.x.
+  `composer require drupal/graphql_compose` pulls `drupal/graphql` 4.x
+  and therefore `webonyx/graphql-php` 14.x. Enabling the submodule does
+  not install those packages.
   That 14.x line has no upstream fix for the open DoS advisories.
   The earliest three (GHSA-r7cg-qjjm-xhqq and GHSA-fc86-6rv6-2jpm, high;
   GHSA-68jq-c3rv-pcrr / CVE-2026-40476, medium) are fixed only in
@@ -51,6 +53,13 @@ These are required because the module calls their PHP APIs directly:
   The core module does not use GraphQL. If you enable the submodule,
   enforce query depth/complexity limits and request size limits at the
   edge. See `README.md` → GraphQL governance.
+  On Composer 2.10+, Packagist refuses that require unless the site
+  adds its own `policy.advisories.ignore-id` after reviewing the open
+  14.x advisories. This module does not ship that list in
+  `composer.json`. Add every Packagist ID the refused require names:
+  `composer config --json --merge policy.advisories.ignore-id '["PKSA-…"]'`.
+  Copy the IDs from the Composer error, not from this repository's CI
+  list.
 - `drupal/charts` — optional. Upgrades the governance dashboard's built-in
   inline-SVG charts to interactive, exportable charts. Install it together with a
   charts library submodule (for example `charts_chartjs`) and enable both:
