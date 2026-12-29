@@ -53,6 +53,11 @@ final class McpPolicyResolver {
    * @param \Symfony\Component\HttpFoundation\RequestStack|null $requestStack
    *   Request stack used to refuse proxied role-fallback callers and
    *   to stamp fallback provenance.
+   * @param \Drupal\mcp_sentinel\Service\McpClassificationResolver|null $classification
+   *   Classification vocabulary used when composing egress ceilings.
+   *   Nullable so a compiled container that still passes five arguments
+   *   does not fatal. When omitted, compose() ranks
+   *   McpClassificationResolver::DEFAULT_LABELS.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -60,6 +65,7 @@ final class McpPolicyResolver {
     private readonly AccountProxyInterface $currentUser,
     private readonly McpOauthContext $oauthContext,
     private readonly ?RequestStack $requestStack = NULL,
+    private readonly ?McpClassificationResolver $classification = NULL,
   ) {}
 
   /**
@@ -191,19 +197,8 @@ final class McpPolicyResolver {
     if (count($sorted) === 1 || !$this->composeEnabled()) {
       return $sorted[0];
     }
-    $labels = $this->configFactory
-      ->get('mcp_sentinel.settings')
-      ->get('classification_labels');
-    $normalizedLabels = [];
-    if (is_array($labels)) {
-      foreach ($labels as $label) {
-        if (is_scalar($label) && (string) $label !== '') {
-          $normalizedLabels[] = (string) $label;
-        }
-      }
-    }
     $composed = McpPolicyProfile::create(
-      McpPolicyComposer::compose($sorted, $normalizedLabels),
+      McpPolicyComposer::compose($sorted, $this->classificationLabels()),
     );
     $composed->enforceIsNew();
     return $composed;
@@ -216,6 +211,22 @@ final class McpPolicyResolver {
     return (bool) $this->configFactory
       ->get('mcp_sentinel.settings')
       ->get('compose_policy_profiles');
+  }
+
+  /**
+   * Classification vocabulary used when composing egress ceilings.
+   *
+   * Delegates to McpClassificationResolver::labels() so composition
+   * ranks the same trimmed, de-duplicated labels as enforcement,
+   * including the default fallback when the site has configured none.
+   * When the resolver was not injected, DEFAULT_LABELS is used.
+   *
+   * @return string[]
+   *   Ordered labels, lowest first.
+   */
+  private function classificationLabels(): array {
+    return $this->classification?->labels()
+      ?? McpClassificationResolver::DEFAULT_LABELS;
   }
 
   /**

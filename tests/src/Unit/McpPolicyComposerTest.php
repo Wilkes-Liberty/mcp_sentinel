@@ -243,7 +243,10 @@ final class McpPolicyComposerTest extends UnitTestCase {
   }
 
   /**
-   * The most restricted known egress ceiling wins per surface.
+   * A stricter (lower-index) egress ceiling always wins per surface.
+   *
+   * Classification ranks lowest first: public is a tighter cap than
+   * restricted. Picking the highest index would fail open.
    *
    * @covers ::compose
    */
@@ -258,8 +261,48 @@ final class McpPolicyComposerTest extends UnitTestCase {
       [$low, $high],
       ['public', 'internal', 'restricted'],
     );
-    $this->assertSame('restricted', $composed['egress_ceilings']['tool']);
+    $this->assertSame('public', $composed['egress_ceilings']['tool']);
     $this->assertSame('internal', $composed['egress_ceilings']['jsonapi']);
+  }
+
+  /**
+   * An empty vocabulary is the default labels: public beats restricted.
+   *
+   * Highest weight is restricted. First-wins would pick it. Treating []
+   * as DEFAULT_LABELS ranks the same way as enforcement.
+   *
+   * @covers ::compose
+   */
+  public function testEmptyVocabularyFailsClosed(): void {
+    $open = $this->profile('open', [
+      'getWeight' => 20,
+      'getEgressCeilings' => ['tool' => 'restricted'],
+    ]);
+    $closed = $this->profile('closed', [
+      'getWeight' => 10,
+      'getEgressCeilings' => ['tool' => 'public'],
+    ]);
+    $composed = McpPolicyComposer::compose([$open, $closed], []);
+    $this->assertSame('public', $composed['egress_ceilings']['tool']);
+  }
+
+  /**
+   * An unknown ceiling is stricter than every known label, including public.
+   *
+   * @covers ::compose
+   */
+  public function testUnknownCeilingBeatsPublic(): void {
+    $known = $this->profile('known', [
+      'getEgressCeilings' => ['tool' => 'public'],
+    ]);
+    $unknown = $this->profile('unknown', [
+      'getEgressCeilings' => ['tool' => 'unlisted'],
+    ]);
+    $composed = McpPolicyComposer::compose(
+      [$known, $unknown],
+      ['public', 'internal', 'restricted'],
+    );
+    $this->assertSame('unlisted', $composed['egress_ceilings']['tool']);
   }
 
   /**

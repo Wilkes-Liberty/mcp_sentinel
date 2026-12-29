@@ -236,6 +236,134 @@ final class McpPolicyResolverCompositionTest extends KernelTestBase {
   }
 
   /**
+   * Empty classification_labels fail closed: restricted data must not egress.
+   *
+   * Highest-weight profile is restricted. First-wins would pick it.
+   * labels() falls back to DEFAULT_LABELS, so the composed ceiling is
+   * public and enforcement refuses restricted data.
+   */
+  public function testEmptyClassificationLabelsFailClosed(): void {
+    $this->enableComposition();
+    $this->config('mcp_sentinel.settings')
+      ->set('classification_labels', [])
+      ->save();
+    McpPolicyProfile::create([
+      'id' => 'open',
+      'label' => 'Open',
+      'roles' => ['mcp_open'],
+      'weight' => 20,
+      'egress_ceilings' => ['tool' => 'restricted'],
+    ])->save();
+    McpPolicyProfile::create([
+      'id' => 'closed',
+      'label' => 'Closed',
+      'roles' => ['mcp_closed'],
+      'weight' => 10,
+      'egress_ceilings' => ['tool' => 'public'],
+    ])->save();
+    $account = $this->userWithRoles(['mcp_open', 'mcp_closed']);
+    $resolved = $this->resolver()->resolve($account);
+    $this->assertNotNull($resolved);
+    $ceiling = $resolved->getEgressCeilings()['tool'] ?? NULL;
+    $this->assertSame('public', $ceiling);
+    $classification = $this->container->get('mcp_sentinel.classification');
+    $this->assertTrue(
+      $classification->exceeds('restricted', $ceiling),
+      'Empty classification_labels must fail closed: restricted data must not egress.',
+    );
+  }
+
+  /**
+   * Composer and enforcement agree when config has whitespace and duplicates.
+   *
+   * The resolver trims and de-duplicates so ' public' ranks as public. A
+   * raw-config vocabulary would treat public as unknown.
+   */
+  public function testWhitespaceDuplicateLabelsAgreeWithEnforcement(): void {
+    $this->enableComposition();
+    $this->config('mcp_sentinel.settings')
+      ->set('classification_labels', [
+        ' public',
+        'internal',
+        'internal',
+        'restricted',
+      ])
+      ->save();
+    McpPolicyProfile::create([
+      'id' => 'open',
+      'label' => 'Open',
+      'roles' => ['mcp_open'],
+      'weight' => 20,
+      'egress_ceilings' => ['tool' => 'restricted'],
+    ])->save();
+    McpPolicyProfile::create([
+      'id' => 'closed',
+      'label' => 'Closed',
+      'roles' => ['mcp_closed'],
+      'weight' => 10,
+      'egress_ceilings' => ['tool' => 'public'],
+    ])->save();
+    $account = $this->userWithRoles(['mcp_open', 'mcp_closed']);
+    $resolved = $this->resolver()->resolve($account);
+    $this->assertNotNull($resolved);
+    $ceiling = $resolved->getEgressCeilings()['tool'] ?? NULL;
+    $this->assertSame('public', $ceiling);
+    $classification = $this->container->get('mcp_sentinel.classification');
+    $this->assertSame(
+      ['public', 'internal', 'restricted'],
+      $classification->labels(),
+    );
+    $this->assertTrue(
+      $classification->exceeds('restricted', $ceiling),
+      'Whitespace and duplicate labels must still compose the stricter ceiling.',
+    );
+  }
+
+  /**
+   * An untrimmed restricted label must not beat public as an unknown ceiling.
+   *
+   * Config stores ' restricted' (leading space). The high-weight profile
+   * names tool => 'restricted'. A raw-config vocabulary treats that name
+   * as unknown (rank -1), so it wins over public and enforcement then
+   * trims the ceiling to the top known label: fail open. labels() trims
+   * first, so public wins and restricted data cannot egress.
+   */
+  public function testUntrimmedRestrictedCeilingDoesNotFailOpen(): void {
+    $this->enableComposition();
+    $this->config('mcp_sentinel.settings')
+      ->set('classification_labels', [
+        'public',
+        'internal',
+        ' restricted',
+      ])
+      ->save();
+    McpPolicyProfile::create([
+      'id' => 'open',
+      'label' => 'Open',
+      'roles' => ['mcp_open'],
+      'weight' => 20,
+      'egress_ceilings' => ['tool' => 'restricted'],
+    ])->save();
+    McpPolicyProfile::create([
+      'id' => 'closed',
+      'label' => 'Closed',
+      'roles' => ['mcp_closed'],
+      'weight' => 10,
+      'egress_ceilings' => ['tool' => 'public'],
+    ])->save();
+    $account = $this->userWithRoles(['mcp_open', 'mcp_closed']);
+    $resolved = $this->resolver()->resolve($account);
+    $this->assertNotNull($resolved);
+    $ceiling = $resolved->getEgressCeilings()['tool'] ?? NULL;
+    $this->assertSame('public', $ceiling);
+    $classification = $this->container->get('mcp_sentinel.classification');
+    $this->assertTrue(
+      $classification->exceeds('restricted', $ceiling),
+      'An untrimmed restricted vocabulary entry must not fail open.',
+    );
+  }
+
+  /**
    * A composed view cannot be written back as configuration.
    */
   public function testComposedProfileCannotBeSaved(): void {

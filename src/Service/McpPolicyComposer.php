@@ -51,7 +51,9 @@ final class McpPolicyComposer {
    *   Matching enabled profiles. Order is ignored.
    * @param string[] $classificationLabels
    *   Ordered classification vocabulary, lowest label first. Used to pick
-   *   the most restrictive egress ceiling per surface.
+   *   the most restrictive egress ceiling per surface. An empty list is
+   *   treated as McpClassificationResolver::DEFAULT_LABELS so composition
+   *   ranks the same labels as enforcement.
    *
    * @return array<string, mixed>
    *   Values suitable for McpPolicyProfile::create().
@@ -62,6 +64,9 @@ final class McpPolicyComposer {
   public static function compose(array $profiles, array $classificationLabels = []): array {
     if ($profiles === []) {
       throw new \InvalidArgumentException('Cannot compose an empty profile set.');
+    }
+    if ($classificationLabels === []) {
+      $classificationLabels = McpClassificationResolver::DEFAULT_LABELS;
     }
 
     $sorted = self::sortProfiles($profiles);
@@ -379,22 +384,26 @@ final class McpPolicyComposer {
   }
 
   /**
-   * Highest-index (most restricted) label in the site vocabulary.
+   * Lowest-index (most restrictive) label in the site vocabulary.
    *
-   * Labels missing from the vocabulary rank above every known label so an
-   * unknown ceiling cannot loosen a known one.
+   * Classification labels are ordered lowest sensitivity first, and an
+   * egress ceiling is the maximum data label a principal may receive.
+   * A lower index is therefore more restrictive. Labels missing from
+   * the vocabulary rank below every known label so an unknown ceiling
+   * cannot loosen a known one.
    *
    * @param string[] $labels
    *   Candidate ceilings for one surface.
    * @param string[] $vocabulary
-   *   Ordered classification labels, lowest first.
+   *   Ordered classification labels, lowest first. Callers pass the
+   *   site vocabulary or DEFAULT_LABELS; compose() never supplies [].
    */
   private static function mostRestrictiveLabel(array $labels, array $vocabulary): string {
     $best = (string) reset($labels);
     $bestRank = self::labelRank($best, $vocabulary);
     foreach ($labels as $label) {
       $rank = self::labelRank((string) $label, $vocabulary);
-      if ($rank > $bestRank) {
+      if ($rank < $bestRank) {
         $best = (string) $label;
         $bestRank = $rank;
       }
@@ -403,7 +412,10 @@ final class McpPolicyComposer {
   }
 
   /**
-   * Vocabulary index of a label, or count(vocabulary) when unknown.
+   * Vocabulary index of a label, or -1 when unknown.
+   *
+   * Unknown ceilings are stricter than the lowest known label, matching
+   * McpClassificationResolver::normaliseCeiling() fail-closed semantics.
    *
    * @param string $label
    *   Classification label.
@@ -412,7 +424,7 @@ final class McpPolicyComposer {
    */
   private static function labelRank(string $label, array $vocabulary): int {
     $index = array_search($label, array_values($vocabulary), TRUE);
-    return $index === FALSE ? count($vocabulary) : $index;
+    return $index === FALSE ? -1 : $index;
   }
 
 }
