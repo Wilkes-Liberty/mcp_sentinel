@@ -504,7 +504,7 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
       $this->container->get('request_stack'),
       $spy,
       $this->container->get('keyvalue.expirable'),
-      $this->container->get('state'),
+      $this->container->get('database'),
     );
     $manager = new McpSealedTokenManager(
       $this->container->get('database'),
@@ -546,7 +546,7 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
       $this->container->get('request_stack'),
       new TestLogger(),
       $this->container->get('keyvalue.expirable'),
-      $this->container->get('state'),
+      $this->container->get('database'),
     );
     $token = McpSealedTokenManager::PREFIX . 'forged.not.real';
     $manager = new McpSealedTokenManager(

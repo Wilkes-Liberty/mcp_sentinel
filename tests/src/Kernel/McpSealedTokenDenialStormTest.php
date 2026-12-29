@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
 use ColinODell\PsrTestLogger\TestLogger;
+use Drupal\Core\Database\Connection;
+use Drupal\Core\State\StateInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Enum\McpSealedTokenDenyReason;
 use Drupal\mcp_sentinel\Service\McpAuditLogger;
@@ -146,6 +148,108 @@ final class McpSealedTokenDenialStormTest extends KernelTestBase {
   }
 
   /**
+   * N sequential suppressed records yield exactly N.
+   *
+   * @covers ::record
+   * @covers ::suppressedVolume
+   */
+  public function testSequentialSuppressedRecordsYieldExactCount(): void {
+    $n = 12;
+    $audit = $this->createMock(McpAuditLogger::class);
+    $audit->method('logAlways')->willThrowException(
+      new \RuntimeException('audit down'),
+    );
+    $this->flood($this->auditor($audit), $n);
+    $this->assertSame(
+      $n,
+      McpSealedTokenDenialAuditor::suppressedVolume(
+        $this->container->get('database'),
+        $this->container->get('datetime.time')->getRequestTime() - self::STORM_WINDOW,
+      ),
+    );
+  }
+
+  /**
+   * Volume writes do not touch site state.
+   *
+   * @covers ::record
+   */
+  public function testVolumeDoesNotWriteState(): void {
+    $real = $this->container->get('state');
+    $sentinel = 'mcp_sentinel.volume_probe';
+    $real->set($sentinel, 'keep');
+    $sets = [];
+    $spy = $this->createMock(StateInterface::class);
+    $spy->method('get')->willReturnCallback(
+      fn(string $key, mixed $default = NULL) => $real->get($key, $default),
+    );
+    $spy->method('getMultiple')->willReturnCallback(
+      fn(array $keys) => $real->getMultiple($keys),
+    );
+    $spy->method('set')->willReturnCallback(
+      function (string $key, mixed $value) use ($real, &$sets): void {
+        $sets[] = $key;
+        $real->set($key, $value);
+      },
+    );
+    $spy->method('setMultiple')->willReturnCallback(
+      function (array $data) use ($real, &$sets): void {
+        foreach (array_keys($data) as $key) {
+          $sets[] = $key;
+        }
+        $real->setMultiple($data);
+      },
+    );
+    $spy->method('delete')->willReturnCallback(
+      fn(string $key) => $real->delete($key),
+    );
+    $spy->method('deleteMultiple')->willReturnCallback(
+      fn(array $keys) => $real->deleteMultiple($keys),
+    );
+    $spy->method('resetCache')->willReturnCallback(
+      fn() => $real->resetCache(),
+    );
+    $spy->method('getValuesSetDuringRequest')->willReturnCallback(
+      fn(string $key) => $real->getValuesSetDuringRequest($key),
+    );
+    $this->container->set('state', $spy);
+    $this->flood($this->auditor(), 8);
+    $this->assertSame([], $sets);
+    $this->assertSame('keep', $real->get($sentinel));
+  }
+
+  /**
+   * A throwing volume store cannot escape record() and still denies.
+   *
+   * @covers ::record
+   */
+  public function testThrowingVolumeStoreStillDenies(): void {
+    $database = $this->createMock(Connection::class);
+    $database->method('databaseType')->willReturn('sqlite');
+    $database->method('merge')->willThrowException(
+      new \RuntimeException('kv down'),
+    );
+    $auditor = $this->auditor(NULL, NULL, $database);
+    $auditor->record(McpSealedTokenDenyReason::Malformed, [
+      'uid' => 5,
+    ]);
+    $manager = new McpSealedTokenManager(
+      $this->container->get('database'),
+      $this->container->get('config.factory'),
+      $this->container->get('entity_type.manager'),
+      $this->container->get('datetime.time'),
+      $this->container->get('uuid'),
+      $this->container->get('private_key'),
+      $this->container->get('settings'),
+      $this->container->get('mcp_sentinel.audit_logger'),
+      $auditor,
+    );
+    $this->assertNull(
+      $manager->verify(McpSealedTokenManager::PREFIX . 'forged.not.real'),
+    );
+  }
+
+  /**
    * Enables the shipped Denied access storm rule without debounce.
    */
   private function enableStormRule(): void {
@@ -184,10 +288,13 @@ final class McpSealedTokenDenialStormTest extends KernelTestBase {
    *   Audit writer. NULL uses the container logger.
    * @param \Psr\Log\LoggerInterface|null $logger
    *   Fallback logger. NULL uses a test logger.
+   * @param \Drupal\Core\Database\Connection|null $database
+   *   Volume store. NULL uses the container database.
    */
   private function auditor(
     ?McpAuditLogger $audit = NULL,
     ?LoggerInterface $logger = NULL,
+    ?Connection $database = NULL,
   ): McpSealedTokenDenialAuditor {
     return new McpSealedTokenDenialAuditor(
       $audit ?? $this->container->get('mcp_sentinel.audit_logger'),
@@ -196,7 +303,7 @@ final class McpSealedTokenDenialStormTest extends KernelTestBase {
       $this->container->get('request_stack'),
       $logger ?? new TestLogger(),
       $this->container->get('keyvalue.expirable'),
-      $this->container->get('state'),
+      $database ?? $this->container->get('database'),
     );
   }
 

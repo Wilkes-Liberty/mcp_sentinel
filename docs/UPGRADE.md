@@ -202,12 +202,17 @@ the manager fails with a TypeError.
 ## Sealed-token denial floods count toward Denied access storm
 
 Suppressed sealed-token denials (repeats in the same
-`sealed_token_deny_audit_window`) are persisted in state so a
+`sealed_token_deny_audit_window`) increment a per-minute counter
+in the `key_value` table (collection
+`mcp_sentinel.sealed_token_deny_volume`) with `n = n + 1` so a
 count-based `denied_access` rule, such as the README Denied
-access storm example (20 in 300 s), sees the volume. Fallback
-`logger->error()` is guarded and cannot throw past the auditor.
-`McpSealedTokenDenialAuditor` gained a `StateInterface`
-constructor argument. Rebuild caches (`drush cr`). No `updatedb`;
+access storm example (20 in 300 s), sees the volume without a
+site-wide state cache invalidation. Stale buckets are pruned at
+most once per minute. Fallback `logger->error()` is guarded and
+cannot throw past the auditor.
+`McpSealedTokenDenialAuditor` gained a `Connection`
+constructor argument (replacing a short-lived `StateInterface`
+argument). Rebuild caches (`drush cr`). No `updatedb`;
 10040 is unchanged. Until the container is rebuilt, resolving
 the auditor fails with a TypeError. A failed audit write still
 denies.

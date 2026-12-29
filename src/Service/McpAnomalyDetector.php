@@ -27,7 +27,7 @@ use Drupal\Core\State\StateInterface;
  *
  * A count rule whose pattern matches denied_access also adds
  * suppressed sealed-token denials from
- * McpSealedTokenDenialAuditor::VOLUME_STATE_KEY so a flood that
+ * McpSealedTokenDenialAuditor::VOLUME_COLLECTION so a flood that
  * collapsed to one chain row still trips the shipped storm.
  */
 final class McpAnomalyDetector {
@@ -120,7 +120,7 @@ final class McpAnomalyDetector {
       if ($signal !== 'off_hours' && $signal !== 'bulk_read'
         && self::patternMatchesDeniedAccess($pattern)) {
         $count += McpSealedTokenDenialAuditor::suppressedVolume(
-          $this->state,
+          $this->database,
           $since,
         );
       }
