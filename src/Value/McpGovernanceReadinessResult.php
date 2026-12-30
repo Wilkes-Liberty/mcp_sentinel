@@ -22,6 +22,7 @@ final class McpGovernanceReadinessResult implements CacheableDependencyInterface
     private readonly bool $ready,
     private readonly ?McpGovernanceReadinessReason $reason,
     private readonly ?McpPolicyProfileInterface $profile,
+    private readonly array $cacheTags = [],
   ) {}
 
   /**
@@ -46,6 +47,16 @@ final class McpGovernanceReadinessResult implements CacheableDependencyInterface
    */
   public static function notApplicable(): self {
     return new self(FALSE, FALSE, NULL, NULL);
+  }
+
+  /**
+   * Returns the same result with the tags of what it was decided from.
+   *
+   * @param string[] $tags
+   *   Cache tags.
+   */
+  public function withCacheTags(array $tags): self {
+    return new self($this->applicable, $this->ready, $this->reason, $this->profile, $tags);
   }
 
   /**
@@ -88,7 +99,7 @@ final class McpGovernanceReadinessResult implements CacheableDependencyInterface
    */
   public function getCacheTags(): array {
     return Cache::mergeTags(
-      ['config:mcp_sentinel.settings', 'mcp_policy_profile_list', 'mcp_tool_config_list'],
+      $this->cacheTags,
       $this->profile?->getCacheTags() ?? [],
     );
   }

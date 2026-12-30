@@ -849,7 +849,11 @@ final class McpAccessChecker {
       $id = $profile->id();
       $ids = is_string($id) && $id !== '' ? [$id] : [];
     }
-    $tags = ['config:mcp_sentinel.settings'];
+    // The list tag covers a profile that starts to apply later.
+    $tags = Cache::mergeTags(
+      ['config:mcp_sentinel.settings'],
+      $this->entityTypeManager?->getDefinition('mcp_policy_profile')->getListCacheTags() ?? [],
+    );
     foreach ($ids as $id) {
       $tags[] = 'config:mcp_sentinel.mcp_policy_profile.' . $id;
     }

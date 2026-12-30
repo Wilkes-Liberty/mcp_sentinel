@@ -71,6 +71,8 @@ function mcp_sentinel_graphql_graphql_compose_field_results_alter(array &$result
   // a redacted/masked agent-channel value is never served to a cookie-session
   // request for the same user.
   $context->addCacheContexts(['user.roles', 'oauth2_scopes']);
+  // graphql_compose does not add the tags of the field access result.
+  $context->addCacheTags($resolver->getCacheTags());
 
   if (!$profile) {
     return;

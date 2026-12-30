@@ -8,6 +8,7 @@ use Drupal\audit_chain\AuditChainLoggerInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Config\Entity\ConfigEntityInterface;
+use Drupal\Core\Config\Entity\ConfigEntityType;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
@@ -809,6 +810,9 @@ final class McpGovernanceReadinessTest extends UnitTestCase {
         ['mcp_policy_profile', 'mcp_tool_config', 'consumer', 'user'],
         TRUE,
       ),
+    );
+    $entityTypeManager->method('getDefinition')->willReturnCallback(
+      static fn (string $type): ConfigEntityType => new ConfigEntityType(['id' => $type]),
     );
     $entityTypeManager->method('getStorage')->willReturnMap([
       ['mcp_policy_profile', $profileStorage],

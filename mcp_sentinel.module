@@ -688,7 +688,7 @@ function mcp_sentinel_entity_access(
     // access result in force. Sentinel does not grant access.
     $result = AccessResult::neutral()
       ->addCacheContexts(['user.roles', 'oauth2_scopes'])
-      ->addCacheTags(['config:mcp_sentinel.mcp_policy_profile_list']);
+      ->addCacheTags($resolver->getCacheTags());
     return $boundary->varyByTenant($result)->orIf($scheduled);
   }
   /** @var \Drupal\mcp_sentinel\Service\McpAccessChecker $checker */
@@ -727,7 +727,7 @@ function mcp_sentinel_entity_create_access(
     // means neutral, so a human session is unchanged.
     return AccessResult::neutral()
       ->addCacheContexts(['user.roles', 'oauth2_scopes'])
-      ->addCacheTags(['config:mcp_sentinel.mcp_policy_profile_list']);
+      ->addCacheTags($resolver->getCacheTags());
   }
   /** @var \Drupal\mcp_sentinel\Service\McpAccessChecker $checker */
   $checker = \Drupal::service('mcp_sentinel.access_checker');
@@ -765,7 +765,6 @@ function mcp_sentinel_entity_field_access(
   ?FieldItemListInterface $items = NULL,
 ): AccessResult {
   $contexts = ['user.roles', 'oauth2_scopes'];
-  $tags = ['config:mcp_sentinel.settings', 'config:mcp_sentinel.mcp_policy_profile_list'];
 
   if ($operation !== 'view') {
     // Edit is not decided here. JSON:API checks field edit access
@@ -774,6 +773,7 @@ function mcp_sentinel_entity_field_access(
     return AccessResult::neutral();
   }
   $resolver = \Drupal::service('mcp_sentinel.policy_resolver');
+  $tags = $resolver->getCacheTags();
   $profile = $resolver->resolve($account);
 
   // Visibility depends on the account's roles and the OAuth agent channel
@@ -894,21 +894,20 @@ function mcp_sentinel_jsonapi_entity_field_filter_access(
   FieldDefinitionInterface $field_definition,
   AccountInterface $account,
 ): AccessResultInterface {
-  $tags = ['config:mcp_policy_profile_list'];
-  $profile = \Drupal::service('mcp_sentinel.policy_resolver')->resolve($account);
+  $resolver = \Drupal::service('mcp_sentinel.policy_resolver');
+  $profile = $resolver->resolve($account);
   if ($profile === NULL) {
     return AccessResult::neutral()
       ->addCacheContexts(['user.roles', 'oauth2_scopes'])
-      ->addCacheTags($tags);
+      ->addCacheTags($resolver->getCacheTags());
   }
   $redaction = mcp_sentinel_entity_field_access('view', $field_definition, $account);
   if ($redaction->isForbidden()) {
-    return $redaction->addCacheTags($tags);
+    return $redaction;
   }
   return \Drupal::service('mcp_sentinel.access_checker')
     ->getJsonApiFieldFilterAccess($field_definition, $profile)
-    ->addCacheableDependency($redaction)
-    ->addCacheTags($tags);
+    ->addCacheableDependency($redaction);
 }
 
 /**
