@@ -54,6 +54,7 @@ use Drupal\mcp_sentinel\McpPolicyProfileInterface;
     'allow_read',
     'allow_write',
     'allow_delete',
+    'allow_graphql_queries',
     'allow_graphql_mutations',
     'allowed_entity_types',
     'denied_entity_types',
@@ -139,6 +140,11 @@ final class McpPolicyProfile extends ConfigEntityBase implements McpPolicyProfil
    * Whether delete operations are permitted.
    */
   protected bool $allow_delete = FALSE;
+
+  /**
+   * Whether GraphQL queries are permitted. FALSE when the key is not stored.
+   */
+  protected bool $allow_graphql_queries = FALSE;
 
   /**
    * Whether GraphQL mutations are permitted.
@@ -437,6 +443,13 @@ final class McpPolicyProfile extends ConfigEntityBase implements McpPolicyProfil
    */
   public function allowsDelete(): bool {
     return (bool) $this->allow_delete;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function allowsGraphqlQueries(): bool {
+    return (bool) $this->allow_graphql_queries;
   }
 
   /**

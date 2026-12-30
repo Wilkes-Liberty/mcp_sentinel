@@ -103,9 +103,14 @@ neutral, and Sentinel does not grant access Drupal would deny.
   types fail closed. When a governed token is present, or readiness
   applies, `requirePrincipal()` calls
   `McpPrincipalDispatcher::assertDispatchAllowed()` for that scope.
-  Ready profiles then pass `allowsWrite()` /
-  `allowsGraphqlMutations()` / `allowsRead()` and
-  `McpAccessChecker::checkBundleFloor()`. Source IP for this path is
+  Ready profiles then pass `allowsGraphqlQueries()`, plus `allowsRead()`
+  for a query or subscription, or `allowsWrite()` and
+  `allowsGraphqlMutations()` for a mutation, and
+  `McpAccessChecker::checkBundleFloor()`. When `allowsGraphqlQueries()` is
+  false, `onGraphqlRequest()` refuses the route with one 403 before the
+  document is parsed, and `RefusedGraphqlRequestPolicy` keeps the dynamic
+  page cache from answering. These checks live in `mcp_sentinel_graphql`;
+  a GraphQL endpoint without that submodule does not apply the flags. Source IP for this path is
   the page-limit subscriber above, not this subscriber. Field values
   still pass through `hook_entity_field_access()`.
 

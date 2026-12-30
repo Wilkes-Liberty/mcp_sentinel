@@ -145,6 +145,8 @@ trait McpGovernedRequestTrait {
    *   Maximum result items per governed field response (0 = unlimited).
    * @param bool $allowGraphqlMutations
    *   Whether to allow GraphQL mutations in the profile.
+   * @param bool $allowGraphqlQueries
+   *   Whether to allow GraphQL queries in the profile.
    */
   protected function configureDefaultProfile(
     bool $allowWrite = FALSE,
@@ -152,6 +154,7 @@ trait McpGovernedRequestTrait {
     array $redactedFields = [],
     int $resultCountCap = 0,
     bool $allowGraphqlMutations = FALSE,
+    bool $allowGraphqlQueries = FALSE,
   ): void {
     $profile = McpPolicyProfile::load('default');
     if (!$profile) {
@@ -166,6 +169,7 @@ trait McpGovernedRequestTrait {
     $profile->set('redacted_fields', $redactedFields);
     $profile->set('result_count_cap', $resultCountCap);
     $profile->set('allow_graphql_mutations', $allowGraphqlMutations);
+    $profile->set('allow_graphql_queries', $allowGraphqlQueries);
     $profile->save();
   }
 

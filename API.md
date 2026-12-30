@@ -497,8 +497,8 @@ governance the resolver selects per request. When
 the highest-weight matching profile wins and equal weights break on the
 profile id. When it is on and more than one enabled profile matches the
 account's roles, `McpPolicyResolver` returns a request-time composition:
-allow flags (read, write, delete, GraphQL mutations, config read, config
-write) are the union; denylists, redaction, evidence-required actions, and
+allow flags (read, write, delete, GraphQL queries, GraphQL mutations, config
+read, config write) are the union; denylists, redaction, evidence-required actions, and
 deny_publish / deny_external_redirects are the most restrictive value;
 composed `egress_ceilings` pick the lowest classification index per surface
 (`public` beats `restricted`; an unknown ceiling is stricter than every
@@ -515,6 +515,7 @@ limits via:
 | `getWeight()` | selection weight (higher wins; equal weights break on the profile id) |
 | `getMatchedProfileIds()` | source profile ids (the composed set, or this id) |
 | `allowsRead()` / `allowsWrite()` / `allowsDelete()` | the read/write/delete gates |
+| `allowsGraphqlQueries()` | GraphQL gate. Queries, subscriptions, introspection and the schema tool need it with `allowsRead()`; mutations need it with `allowsWrite()` and `allowsGraphqlMutations()` |
 | `allowsGraphqlMutations()` | GraphQL mutation gate |
 | `getAllowedEntityTypes()` / `getDeniedEntityTypes()` | entity-type allow/deny lists |
 | `getRedactedFields()` | field names redacted from read responses |

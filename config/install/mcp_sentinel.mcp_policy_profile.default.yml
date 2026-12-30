@@ -8,6 +8,7 @@ roles: {  }
 allow_read: true
 allow_write: true
 allow_delete: false
+allow_graphql_queries: false
 allow_graphql_mutations: false
 allowed_entity_types: {  }
 denied_entity_types:

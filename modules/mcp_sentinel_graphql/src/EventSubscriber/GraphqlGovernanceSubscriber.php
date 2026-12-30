@@ -13,6 +13,7 @@ use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\graphql\Event\OperationEvent;
 use Drupal\mcp_sentinel\Enum\McpGovernedSurface;
 use Drupal\mcp_sentinel\Exception\McpPrincipalContextDeniedException;
+use Drupal\mcp_sentinel\McpPolicyProfileInterface;
 use Drupal\mcp_sentinel\Service\McpAccessChecker;
 use Drupal\mcp_sentinel\Service\McpAuditLogger;
 use Drupal\mcp_sentinel\Service\McpDenyExplainer;
@@ -23,6 +24,9 @@ use Drupal\mcp_sentinel\Value\McpPrincipalContext;
 use GraphQL\Error\Error;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
  * Governs GraphQL operations originating from MCP clients.
@@ -32,6 +36,9 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *  - audits the attempted operation to the MCP Sentinel audit log, and
  *  - blocks the operation (by throwing a GraphQL error) when the active
  *    MCP Sentinel policy forbids it.
+ *
+ * A request to a GraphQL route is refused before it is parsed when the profile
+ * has GraphQL queries off, because no operation could run (#3650476).
  *
  * Entity-level allow/deny and field access already flow through Drupal's
  * entity access system (hook_entity_access in mcp_sentinel.module), which
@@ -98,7 +105,41 @@ final class GraphqlGovernanceSubscriber implements EventSubscriberInterface {
       OperationEvent::GRAPHQL_OPERATION_BEFORE => 'onOperation',
       OperationEvent::GRAPHQL_OPERATION_CACHE_HIT => 'onOperation',
       ConfigEvents::SAVE => 'onSettingsSave',
+      // After the IP and request budget gates of the base module (-20).
+      KernelEvents::REQUEST => ['onGraphqlRequest', -21],
     ];
+  }
+
+  /**
+   * Refuses a GraphQL request whose profile has GraphQL queries off.
+   *
+   * With the flag off no operation can run, so the document is never parsed.
+   * The operation events fire after parsing and validation, and validation
+   * errors name types and fields from the schema. onOperation() applies the
+   * same flag, and covers operations that do not come from this route.
+   *
+   * @param \Symfony\Component\HttpKernel\Event\RequestEvent $event
+   *   The request event.
+   *
+   * @throws \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException
+   *   When the active profile has GraphQL queries off.
+   */
+  public function onGraphqlRequest(RequestEvent $event): void {
+    if (!$event->getRequest()->attributes->has('_graphql')) {
+      return;
+    }
+    // Which scope the operation needs is not known yet. Either will do here.
+    $profile = $this->readiness->evaluate(
+      McpGovernedSurface::Graphql,
+      $this->currentUser,
+      ['mcp_read', 'mcp_write'],
+    )->profile();
+    if ($profile !== NULL && !$profile->allowsGraphqlQueries()) {
+      throw new AccessDeniedHttpException(
+        $this->denyExplainer?->refuse('allow_graphql_queries', (string) $profile->id())
+          ?? McpDenyExplainer::CALLER_MESSAGE,
+      );
+    }
   }
 
   /**
@@ -272,6 +313,8 @@ final class GraphqlGovernanceSubscriber implements EventSubscriberInterface {
             ?? McpDenyExplainer::CALLER_MESSAGE,
         );
       }
+      // A mutation returns a selection set, so it reads as well as writes.
+      $this->refuseWithoutQueries($profile);
       $this->refuseIfBundleDenies('update');
       return;
     }
@@ -284,7 +327,23 @@ final class GraphqlGovernanceSubscriber implements EventSubscriberInterface {
       );
     }
     if ($is_read) {
+      $this->refuseWithoutQueries($profile);
       $this->refuseIfBundleDenies('view');
+    }
+  }
+
+  /**
+   * Throws when the profile has GraphQL queries off.
+   *
+   * @throws \GraphQL\Error\Error
+   *   When allow_graphql_queries is off or absent.
+   */
+  private function refuseWithoutQueries(McpPolicyProfileInterface $profile): void {
+    if (!$profile->allowsGraphqlQueries()) {
+      throw new Error(
+        $this->denyExplainer?->refuse('allow_graphql_queries', (string) $profile->id())
+          ?? McpDenyExplainer::CALLER_MESSAGE,
+      );
     }
   }
 

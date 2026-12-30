@@ -250,12 +250,13 @@ final class McpSentinelCommands extends DrushCommands {
       $output->writeln('');
       foreach ($profiles as $profile) {
         $output->writeln(sprintf(
-          'Profile %s (roles: %s) read=%d write=%d delete=%d gql_mut=%d cfg_read=%d cfg_write=%d deny_pub=%d redacted=[%s]',
+          'Profile %s (roles: %s) read=%d write=%d delete=%d gql_query=%d gql_mut=%d cfg_read=%d cfg_write=%d deny_pub=%d redacted=[%s]',
           $profile->id(),
           $profile->getRoles() ? implode(',', $profile->getRoles()) : 'default',
           (int) $profile->allowsRead(),
           (int) $profile->allowsWrite(),
           (int) $profile->allowsDelete(),
+          (int) $profile->allowsGraphqlQueries(),
           (int) $profile->allowsGraphqlMutations(),
           (int) $profile->allowsConfigRead(),
           (int) $profile->allowsConfigWrite(),

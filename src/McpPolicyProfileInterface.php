@@ -58,6 +58,14 @@ interface McpPolicyProfileInterface extends ConfigEntityInterface {
   public function allowsDelete(): bool;
 
   /**
+   * Whether GraphQL queries and subscriptions are permitted under this profile.
+   *
+   * Reads also need allowsRead(). A mutation returns a selection set, so it
+   * needs this as well as allowsWrite() and allowsGraphqlMutations().
+   */
+  public function allowsGraphqlQueries(): bool;
+
+  /**
    * Whether GraphQL mutations are permitted under this profile.
    */
   public function allowsGraphqlMutations(): bool;

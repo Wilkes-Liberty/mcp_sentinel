@@ -50,6 +50,7 @@ final class McpPolicyComposerTest extends UnitTestCase {
       'getRoles' => ['mcp_config_auditor'],
       'allowsRead' => FALSE,
       'allowsWrite' => FALSE,
+      'allowsGraphqlQueries' => TRUE,
       'allowsConfigRead' => TRUE,
     ]);
     $composed = McpPolicyComposer::compose([$auditor, $writer]);
@@ -57,6 +58,8 @@ final class McpPolicyComposerTest extends UnitTestCase {
     $this->assertSame(['config_auditor', 'content_writer'], $composed['matched_profile_ids']);
     $this->assertTrue($composed['allow_read']);
     $this->assertTrue($composed['allow_write']);
+    $this->assertTrue($composed['allow_graphql_queries']);
+    $this->assertFalse($composed['allow_graphql_mutations']);
     $this->assertTrue($composed['allow_config_read']);
     $this->assertFalse($composed['allow_config_write']);
     $this->assertFalse($composed['allow_delete']);
@@ -376,6 +379,7 @@ final class McpPolicyComposerTest extends UnitTestCase {
       'allowsRead' => TRUE,
       'allowsWrite' => FALSE,
       'allowsDelete' => FALSE,
+      'allowsGraphqlQueries' => FALSE,
       'allowsGraphqlMutations' => FALSE,
       'getAllowedEntityTypes' => [],
       'getDeniedEntityTypes' => [],
@@ -412,6 +416,7 @@ final class McpPolicyComposerTest extends UnitTestCase {
     $profile->method('allowsRead')->willReturn($values['allowsRead']);
     $profile->method('allowsWrite')->willReturn($values['allowsWrite']);
     $profile->method('allowsDelete')->willReturn($values['allowsDelete']);
+    $profile->method('allowsGraphqlQueries')->willReturn($values['allowsGraphqlQueries']);
     $profile->method('allowsGraphqlMutations')->willReturn($values['allowsGraphqlMutations']);
     $profile->method('getAllowedEntityTypes')->willReturn($values['getAllowedEntityTypes']);
     $profile->method('getDeniedEntityTypes')->willReturn($values['getDeniedEntityTypes']);

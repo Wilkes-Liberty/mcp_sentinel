@@ -13,3 +13,11 @@ services:
       - '@?mcp_sentinel.deny_explainer'
     tags:
       - { name: event_subscriber }
+  mcp_sentinel_graphql.refused_queries_request_policy:
+    class: Drupal\mcp_sentinel_graphql\PageCache\RefusedGraphqlRequestPolicy
+    public: false
+    arguments:
+      - '@mcp_sentinel.governance_readiness'
+      - '@current_user'
+    tags:
+      - { name: dynamic_page_cache_request_policy }

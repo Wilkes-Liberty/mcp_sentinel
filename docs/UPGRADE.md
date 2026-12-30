@@ -12,6 +12,41 @@ first; Drupal refuses the jump and names that floor.
 For first-time installation see `../INSTALL.md`; for the connector/OAuth contract
 see `CONNECTOR.md`.
 
+## GraphQL queries have their own policy flag
+
+Policy profiles gain `allow_graphql_queries`. Without it, a governed agent is
+refused every GraphQL operation: queries, subscriptions, introspection, the
+`mcp_sentinel_graphql_schema` tool, and mutations. Queries still need
+`allow_read`. Mutations still need `allow_write` and
+`allow_graphql_mutations`.
+
+- **New profiles** start with it off.
+- **Existing profiles:** update 10041 turns it on where `allow_read` or
+  `allow_graphql_mutations` is on, so nothing changes on `updatedb`. It does
+  not touch a value that is already stored.
+- **A profile without the key is refused.** Between the code deploy and
+  `updatedb`, governed GraphQL calls get a denial.
+
+**If you import configuration on deploy, export the key first.** A deploy that
+runs `updatedb` and then `config:import` replaces each profile with the one in
+the sync directory. If that file has no `allow_graphql_queries`, the import
+removes the value the update just wrote, and GraphQL stops for governed agents.
+No error is shown.
+
+1. On a development copy, deploy the code and run `drush updatedb`.
+2. Set the flag on each profile as you want it.
+3. Run `drush config:export` and commit the changed
+   `mcp_sentinel.mcp_policy_profile.*.yml` files with the module update.
+4. After the deploy, check with `drush mcp-sentinel:status`: each profile line
+   shows `gql_query=1` or `gql_query=0`.
+
+Code that implements `McpPolicyProfileInterface` must add
+`allowsGraphqlQueries()`.
+
+**Rollback:** revert the module and rebuild caches. The extra key in stored
+profiles is ignored, but strict config schema checks will report it until the
+profiles are saved again.
+
 ## Governed /mcp reads record Paladin subject and tenant
 
 Successful governed reads on the `/mcp` Tool path now write an

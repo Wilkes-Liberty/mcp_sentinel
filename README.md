@@ -416,9 +416,13 @@ absent, the event is never vetoed and destructive operations proceed unchanged.
 For governed agents — requests whose authenticated account holds a governed role
 (see [Trust model](#trust-model); never a request header):
 
-- **Mutations** are blocked unless the agent's policy profile allows both write
-  and GraphQL mutations; **reads** are blocked when the profile disallows read;
-  all GraphQL access is blocked when MCP access is disabled. Non-governed traffic
+- **All GraphQL** is refused unless the agent's policy profile has *Allow
+  GraphQL queries* (`allow_graphql_queries`) on. New profiles ship with it off.
+  A request to a GraphQL route then gets a 403 before the document is parsed.
+- **Queries** and subscriptions, introspection included, also need read.
+  **Mutations** also need write and *Allow GraphQL mutations*. A mutation
+  returns a selection set, so it cannot run while queries are off. All GraphQL
+  access is blocked when MCP access is disabled. Non-governed traffic
   (the site's own GraphQL consumers) is untouched.
 - **Redacted fields** are replaced with `[REDACTED]`. The core `user.roles`
   cache context keeps agent and public responses cached separately, so redacted
@@ -430,7 +434,8 @@ For governed agents — requests whose authenticated account holds a governed ro
   entity access system (no extra configuration needed).
 
 A `mcp_sentinel_graphql_schema` tool exposes the GraphQL SDL so agents can
-discover available types, queries, and mutations.
+discover available types, queries, and mutations. It is refused, and left out
+of tool discovery, when GraphQL queries are off.
 
 `composer require drupal/graphql_compose` installs `drupal/graphql` 4.x,
 which requires `webonyx/graphql-php` 14.x. Enabling this submodule does

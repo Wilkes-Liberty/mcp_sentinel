@@ -46,8 +46,8 @@ them rather than replacing entity or field access.
   acting agent's Drupal role selects which profile applies, so different agents
   can have different policies.
 - **Security presets & operation gates** — master on/off switch plus
-  independent read / write / delete / GraphQL-mutation toggles. When disabled,
-  MCP requests are refused regardless of credentials.
+  independent read / write / delete / GraphQL-query / GraphQL-mutation toggles.
+  When disabled, MCP requests are refused regardless of credentials.
 - **Open-redirect / phishing guard** — deny a governed agent from creating or
   updating a `redirect` entity whose destination points off-domain (secure by
   default), with an optional per-profile host allowlist. Closes an open-redirect /
