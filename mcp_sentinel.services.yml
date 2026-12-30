@@ -536,6 +536,11 @@ services:
     tags:
       - { name: event_subscriber }
 
+  mcp_sentinel.write_refused_subscriber:
+    class: Drupal\mcp_sentinel\EventSubscriber\McpWriteRefusedSubscriber
+    tags:
+      - { name: event_subscriber }
+
   mcp_sentinel.sealed_token_reveal_subscriber:
     class: Drupal\mcp_sentinel\EventSubscriber\McpSealedTokenRevealSubscriber
     tags:

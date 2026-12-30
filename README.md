@@ -582,9 +582,10 @@ MCP policy profiles → Configuration governance**.
   Sentinel's own lock table. The "break content lock" permission is not
   honoured on the governed path. Validated
   seams (JSON:API, REST, forms)
-  report a 422; unvalidated saves abort with a rollback-surviving evidence
-  row, and passing updates record the checked precondition and final target
-  revision on their audit row. Ungoverned human traffic is never gated.
+  report a 422, and a locked delete over JSON:API reports a 409; unvalidated
+  saves abort with a rollback-surviving evidence row, and passing updates
+  record the checked precondition and final target revision on their audit row.
+  Ungoverned human traffic is never gated.
 - **Per-entity-type destructive overrides.** A profile's global `allow_delete`
   (and `allow_write`) flag is the default for every entity type, but an
   `entity_rules` map can override it for one type at a time. Setting

@@ -14,6 +14,7 @@ use Drupal\Core\Entity\RevisionableInterface;
 use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\key\KeyRepositoryInterface;
+use Drupal\mcp_sentinel\Exception\McpWriteRefusedException;
 use Drupal\mcp_sentinel\McpPolicyProfileInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -292,7 +293,10 @@ class McpEvidenceGuard {
     // unsigned row and the mutation down together — if signing degraded mid
     // request. A strict keyed-append API on the chain is the complete fix.
     if (!$this->signingKeyResolves()) {
-      throw new \RuntimeException($this->messageFor(self::REASON_UNKEYED, $actionClass));
+      throw new McpWriteRefusedException(
+        self::REASON_UNKEYED,
+        $this->messageFor(self::REASON_UNKEYED, $actionClass),
+      );
     }
     // Kill-switch re-check alongside the signing-key re-check: a kill
     // mid-request must take the precommit and the mutation down together.
