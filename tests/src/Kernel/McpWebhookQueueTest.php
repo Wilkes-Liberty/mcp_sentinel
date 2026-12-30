@@ -308,6 +308,53 @@ final class McpWebhookQueueTest extends KernelTestBase {
   }
 
   /**
+   * Each queued body carries a unique string delivery_id.
+   *
+   * The id is frozen into the stored JSON at enqueue so retries and
+   * replay send the same bytes, and two deliveries of the same event
+   * can be told apart. A caller-supplied delivery_id is replaced.
+   *
+   * @covers ::enqueueForEvent
+   */
+  public function testEnqueueStoresUniqueStringDeliveryId(): void {
+    $this->enableEmptyFilterEndpoint();
+    $manager = \Drupal::service('mcp_sentinel.webhook_queue_manager');
+    $manager->enqueueForEvent(McpWebhookEvents::ENTITY_PRESAVE, [
+      'event' => McpWebhookEvents::ENTITY_PRESAVE,
+      'delivery_id' => 'caller-supplied',
+    ]);
+    $manager->enqueueForEvent(McpWebhookEvents::ENTITY_PRESAVE, [
+      'event' => McpWebhookEvents::ENTITY_PRESAVE,
+    ]);
+
+    $rows = \Drupal::database()->select('mcp_sentinel_webhook_delivery', 'd')
+      ->fields('d', ['id', 'payload', 'payload_hash'])
+      ->orderBy('id')
+      ->execute()
+      ->fetchAll();
+    $this->assertCount(2, $rows);
+
+    $ids = [];
+    foreach ($rows as $row) {
+      $decoded = json_decode((string) $row->payload, TRUE);
+      $this->assertIsArray($decoded);
+      $this->assertArrayHasKey('delivery_id', $decoded);
+      $this->assertIsString($decoded['delivery_id']);
+      $this->assertNotSame('', $decoded['delivery_id']);
+      $this->assertSame((string) $row->id, $decoded['delivery_id']);
+      $this->assertSame(hash('sha256', (string) $row->payload), $row->payload_hash);
+      $ids[] = $decoded['delivery_id'];
+    }
+    $this->assertNotSame($ids[0], $ids[1]);
+
+    $queue = \Drupal::queue('mcp_sentinel_webhook_delivery');
+    $item = $queue->claimItem();
+    $this->assertNotFalse($item);
+    \assert(is_object($item));
+    $this->assertSame($rows[0]->payload, $item->data['payload']);
+  }
+
+  /**
    * A disabled endpoint produces no queue item.
    *
    * @covers ::enqueueForEvent

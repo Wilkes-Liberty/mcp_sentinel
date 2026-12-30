@@ -25,7 +25,8 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  * entity per endpoint so it never lives in exported configuration.
  *
  * The payload "timestamp" is the event time and stays the same on every
- * delivery attempt. Each attempt also carries X-MCP-Timestamp (send time),
+ * delivery attempt. Newly queued bodies also carry a string "delivery_id".
+ * Each attempt also carries X-MCP-Timestamp (send time),
  * X-MCP-Delivery (row id) and X-MCP-Signature-256, an HMAC over
  * "{timestamp}.{body}"; see the README "Reliable webhooks" section.
  *

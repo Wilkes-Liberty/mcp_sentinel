@@ -78,6 +78,10 @@ in-process event fires and nothing is queued. Subscribe to stream
 governed changes into your own SIEM, queue, or notification system
 without touching the audit log.
 
+Queued webhook bodies include `event`, `entity_type`, `bundle`, `id`,
+`uuid`, `label`, `timestamp`, and a string `delivery_id` added at
+enqueue. See `README.md` (Reliable webhooks) for signatures and retries.
+
 | Method | Returns |
 |--------|---------|
 | `getEntity()` | the changed `EntityInterface` |
@@ -747,6 +751,7 @@ whose event filter includes `mcp.anomaly.alert` (or is empty) receive it.
 | `reasons` | object | Reason code → count |
 | `tenants` | object | Tenant → count |
 | `timestamp` | int | Unix time at enqueue |
+| `delivery_id` | string | Delivery log row id, frozen into the body at enqueue |
 
 Tokens, Authorization headers, and request bodies are never included.
 Client IPs, principal identifiers, Origin, and Host are personal data.
