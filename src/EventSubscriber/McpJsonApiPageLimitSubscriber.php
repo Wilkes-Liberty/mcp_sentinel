@@ -210,10 +210,9 @@ final class McpJsonApiPageLimitSubscriber implements EventSubscriberInterface {
 
     // IP allowlist: deny the whole JSON:API request (collection, individual or
     // write) when the client IP is not permitted. An empty allowed_ips list
-    // imposes no restriction. Client IP is not a cache context, but the
-    // JSON:API controller already varies/uncaches dynamic-page responses; this
-    // 403 is an exception thrown before the controller runs, so no allowed
-    // result can be re-served across IPs from this seam.
+    // imposes no restriction. Client IP is not a cache context, so
+    // GovernedApiRequestPolicy keeps governed requests out of the dynamic page
+    // cache. Without it a cache hit would skip this gate and the budgets below.
     if (!$this->accessChecker->isClientIpAllowed($profile)) {
       throw new AccessDeniedHttpException(
         $this->denyExplainer?->refuse('Source IP not permitted by MCP Sentinel policy.')

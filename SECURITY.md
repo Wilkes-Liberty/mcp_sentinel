@@ -83,7 +83,9 @@ neutral, and Sentinel does not grant access Drupal would deny.
   ceiling, and refuses a resource type the profile excludes
   (`allowed_entity_types`, `denied_entity_types`) with one 403 and one
   `denied_access` row before the query runs. The refusal also runs ahead
-  of the dynamic page cache, and is never cached. An included or related
+  of the dynamic page cache, and is never cached. `GovernedApiRequestPolicy`
+  keeps every governed JSON:API and GraphQL request out of that cache, so a
+  cache hit cannot skip the IP allowlist or the budgets. An included or related
   entity of an excluded type is still decided one entity at a time by the
   hooks below.
 - Entity bytes on those channels are decided by the procedural hooks,
