@@ -20,7 +20,11 @@ Compose responses:
   fully redacted when it exceeds the ceiling.
 - **Exfiltration result caps** — multi-value field lists are truncated to the
   profile's `result_count_cap`.
-- **Mutation gating and audit** — governed mutations are gated and audited.
+- **Operation gating and audit** — governed queries, subscriptions and
+  mutations are gated and audited. Every GraphQL operation needs *Allow GraphQL
+  queries* on the profile, which is off for new profiles. Queries also need
+  *Allow read*. Mutations also need *Allow write* and *Allow GraphQL
+  mutations*.
 
 Entity allow/deny is handled by the base module's `hook_entity_access`. Governed
 and non-governed responses are cached separately (the `user.roles` and
@@ -33,6 +37,7 @@ and non-governed responses are cached separately (the `user.roles` and
 
 ## Usage
 
-Enable the submodule — no further configuration is required. Set redacted
+Enable the submodule, then turn on *Allow GraphQL queries* on each policy
+profile whose agents may use GraphQL. Set redacted
 fields and gates per policy profile, and enable DLP, from the **MCP Sentinel
 settings** and profile forms in the base module.

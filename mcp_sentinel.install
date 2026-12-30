@@ -810,6 +810,43 @@ function mcp_sentinel_update_10040(): string {
 }
 
 /**
+ * Keep GraphQL queries on for existing policy profiles that could run them.
+ *
+ * A profile without allow_graphql_queries is refused every GraphQL operation.
+ * Before the key existed, allow_read alone let a query through, and a mutation
+ * needed only allow_write and allow_graphql_mutations. A profile with either
+ * keeps what it had. A value that is already stored is left alone.
+ */
+function mcp_sentinel_update_10041(): string {
+  $factory = \Drupal::configFactory();
+  $on = [];
+  $off = [];
+  foreach ($factory->listAll('mcp_sentinel.mcp_policy_profile.') as $name) {
+    $profile = $factory->getEditable($name);
+    if ($profile->get('allow_graphql_queries') !== NULL) {
+      continue;
+    }
+    $allow = (bool) $profile->get('allow_read')
+      || (bool) $profile->get('allow_graphql_mutations');
+    $profile->set('allow_graphql_queries', $allow)->save();
+    if ($allow) {
+      $on[] = (string) $profile->get('id');
+    }
+    else {
+      $off[] = (string) $profile->get('id');
+    }
+  }
+  if ($on === [] && $off === []) {
+    return 'allow_graphql_queries is already present on every policy profile.';
+  }
+  return 'Set allow_graphql_queries on existing policy profiles. On: '
+    . ($on === [] ? 'none' : implode(', ', $on)) . '. Off: '
+    . ($off === [] ? 'none' : implode(', ', $off))
+    . '. Export configuration before the next import: a sync directory without '
+    . 'the key turns GraphQL off for governed agents.';
+}
+
+/**
  * Holds remaining keyless pending rows and fails if they cannot be audited.
  *
  * Update 10038 uses this path so a missing audit logger fails the

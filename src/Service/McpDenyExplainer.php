@@ -416,6 +416,15 @@ final class McpDenyExplainer {
         'Human review only.',
       );
     }
+    if (str_contains($reason, 'allow_graphql_queries')) {
+      return new McpDenyExplanation(
+        'allow_graphql_queries',
+        'GraphQL query gate',
+        TRUE,
+        'An operator may turn on Allow GraphQL queries on the policy profile. While it is off, every GraphQL operation is refused, mutations included.' . $profileHint,
+        'Operator review only.',
+      );
+    }
     // Named so operators do not get the unspecified fallback.
     if (str_contains($reason, 'graphql_operation_type')) {
       return new McpDenyExplanation(

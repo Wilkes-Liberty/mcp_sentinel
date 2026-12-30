@@ -83,6 +83,7 @@ final class McpPolicyComposer {
     $allowRead = FALSE;
     $allowWrite = FALSE;
     $allowDelete = FALSE;
+    $allowGraphqlQueries = FALSE;
     $allowGraphql = FALSE;
     $allowConfigRead = FALSE;
     $allowConfigWrite = FALSE;
@@ -115,6 +116,7 @@ final class McpPolicyComposer {
       $allowRead = $allowRead || $profile->allowsRead();
       $allowWrite = $allowWrite || $profile->allowsWrite();
       $allowDelete = $allowDelete || $profile->allowsDelete();
+      $allowGraphqlQueries = $allowGraphqlQueries || $profile->allowsGraphqlQueries();
       $allowGraphql = $allowGraphql || $profile->allowsGraphqlMutations();
       $allowConfigRead = $allowConfigRead || $profile->allowsConfigRead();
       $allowConfigWrite = $allowConfigWrite || $profile->allowsConfigWrite();
@@ -197,6 +199,7 @@ final class McpPolicyComposer {
       'allow_read' => $allowRead,
       'allow_write' => $allowWrite,
       'allow_delete' => $allowDelete,
+      'allow_graphql_queries' => $allowGraphqlQueries,
       'allow_graphql_mutations' => $allowGraphql,
       'allowed_entity_types' => self::intersectAllowlists(
         $allowedEntityLists,

@@ -60,6 +60,7 @@ final class McpSecurityPolicyTool extends McpGovernedToolBase {
       'allow_read' => $profile->allowsRead(),
       'allow_write' => $profile->allowsWrite(),
       'allow_delete' => $profile->allowsDelete(),
+      'allow_graphql_queries' => $profile->allowsGraphqlQueries(),
       'allow_graphql_mutations' => $profile->allowsGraphqlMutations(),
       'allowed_entity_types' => $profile->getAllowedEntityTypes() ?: 'all',
       'denied_entity_types' => $profile->getDeniedEntityTypes(),

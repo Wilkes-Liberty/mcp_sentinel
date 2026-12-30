@@ -121,6 +121,7 @@ final class McpUpdateHookChainTest extends KernelTestBase {
       'mcp_sentinel_update_10038',
       'mcp_sentinel_update_10039',
       'mcp_sentinel_update_10040',
+      'mcp_sentinel_update_10041',
     ] as $hook) {
       $hook();
     }
@@ -947,6 +948,52 @@ final class McpUpdateHookChainTest extends KernelTestBase {
     $this->assertFalse(
       (bool) $this->config('mcp_sentinel.settings')->get('compose_policy_profiles'),
     );
+  }
+
+  /**
+   * Update 10041 keeps GraphQL on only where a profile could already use it.
+   *
+   * Failure modes: an upgrade that stops a working GraphQL client, one that
+   * opens GraphQL on a profile that had none, and a second run that undoes an
+   * operator's choice.
+   */
+  public function testUpdate10041KeepsExistingGraphqlAccess(): void {
+    $cases = [
+      'reads' => [['allow_read' => TRUE, 'allow_graphql_mutations' => FALSE], TRUE],
+      'mutates' => [['allow_read' => FALSE, 'allow_graphql_mutations' => TRUE], TRUE],
+      'neither' => [['allow_read' => FALSE, 'allow_graphql_mutations' => FALSE], FALSE],
+    ];
+    $factory = $this->container->get('config.factory');
+    $prefix = 'mcp_sentinel.mcp_policy_profile.';
+    foreach ($cases as $id => [$values]) {
+      McpPolicyProfile::create(['id' => $id, 'label' => $id] + $values)->save();
+      $factory->getEditable($prefix . $id)->clear('allow_graphql_queries')->save();
+    }
+    // An operator already chose for this one.
+    McpPolicyProfile::create([
+      'id' => 'chosen',
+      'label' => 'chosen',
+      'allow_read' => TRUE,
+      'allow_graphql_queries' => FALSE,
+    ])->save();
+
+    $message = mcp_sentinel_update_10041();
+
+    $storage = $this->container->get('entity_type.manager')->getStorage('mcp_policy_profile');
+    $storage->resetCache();
+    foreach ($cases as $id => [, $expected]) {
+      $this->assertSame($expected, $factory->get($prefix . $id)->get('allow_graphql_queries'), $id);
+      $profile = $storage->load($id);
+      $this->assertInstanceOf(McpPolicyProfile::class, $profile);
+      $this->assertSame($expected, $profile->allowsGraphqlQueries(), $id);
+    }
+    $this->assertFalse($factory->get($prefix . 'chosen')->get('allow_graphql_queries'));
+    $this->assertStringContainsString('On: mutates, reads. Off: neither.', $message);
+
+    // Turning it off afterwards survives another run.
+    $factory->getEditable($prefix . 'reads')->set('allow_graphql_queries', FALSE)->save();
+    $this->assertStringContainsString('already present', mcp_sentinel_update_10041());
+    $this->assertFalse($factory->get($prefix . 'reads')->get('allow_graphql_queries'));
   }
 
   /**

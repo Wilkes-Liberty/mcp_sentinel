@@ -140,9 +140,13 @@ final class McpPolicyProfileForm extends EntityForm {
         $this->t('Allow delete'),
         $this->t('Permit delete operations. Off by default; prefer the per-entity-type overrides below to opening delete for every type at once.'),
       ],
+      'allow_graphql_queries' => [
+        $this->t('Allow GraphQL queries'),
+        $this->t('Permit GraphQL queries, subscriptions, introspection and the schema tool. Allow read must also be on. When off, every GraphQL operation is refused, mutations included. Off by default.'),
+      ],
       'allow_graphql_mutations' => [
         $this->t('Allow GraphQL mutations'),
-        $this->t('Permit GraphQL mutation operations. Read queries are unaffected; leave off unless the agent must mutate through GraphQL.'),
+        $this->t('Permit GraphQL mutation operations. A mutation also returns data, so Allow write and Allow GraphQL queries must both be on. Leave off unless the agent must mutate through GraphQL.'),
       ],
     ] as $key => [$label, $gate_description]) {
       $form['gates'][$key] = [
@@ -426,6 +430,7 @@ final class McpPolicyProfileForm extends EntityForm {
     $read = (bool) $get('allow_read', $profile->get('allow_read'));
     $write = (bool) $get('allow_write', $profile->get('allow_write'));
     $delete = (bool) $get('allow_delete', $profile->get('allow_delete'));
+    $graphql_queries = (bool) $get('allow_graphql_queries', $profile->get('allow_graphql_queries'));
     $graphql = (bool) $get('allow_graphql_mutations', $profile->get('allow_graphql_mutations'));
 
     $split = static fn (mixed $v): array => is_string($v)
@@ -444,11 +449,12 @@ final class McpPolicyProfileForm extends EntityForm {
     $yn = fn (bool $v): string => $v ? (string) $this->t('allowed') : (string) $this->t('denied');
 
     $items = [];
-    $items[] = $this->t('Read: @v · Write: @v2 · Delete: @v3 · GraphQL mutations: @v4', [
+    $items[] = $this->t('Read: @v · Write: @v2 · Delete: @v3 · GraphQL queries: @v5 · GraphQL mutations: @v4', [
       '@v' => $yn($read),
       '@v2' => $yn($write),
       '@v3' => $yn($delete),
       '@v4' => $yn($graphql),
+      '@v5' => $yn($graphql_queries),
     ]);
 
     $scope_allowed = empty($allowed_types)
@@ -613,6 +619,7 @@ final class McpPolicyProfileForm extends EntityForm {
       'allow_read',
       'allow_write',
       'allow_delete',
+      'allow_graphql_queries',
       'allow_graphql_mutations',
       'rate_limit_requests',
       'rate_limit_window',
@@ -661,6 +668,7 @@ final class McpPolicyProfileForm extends EntityForm {
       'allow_read',
       'allow_write',
       'allow_delete',
+      'allow_graphql_queries',
       'allow_graphql_mutations',
     ] as $key) {
       $profile->set($key, (bool) $form_state->getValue($key));

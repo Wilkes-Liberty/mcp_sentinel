@@ -317,6 +317,7 @@ ddev drush php:eval "
     ->set('allow_read', TRUE)
     ->set('allow_write', TRUE)
     ->set('allow_delete', FALSE)          // NEVER delete on prod via agent
+    ->set('allow_graphql_queries', FALSE)
     ->set('allow_graphql_mutations', FALSE)
     ->set('allowed_entity_types', ['node', 'taxonomy_term', 'media'])
     ->set('denied_entity_types', ['user'])
@@ -347,6 +348,9 @@ ddev drush php:eval "
     must also grant the matching permission (e.g. `delete terms in <vocabulary>`);
     a delete needs **both** gates. The effective map is reported by
     `drupal_security_info` under `entityRules`.
+- `allow_graphql_queries: false` — the agent reads over JSON:API. Every GraphQL
+  operation is refused, introspection and the schema tool included. Set it to
+  `true` with `allow_read: true` for an agent that queries GraphQL.
 - `allow_graphql_mutations: false` — JSON:API is the write plane; GraphQL is
   read-only for the agent.
 - `denied_entity_types: [user]` — agents must not create or update user

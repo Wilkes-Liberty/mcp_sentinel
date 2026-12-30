@@ -41,6 +41,7 @@ trait McpGovernedEntryPointTestTrait {
     if ($default instanceof McpPolicyProfile) {
       $default->set('allow_read', TRUE);
       $default->set('allow_write', TRUE);
+      $default->set('allow_graphql_queries', TRUE);
       $default->set('allow_graphql_mutations', TRUE);
       $default->save();
     }

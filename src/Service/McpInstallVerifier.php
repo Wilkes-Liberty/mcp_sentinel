@@ -925,6 +925,8 @@ final class McpInstallVerifier {
         'allow_read' => $profile->allowsRead(),
         'allow_write' => $profile->allowsWrite(),
         'allow_delete' => $profile->allowsDelete(),
+        'allow_graphql_queries' => $profile->allowsGraphqlQueries(),
+        'allow_graphql_mutations' => $profile->allowsGraphqlMutations(),
         'allow_config_write' => $profile->allowsConfigWrite(),
         'deny_publish' => $profile->deniesPublish(),
       ];

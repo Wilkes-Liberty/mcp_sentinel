@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_sentinel_graphql\Plugin\tool\Tool;
 
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_sentinel\Plugin\tool\Tool\McpGovernedToolBase;
 use Drupal\graphql\Entity\ServerInterface;
@@ -49,6 +52,31 @@ final class McpGraphqlSchemaTool extends McpGovernedToolBase {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->entityTypeManager = $container->get('entity_type.manager');
     return $instance;
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * The SDL is what an introspection query returns, so the same flag applies.
+   */
+  protected function checkGovernedAccess(array $values, AccountInterface $account): AccessResultInterface {
+    $access = $this->checkGovernedDiscoveryAccess($account);
+    if (!$access->isAllowed()) {
+      $this->governanceDenyExplainer?->refuse(
+        'allow_graphql_queries',
+        $this->governancePolicyResolver?->resolve($account)?->id(),
+      );
+    }
+    return $access;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function checkGovernedDiscoveryAccess(AccountInterface $account): AccessResultInterface {
+    $profile = $this->governancePolicyResolver?->resolve($account);
+    return AccessResult::allowedIf($profile !== NULL && $profile->allowsGraphqlQueries())
+      ->setCacheMaxAge(0);
   }
 
   /**

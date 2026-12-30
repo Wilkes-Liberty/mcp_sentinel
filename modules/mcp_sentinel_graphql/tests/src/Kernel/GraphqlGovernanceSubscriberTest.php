@@ -430,6 +430,55 @@ final class GraphqlGovernanceSubscriberTest extends KernelTestBase {
   }
 
   /**
+   * With GraphQL queries off, no operation type runs, mutations included.
+   *
+   * Write and mutations stay on: a mutation returns a selection set, so it
+   * must not be a way to read when queries are refused.
+   *
+   * @covers ::onOperation
+   */
+  public function testEveryOperationRefusedWhenQueriesOff(): void {
+    $this->setUpGovernedAgent(['allow_graphql_queries' => FALSE]);
+    foreach (['query', 'subscription', 'mutation'] as $type) {
+      try {
+        $this->subscriber()->onOperation($this->makeEvent($type));
+        $this->fail("A GraphQL $type ran with allow_graphql_queries off.");
+      }
+      catch (Error $exception) {
+        $this->assertSame('MCP access is denied.', $exception->getMessage(), $type);
+      }
+    }
+  }
+
+  /**
+   * A stored profile that lacks the key is refused.
+   *
+   * @covers ::onOperation
+   */
+  public function testQueryRefusedWhenKeyIsAbsent(): void {
+    $this->setUpGovernedAgent();
+    $this->config('mcp_sentinel.mcp_policy_profile.w1t2_profile')
+      ->clear('allow_graphql_queries')
+      ->save();
+    $this->container->get('entity_type.manager')->getStorage('mcp_policy_profile')->resetCache();
+
+    $this->expectException(Error::class);
+    $this->subscriber()->onOperation($this->makeEvent('query'));
+  }
+
+  /**
+   * GraphQL queries on does not open reads on its own.
+   *
+   * @covers ::onOperation
+   */
+  public function testQueriesFlagDoesNotReplaceReadGate(): void {
+    $this->setUpGovernedAgent(['allow_read' => FALSE, 'allow_graphql_queries' => TRUE]);
+
+    $this->expectException(Error::class);
+    $this->subscriber()->onOperation($this->makeEvent('query'));
+  }
+
+  /**
    * Returns a fresh GraphqlGovernanceSubscriber from real container services.
    *
    * @param \Drupal\Core\Cache\CacheBackendInterface|null $graphqlResultsCache
@@ -482,8 +531,8 @@ final class GraphqlGovernanceSubscriberTest extends KernelTestBase {
    *
    * @param array<string, mixed> $profileOverrides
    *   Profile field values to override. Supported keys: allow_read,
-   *   allow_write, allow_graphql_mutations. All default to TRUE/FALSE as
-   *   appropriate for the profile to resolve correctly.
+   *   allow_write, allow_graphql_queries, allow_graphql_mutations. All default
+   *   to TRUE/FALSE as appropriate for the profile to resolve correctly.
    */
   private function setUpGovernedAgent(array $profileOverrides = []): void {
     $this->config('mcp_sentinel.settings')
@@ -503,6 +552,7 @@ final class GraphqlGovernanceSubscriberTest extends KernelTestBase {
       'weight' => 10,
       'allow_read' => TRUE,
       'allow_write' => TRUE,
+      'allow_graphql_queries' => TRUE,
       'allow_graphql_mutations' => TRUE,
     ];
 

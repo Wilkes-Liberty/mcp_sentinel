@@ -318,6 +318,9 @@ mcp_sentinel.mcp_policy_profile.*:
     allow_delete:
       type: boolean
       label: 'Allow delete'
+    allow_graphql_queries:
+      type: boolean
+      label: 'Allow GraphQL queries'
     allow_graphql_mutations:
       type: boolean
       label: 'Allow GraphQL mutations'
