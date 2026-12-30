@@ -1,0 +1,15 @@
+<?php
+
+/**
+ * @file
+ * Hooks for HTTP tests of the tenant boundary.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_cron().
+ */
+function mcp_sentinel_tenant_test_cron(): void {
+  \Drupal::service('mcp_sentinel_tenant_test.deferred_work')->record('cron');
+}

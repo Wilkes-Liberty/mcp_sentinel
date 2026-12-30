@@ -9,6 +9,8 @@
  * AI agents over MCP, JSON:API, and GraphQL.
  */
 
+use Drupal\Core\Database\Query\AlterableInterface;
+use Drupal\Core\Database\Query\SelectInterface;
 use Drupal\mcp_sentinel\Controller\McpBannerController;
 use Drupal\mcp_sentinel\Exception\McpWriteRefusedException;
 use Drupal\mcp_sentinel\Enum\McpKillSelectorType;
@@ -696,6 +698,20 @@ function mcp_sentinel_entity_access(
   $result = $checker->checkEntityAccess($entity, $operation, $profile)
     ->addCacheContexts(['user.roles', 'oauth2_scopes']);
   return $boundary->varyByTenant($result)->orIf($scheduled);
+}
+
+/**
+ * Implements hook_query_TAG_alter() for entity_query.
+ *
+ * Applies the tenant boundary to the rows an access-checked entity query can
+ * count, filter on and sort by.
+ */
+function mcp_sentinel_query_entity_query_alter(AlterableInterface $query): void {
+  if ($query instanceof SelectInterface
+    && $query->hasTag($query->getMetaData('entity_type') . '_access')) {
+    \Drupal::service('mcp_sentinel.tenant_resource_boundary')
+      ->limitQuery($query, \Drupal::entityTypeManager()->getDefinitions());
+  }
 }
 
 /**

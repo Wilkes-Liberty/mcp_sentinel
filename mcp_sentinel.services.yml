@@ -210,6 +210,30 @@ services:
       - '@mcp_sentinel.principal_context_holder'
       - '@?mcp_sentinel.deny_explainer'
 
+  mcp_sentinel.cron:
+    class: Drupal\mcp_sentinel\Service\McpCron
+    public: false
+    decorates: cron
+    arguments:
+      - '@mcp_sentinel.cron.inner'
+      - '@mcp_sentinel.principal_context_job'
+
+  mcp_sentinel.terminate_scope_subscriber:
+    class: Drupal\mcp_sentinel\EventSubscriber\McpTerminateScopeSubscriber
+    arguments:
+      - '@mcp_sentinel.principal_context_holder'
+      - '@mcp_sentinel.principal_context_job'
+    tags:
+      - { name: event_subscriber }
+
+  mcp_sentinel.tenant_request_policy:
+    class: Drupal\mcp_sentinel\PageCache\TenantRequestPolicy
+    public: false
+    arguments:
+      - '@mcp_sentinel.tenant_resource_boundary'
+    tags:
+      - { name: dynamic_page_cache_request_policy }
+
   mcp_sentinel.test_run_environment:
     class: Drupal\mcp_sentinel\Service\McpTestRunEnvironment
     factory: ['Drupal\mcp_sentinel\Service\McpTestRunEnvironment', 'detect']

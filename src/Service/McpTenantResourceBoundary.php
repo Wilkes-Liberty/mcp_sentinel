@@ -8,8 +8,12 @@ use Drupal\Core\Access\AccessException;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\Query\Condition;
+use Drupal\Core\Database\Query\ConditionInterface;
+use Drupal\Core\Database\Query\SelectInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\EntityTypeInterface;
 
 /**
  * Tenant ownership for content a governed agent creates.
@@ -158,6 +162,146 @@ final class McpTenantResourceBoundary {
       return $result;
     }
     return $result->setCacheMaxAge(0);
+  }
+
+  /**
+   * Whether a network tenant is sealed for this request.
+   */
+  public function applies(): bool {
+    return $this->networkTenant() !== NULL;
+  }
+
+  /**
+   * Leaves entities of another tenant out of an entity query.
+   *
+   * Access is decided per entity after the query ran. The query itself decides
+   * how many rows there are, their order, and whether there is a next page, so
+   * it has to apply the same rule. A referenced entity of another tenant reads
+   * as if it had no values, and the entity that refers to it stays.
+   *
+   * @param \Drupal\Core\Database\Query\SelectInterface $query
+   *   The SQL query of an entity query.
+   * @param array<string, \Drupal\Core\Entity\EntityTypeInterface> $entity_types
+   *   All entity type definitions.
+   */
+  public function limitQuery(SelectInterface $query, array $entity_types): void {
+    $tenant = $this->networkTenant();
+    if ($tenant === NULL) {
+      return;
+    }
+    $by_table = [];
+    foreach ($entity_types as $entity_type) {
+      if ($this->typeInScope($entity_type) && $entity_type->getBaseTable()) {
+        $by_table[$entity_type->getBaseTable()] = $entity_type;
+      }
+    }
+    $main = $entity_types[$query->getMetaData('entity_type')] ?? NULL;
+    foreach ($query->getTables() as $alias => $table) {
+      // The first table can be the revision table, which has no UUID.
+      $entity_type = $alias === 'base_table'
+        ? ($main && $this->typeInScope($main) ? $main : NULL)
+        : (is_string($table['table']) ? $by_table[$table['table']] ?? NULL : NULL);
+      if ($entity_type === NULL) {
+        continue;
+      }
+      $condition = $this->ownershipCondition(
+        $entity_type,
+        $alias,
+        $tenant,
+        $table['table'] === $entity_type->getBaseTable(),
+      );
+      if ($table['join type'] === NULL) {
+        $this->requireCondition($query, $condition);
+        continue;
+      }
+      $condition->compile($this->connection, $query);
+      $tables = &$query->getTables();
+      $tables[$alias]['condition'] = "({$table['condition']}) AND ($condition)";
+      $tables[$alias]['arguments'] = $table['arguments'] + $condition->arguments();
+      unset($tables);
+    }
+  }
+
+  /**
+   * Condition that a row has no owner, or is owned by the tenant.
+   *
+   * @param \Drupal\Core\Entity\EntityTypeInterface $entity_type
+   *   The entity type of the row.
+   * @param string $alias
+   *   The table alias of the row.
+   * @param string $tenant
+   *   The sealed tenant.
+   * @param bool $has_uuid
+   *   Whether the table has the UUID column. The revision table does not.
+   */
+  private function ownershipCondition(
+    EntityTypeInterface $entity_type,
+    string $alias,
+    string $tenant,
+    bool $has_uuid,
+  ): Condition {
+    $condition = $this->connection->condition('AND');
+    if (strlen($tenant) > self::TENANT_MAX || !$this->tableReady()) {
+      return $condition->alwaysFalse();
+    }
+    $id = $entity_type->getKey('id');
+    $uuid = $entity_type->getKey('uuid');
+    $foreign = $this->connection->select(self::TABLE, 'ownership');
+    $foreign->addExpression('1');
+    $foreign->condition('ownership.entity_type', $entity_type->id());
+    if ($has_uuid) {
+      $foreign->where("[ownership].[uuid] = [$alias].[$uuid]");
+    }
+    else {
+      $foreign->innerJoin(
+        (string) $entity_type->getBaseTable(),
+        'owned',
+        "[owned].[$uuid] = [ownership].[uuid]",
+      );
+      $foreign->where("[owned].[$id] = [$alias].[$id]");
+    }
+    $differs = $this->connection->condition('OR')
+      ->condition('ownership.tenant', $tenant, '<>');
+    // Inequality ignores case on MySQL and SQLite. Their case-sensitive
+    // operator does not understand escapes on SQLite, where inequality already
+    // covers what a wildcard would let through.
+    $type = $this->connection->databaseType();
+    if ($type !== 'pgsql') {
+      $differs->condition(
+        'ownership.tenant',
+        $type === 'sqlite' ? $tenant : $this->connection->escapeLike($tenant),
+        'NOT LIKE BINARY',
+      );
+    }
+    return $condition->notExists($foreign->condition($differs));
+  }
+
+  /**
+   * Adds a condition that also holds for a query that combines with OR.
+   */
+  private function requireCondition(SelectInterface $query, ConditionInterface $condition): void {
+    $conditions = &$query->conditions();
+    if (strtoupper((string) $conditions['#conjunction']) !== 'AND') {
+      $any = $this->connection->condition('OR');
+      $group = &$any->conditions();
+      $group = $conditions;
+      unset($group);
+      $conditions = ['#conjunction' => 'AND'];
+      if (count($any) > 0) {
+        $query->condition($any);
+      }
+    }
+    unset($conditions);
+    $query->condition($condition);
+  }
+
+  /**
+   * Whether entities of this type can carry a tenant owner.
+   */
+  private function typeInScope(EntityTypeInterface $entity_type): bool {
+    return $entity_type->entityClassImplements(ContentEntityInterface::class)
+      && $entity_type->id() !== 'user'
+      && $entity_type->hasKey('uuid');
   }
 
   /**
