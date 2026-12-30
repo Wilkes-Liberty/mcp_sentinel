@@ -6,6 +6,70 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.12.0] - 2026-12-30
+
+### Added
+- Policy profiles gain `allow_graphql_queries` (#3650476). While it is off, a
+  governed agent is refused every GraphQL operation: queries, subscriptions,
+  introspection, the schema tool, and mutations, because a mutation returns a
+  selection set. The GraphQL route answers with one 403 before the document is
+  parsed. New profiles start with it off, and a profile without the key is
+  refused. Run `drush updatedb`: update 10041 turns it on for existing profiles
+  that have `allow_read` or `allow_graphql_mutations`, so current sites keep
+  working. **If you import configuration after `updatedb`, export the profiles
+  and commit the new key first.** A sync directory without the key turns GraphQL
+  off for governed agents, with no error. See `docs/UPGRADE.md`. Code that
+  implements `McpPolicyProfileInterface` must add `allowsGraphqlQueries()`.
+
+### Fixed
+- A governed JSON:API request for an entity type the policy profile excludes is
+  now refused with a 403 before the query runs, and writes one `denied_access`
+  row (#3650477). Before, a collection request returned 200 with an empty list
+  and wrote one row for each stored entity, so a single call could trip the
+  `denied_access_storm` rule. The check reads `allowed_entity_types` and
+  `denied_entity_types` and covers the collection, individual, related,
+  relationship and file upload routes. A client that treated the empty list as a
+  normal answer now gets an error. Ungoverned requests are unchanged. Rebuild
+  caches (`drush cr`); no `updatedb`.
+- A governed JSON:API write that is refused while the entity is saved or deleted
+  no longer answers 500 (#3650506). A delete of content locked by someone else
+  returns 409 with the lock message. A lock or version conflict found during a
+  save returns 422, the status validation already uses. A write refused because
+  its evidence cannot be recorded returns 403 with "MCP access is denied.". The
+  audit rows are unchanged, and nothing is saved or deleted. Rebuild caches
+  (`drush cr`); no `updatedb`.
+
+### Security
+- JSON:API `filter` and `sort` paths now follow the read policy of the governed
+  profile. A path is refused with a 403 when it uses a redacted field, or
+  reaches an entity type that is denied, missing from the allowlist, above the
+  JSON:API classification ceiling, or closed by `allow_read` or the policy
+  bundle.
+
+  Clients that filter or sort through a relationship to an excluded type, such
+  as `filter[uid.name]` or `sort=field_tags.name`, now get an error. This
+  includes `filter[field_tags.id]`, which matches the UUID of the target. Match
+  the reference itself with `field_tags.meta.drupal_internal__target_id`
+  instead. When any bundle or field of the requested type is above the ceiling,
+  every filter on that type is refused, as documented. A sort by the bundle's
+  own fields still works. Ungoverned requests are unchanged. Rebuild caches
+  (`drush cr`); no `updatedb`.
+
+  A new, enabled or changed policy profile now applies to cached responses at
+  once. Access results carry the list cache tag of the policy profile entity type
+  and the tag of the module settings, also when no profile applied at the time.
+  The GraphQL field hook adds the same tags. Ungoverned requests are unchanged.
+  Rebuild caches (`drush cr`); no `updatedb`.
+
+  Access-checked entity queries apply the tenant boundary. Page sizes, the next
+  link, counts, filters and sorts in JSON:API cover only content the tenant of
+  the token can read. A referenced entity of another tenant reads as if it had no
+  values. The dynamic page cache no longer stores or answers requests that carry
+  a tenant. Cron and other work that runs after a response no longer carry the
+  principal and tenant of the request that started them. Content without an
+  owner, and requests without a tenant, are unchanged. Rebuild caches (`drush
+  cr`); no `updatedb`.
+
 ## [3.11.0] - 2026-12-29
 
 ### Added
