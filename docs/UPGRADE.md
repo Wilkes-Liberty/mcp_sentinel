@@ -72,6 +72,20 @@ hashing is unchanged.
 read rows stop carrying Paladin subject and tenant. Previously
 written rows keep whatever keys they already stored.
 
+## Governed API reads no longer use the dynamic page cache
+
+The dynamic page cache no longer stores or answers governed JSON:API and
+GraphQL requests. The IP allowlist and the read budgets now apply to every
+governed request. Before, a cached response skipped them.
+
+- An agent that repeats the same read uses its request budget each time, and
+  its page budget for a collection. If a polling client starts to get 429
+  responses, poll less often or raise the budget.
+- Governed reads are built on each request, so they cost the server more.
+- Ungoverned requests are still cached.
+
+Rebuild caches (`drush cr`). No `updatedb` is needed.
+
 ## JSON:API refuses excluded entity types with a 403
 
 A governed JSON:API request for an entity type that is on
