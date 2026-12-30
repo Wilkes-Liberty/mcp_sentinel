@@ -6,6 +6,7 @@ namespace Drupal\mcp_sentinel\Service;
 
 use Drupal\audit_chain\AuditChainLoggerInterface;
 use Drupal\consumers\Entity\ConsumerInterface;
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\Entity\ConfigEntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -135,7 +136,8 @@ final class McpGovernanceReadiness {
     }
 
     $toolFailure = $this->checkToolRegistrations($configuredScopes, $profile);
-    return $toolFailure ?? McpGovernanceReadinessResult::ready($profile);
+    return $toolFailure
+      ?? McpGovernanceReadinessResult::ready($profile)->withCacheTags($this->cacheTags());
   }
 
   /**
@@ -188,7 +190,8 @@ final class McpGovernanceReadiness {
     if (!$surface->isDedicated() && !$designated && !$fallback) {
       // Ordinary JSON:API or GraphQL traffic with no designated token
       // stays neutral. Sentinel does not govern a human session.
-      return McpGovernanceReadinessResult::notApplicable();
+      return McpGovernanceReadinessResult::notApplicable()
+        ->withCacheTags($this->cacheTags());
     }
 
     if ($fallback) {
@@ -255,7 +258,7 @@ final class McpGovernanceReadiness {
     }
     $profile = $this->policyResolver->resolveForRoles($account->getRoles());
     return $profile instanceof McpPolicyProfileInterface && $profile->status()
-      ? McpGovernanceReadinessResult::ready($profile)
+      ? McpGovernanceReadinessResult::ready($profile)->withCacheTags($this->cacheTags())
       : $this->denied(McpGovernanceReadinessReason::ActiveProfileMissing);
   }
 
@@ -413,7 +416,21 @@ final class McpGovernanceReadiness {
     McpGovernanceReadinessReason $reason,
     ?McpPolicyProfileInterface $profile = NULL,
   ): McpGovernanceReadinessResult {
-    return McpGovernanceReadinessResult::denied($reason, $profile);
+    return McpGovernanceReadinessResult::denied($reason, $profile)
+      ->withCacheTags($this->cacheTags());
+  }
+
+  /**
+   * Cache tags of the configuration a readiness decision reads.
+   *
+   * @return string[]
+   *   The policy tags, and the list tag of the server's tool registrations.
+   */
+  private function cacheTags(): array {
+    return Cache::mergeTags(
+      $this->policyResolver->getCacheTags(),
+      $this->entityTypeManager->getDefinition('mcp_tool_config', FALSE)?->getListCacheTags() ?? [],
+    );
   }
 
 }

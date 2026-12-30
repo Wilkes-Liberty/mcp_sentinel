@@ -338,6 +338,40 @@ final class McpAccessCheckerTest extends KernelTestBase {
   }
 
   /**
+   * A refusal covers every subset JSON:API decides on its own.
+   *
+   * With only "all" refused, core's allow for published, enabled or own
+   * entities still applies and the filter keeps matching.
+   *
+   * @covers ::getJsonApiFilterAccess
+   */
+  public function testJsonApiFilterAccessRefusesEverySubset(): void {
+    $this->setMaster(TRUE);
+    $subsets = [
+      JSONAPI_FILTER_AMONG_ALL,
+      JSONAPI_FILTER_AMONG_PUBLISHED,
+      JSONAPI_FILTER_AMONG_ENABLED,
+      JSONAPI_FILTER_AMONG_OWN,
+    ];
+    $refusing = [
+      'denylist' => ['denied_entity_types' => ['node']],
+      'allowlist' => ['allowed_entity_types' => ['taxonomy_term']],
+      'read gate' => ['allow_read' => FALSE],
+    ];
+    foreach ($refusing as $label => $values) {
+      $access = $this->checker()->getJsonApiFilterAccess('node', $this->profile($values));
+      $this->assertEqualsCanonicalizing($subsets, array_keys($access), $label);
+      foreach ($access as $subset => $result) {
+        $this->assertTrue($result->isForbidden(), "$label: $subset");
+      }
+    }
+
+    $permitted = $this->checker()->getJsonApiFilterAccess('node', $this->profile([]));
+    $this->assertSame([JSONAPI_FILTER_AMONG_ALL], array_keys($permitted));
+    $this->assertTrue($permitted[JSONAPI_FILTER_AMONG_ALL]->isNeutral());
+  }
+
+  /**
    * The not-in-allowlist filter-access deny also carries the cache contexts.
    *
    * @covers ::getJsonApiFilterAccess

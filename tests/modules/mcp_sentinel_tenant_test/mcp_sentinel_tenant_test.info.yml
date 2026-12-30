@@ -1,0 +1,8 @@
+name: 'MCP Sentinel tenant test'
+type: module
+description: 'Test-only verified claims for HTTP tests of the tenant boundary. Never enable on a production site.'
+package: Testing
+core_version_requirement: ^11.4 || ^12
+dependencies:
+  - mcp_sentinel:mcp_sentinel
+hidden: true

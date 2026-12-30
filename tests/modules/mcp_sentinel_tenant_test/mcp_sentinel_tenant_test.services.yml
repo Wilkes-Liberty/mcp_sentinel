@@ -1,0 +1,15 @@
+services:
+  mcp_sentinel_tenant_test.claims_subscriber:
+    class: Drupal\mcp_sentinel_tenant_test\EventSubscriber\TestClaimsSubscriber
+    arguments:
+      - '@mcp_sentinel.test_run_environment'
+    tags:
+      - { name: event_subscriber }
+  mcp_sentinel_tenant_test.deferred_work:
+    class: Drupal\mcp_sentinel_tenant_test\EventSubscriber\DeferredWork
+    arguments:
+      - '@entity_type.manager'
+      - '@state'
+    tags:
+      - { name: event_subscriber }
+      - { name: needs_destruction }

@@ -1,0 +1,24 @@
+<?php
+
+/**
+ * @file
+ * Hooks for the MCP Sentinel test harness.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Field\FieldDefinitionInterface;
+
+/**
+ * Implements hook_jsonapi_entity_field_filter_access().
+ *
+ * Stands in for another module that allows filtering by one field. JSON:API
+ * then skips the field access check.
+ */
+function mcp_sentinel_test_jsonapi_entity_field_filter_access(FieldDefinitionInterface $field_definition): AccessResultInterface {
+  $allowed = \Drupal::state()->get('mcp_sentinel_test.filterable_field');
+  return AccessResult::allowedIf($field_definition->getName() === $allowed)
+    ->setCacheMaxAge(0);
+}

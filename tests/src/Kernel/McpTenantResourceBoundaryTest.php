@@ -8,9 +8,13 @@ use Drupal\Core\Access\AccessException;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Access\AccessResultReasonInterface;
+use Drupal\Core\CronInterface;
 use Drupal\Core\Entity\EntityStorageException;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_sentinel\Service\McpCron;
 use Drupal\mcp_sentinel\Service\McpDenyExplainer;
 use Drupal\mcp_sentinel\Service\McpTenantResourceBoundary;
 use Drupal\mcp_sentinel\Value\McpPrincipalContext;
@@ -22,6 +26,8 @@ use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
  * Tenant ownership at the governed resource boundary (DEV-839).
@@ -248,6 +254,135 @@ final class McpTenantResourceBoundaryTest extends KernelTestBase {
       $this->assertSame('tenant_mismatch', $exception->getMessage());
       $this->assertInstanceOf(AccessException::class, $exception->getPrevious());
     }
+  }
+
+  /**
+   * An access-checked entity query counts only what the tenant can read.
+   *
+   * Failure modes: an OR query keeps a row because another condition holds, a
+   * revision query has no UUID column, a count runs without the rule, a query
+   * without access check loses rows, a tenant that differs only in case or
+   * looks like a pattern matches, and a tenant that is too long matches.
+   */
+  public function testEntityQueryLeavesOutOtherTenant(): void {
+    $this->createUser();
+    $this->setCurrentUser($this->createUser(['access content']));
+    $create = static function (string $title): string {
+      $node = Node::create(['type' => 'page', 'title' => $title, 'status' => 1]);
+      $node->save();
+      $node->setNewRevision();
+      $node->save();
+      return $node->id();
+    };
+    $shared = $create('shared');
+    $ids = [];
+    foreach (['ac_me', 'AC_ME', '%', 'a\\b', 'other'] as $tenant) {
+      $this->sealTenant($tenant, 'subject');
+      $ids[$tenant] = $create('owned');
+    }
+    $storage = $this->container->get('entity_type.manager')->getStorage('node');
+    $query = static fn (string $conjunction = 'AND', bool $check = TRUE) => $storage
+      ->getQuery($conjunction)->accessCheck($check)->sort('nid');
+
+    foreach ($ids as $tenant => $id) {
+      $this->sealTenant($tenant, 'subject');
+      $expected = [$shared, $id];
+      $this->assertSame($expected, array_values($query()->execute()), $tenant);
+      $this->assertSame(2, $query()->count()->execute(), $tenant);
+      $this->assertSame([$id], array_values($query()->condition('title', 'owned')->execute()), $tenant);
+      $either = $query('OR')->condition('title', 'owned')->condition('title', 'shared');
+      $this->assertSame($expected, array_values($either->execute()), $tenant);
+      $this->assertSame([$shared, $shared, $id, $id], array_values($query()->allRevisions()->execute()), $tenant);
+      $this->assertSame($expected, array_values($query()->latestRevision()->execute()), $tenant);
+      $totals = $storage->getAggregateQuery()->accessCheck(TRUE)
+        ->groupBy('title')->aggregate('nid', 'COUNT')->sort('title')->execute();
+      $this->assertEquals([['owned', 1], ['shared', 1]], array_map(
+        static fn (array $row): array => [$row['title'], $row['nid_count']],
+        $totals,
+      ), $tenant);
+      $this->assertCount(6, $query('AND', FALSE)->execute(), $tenant);
+    }
+
+    $this->sealTenant(str_repeat('a', 129), 'subject');
+    $this->assertSame([], $query()->execute());
+
+    $this->principalContextHolder()->resetForTest();
+    $this->assertCount(6, $query()->execute());
+  }
+
+  /**
+   * Cron and deferred work do not carry the tenant, and the request keeps it.
+   *
+   * Failure modes: cron started by a request creates content for its tenant,
+   * and the scope of deferred work hides the principal of the next request.
+   */
+  public function testCronAndDeferredWorkCarryNoTenant(): void {
+    $this->sealTenant('acme', 'subject');
+    $created = NULL;
+    $inner = $this->createMock(CronInterface::class);
+    $inner->method('run')->willReturnCallback(static function () use (&$created): bool {
+      $created = Node::create(['type' => 'page', 'title' => 'by cron']);
+      return (bool) $created->save();
+    });
+    $cron = new McpCron($inner, $this->container->get('mcp_sentinel.principal_context_job'));
+    $this->assertTrue($cron->run());
+    $this->assertInstanceOf(Node::class, $created);
+    $this->assertNull($this->ownerOf($created));
+    $this->assertInstanceOf(McpCron::class, $this->container->get('cron'));
+
+    $boundary = $this->container->get('mcp_sentinel.tenant_resource_boundary');
+    $this->assertTrue($boundary->applies());
+    $subscriber = $this->container->get('mcp_sentinel.terminate_scope_subscriber');
+    $subscriber->onTerminate();
+    $this->assertFalse($boundary->applies());
+    $subscriber->onRequest(new RequestEvent(
+      $this->container->get('http_kernel'),
+      Request::create('/'),
+      HttpKernelInterface::MAIN_REQUEST,
+    ));
+    $this->assertTrue($boundary->applies());
+  }
+
+  /**
+   * A path over two references stops at a node of another tenant.
+   *
+   * Failure mode: only the first or the last node of the path is checked.
+   */
+  public function testEntityQueryPathOverTwoReferences(): void {
+    $this->createUser();
+    $this->setCurrentUser($this->createUser(['access content']));
+    FieldStorageConfig::create([
+      'field_name' => 'field_next',
+      'entity_type' => 'node',
+      'type' => 'entity_reference',
+      'settings' => ['target_type' => 'node'],
+    ])->save();
+    FieldConfig::create(['field_name' => 'field_next', 'entity_type' => 'node', 'bundle' => 'page'])->save();
+    $create = function (string $title, ?string $tenant, ?string $next = NULL): string {
+      $this->principalContextHolder()->resetForTest();
+      if ($tenant !== NULL) {
+        $this->sealTenant($tenant, 'subject');
+      }
+      $node = Node::create(['type' => 'page', 'title' => $title, 'status' => 1, 'field_next' => $next]);
+      $node->save();
+      return $node->id();
+    };
+    $starts = [];
+    foreach (['shared' => NULL, 'own' => 'acme', 'other' => 'other'] as $middle => $middle_tenant) {
+      foreach (['shared' => NULL, 'own' => 'acme', 'other' => 'other'] as $end => $end_tenant) {
+        $starts["$middle, $end"] = $create('start', NULL, $create('middle', $middle_tenant, $create('end', $end_tenant)));
+      }
+    }
+    $this->sealTenant('acme', 'subject');
+    $found = $this->container->get('entity_type.manager')->getStorage('node')->getQuery()
+      ->accessCheck(TRUE)
+      ->condition('title', 'start')
+      ->condition('field_next.entity:node.field_next.entity:node.title', 'end')
+      ->execute();
+    $this->assertSame(
+      ['shared, shared', 'shared, own', 'own, shared', 'own, own'],
+      array_keys(array_intersect($starts, $found)),
+    );
   }
 
   /**

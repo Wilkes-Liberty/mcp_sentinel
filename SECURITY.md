@@ -92,9 +92,22 @@ neutral, and Sentinel does not grant access Drupal would deny.
   tenant boundary and the scheduled-publish gate),
   `mcp_sentinel_entity_create_access()` → `checkCreateAccess()`,
   `mcp_sentinel_entity_field_access()` → the profile redaction list and
-  `McpClassificationResolver` for `view`, and
+  `McpClassificationResolver` for `view`,
   `mcp_sentinel_jsonapi_entity_filter_access()` →
-  `getJsonApiFilterAccess()`.
+  `getJsonApiFilterAccess()`, and
+  `mcp_sentinel_jsonapi_entity_field_filter_access()` → the same field
+  redaction, then `getJsonApiFieldFilterAccess()`.
+- The tenant boundary also applies to the query.
+  `mcp_sentinel_query_entity_query_alter()` leaves entities owned by another
+  tenant out of every access-checked entity query, so row counts, page links,
+  filters and sorts cover only what the tenant can read. Requests that carry
+  a tenant do not use the dynamic page cache. Cron, and work that runs after
+  the response, do not carry the principal of the request.
+- A JSON:API `filter` or `sort` path is checked field by field, on every
+  entity type it passes through. A path is refused with a 403 when it uses a
+  redacted field, or reaches a type the profile does not let the caller
+  read: denied, missing from the allowlist, above the JSON:API ceiling,
+  behind `allow_read: false`, or refused by the policy bundle.
 - `mcp_sentinel_entity_type_alter()` attaches `McpDenyPublish`,
   `McpWriteConflict`, and `McpScheduledPublish` to content entities, and
   `McpDenyExternalRedirect` to `redirect` when that module is installed.

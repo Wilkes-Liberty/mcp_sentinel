@@ -275,6 +275,9 @@ final class McpClassificationEgressAccessTest extends KernelTestBase {
     $access = $checker->getJsonApiFilterAccess('node', $profile);
     $this->assertArrayHasKey(JSONAPI_FILTER_AMONG_ALL, $access, 'The memo bundle is over ceiling, so node filtering is refused even on the article route.');
     $this->assertTrue($access[JSONAPI_FILTER_AMONG_ALL]->isForbidden());
+    foreach ([JSONAPI_FILTER_AMONG_PUBLISHED, JSONAPI_FILTER_AMONG_ENABLED, JSONAPI_FILTER_AMONG_OWN] as $subset) {
+      $this->assertTrue($access[$subset]->isForbidden(), $subset);
+    }
     $term = $checker->getJsonApiFilterAccess('taxonomy_term', $profile);
     $this->assertFalse($term[JSONAPI_FILTER_AMONG_ALL]->isForbidden(), 'Types without over-ceiling rows filter as before.');
 

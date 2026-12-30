@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_sentinel\Service;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountInterface;
@@ -202,6 +203,22 @@ final class McpPolicyResolver {
     );
     $composed->enforceIsNew();
     return $composed;
+  }
+
+  /**
+   * Cache tags of everything that decides which policy applies.
+   *
+   * An answer that depends on resolve() needs them also when no profile
+   * applies, because a new, enabled or changed profile can change that.
+   *
+   * @return string[]
+   *   The tags of the settings and of the list of profiles.
+   */
+  public function getCacheTags(): array {
+    return Cache::mergeTags(
+      ['config:mcp_sentinel.settings'],
+      $this->entityTypeManager->getDefinition('mcp_policy_profile')->getListCacheTags(),
+    );
   }
 
   /**
