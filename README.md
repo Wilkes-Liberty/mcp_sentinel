@@ -1284,10 +1284,14 @@ Every delivery attempt, including retries and replays, sends these headers:
 | `X-MCP-Signature` | `sha256=` and the lowercase hex HMAC-SHA256 of the raw body. Sent only when the endpoint has a signing secret. Kept for existing receivers. |
 
 Both signatures use the endpoint's signing secret. The body is the stored
-payload, sent byte for byte on every attempt. Its `timestamp` field is the time
-of the change that produced the event, not the time of the send. Do not use it
-for a freshness check: a retry can arrive hours after the change, and a check
-on the body timestamp rejects every retry.
+payload, sent byte for byte on every attempt. Newly queued bodies include
+`delivery_id`, a JSON string of the delivery log row id. That value is the
+same on every retry and replay of the row, and it differs across rows. Because
+it is inside the body, both signatures cover it. A body queued before this
+field existed is still sent unchanged and has no `delivery_id`. Its
+`timestamp` field is the time of the change that produced the event, not the
+time of the send. Do not use it for a freshness check: a retry can arrive
+hours after the change, and a check on the body timestamp rejects every retry.
 
 Recommended receiver check:
 
@@ -1296,7 +1300,8 @@ Recommended receiver check:
    constant-time comparison.
 3. Reject the request if `X-MCP-Timestamp` is outside your allowed clock skew,
    for example 5 minutes either way.
-4. Dedupe on `X-MCP-Delivery`. Record the id after you process the delivery
+4. Dedupe on the body `delivery_id` when it is present, otherwise on
+   `X-MCP-Delivery`. Record the id after you process the delivery
    successfully, and answer a repeat with a 2xx without processing it again.
 
 ```php
@@ -1308,14 +1313,14 @@ $valid = hash_equals($expected, $request->headers->get('X-MCP-Signature-256', ''
 ```
 
 `X-MCP-Delivery` is not covered by either signature. A captured request resent
-inside the skew window with a different id still verifies. To reject that, also
-keep the `X-MCP-Signature-256` values seen within the window and refuse a
-repeat. The trade-off: two distinct delivery rows with the same secret and a
-byte-identical body, sent in the same second, carry the same signature, so a
-signature cache treats the second as a replay. Their event content is
-identical, which is acceptable for a notification receiver. A receiver that
-must process every row should dedupe on `X-MCP-Delivery` alone and accept the
-unsigned-id gap above.
+inside the skew window with a different header id still verifies. The body
+`delivery_id` is covered: changing it invalidates both signatures. To reject a
+header rewrite, also keep the `X-MCP-Signature-256` values seen within the
+window and refuse a repeat. Newly queued rows no longer share a body when the
+event content matches, because each body carries its own `delivery_id`. A
+receiver that must process every row should dedupe on the signed body
+`delivery_id` when present, or on `X-MCP-Delivery` for a body queued before
+that field existed.
 
 A receiver that dedupes on `X-MCP-Delivery` also drops an operator replay of a
 row it already accepted. Replay a `sent` row only to a receiver that has lost

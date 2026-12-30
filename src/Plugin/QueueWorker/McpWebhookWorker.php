@@ -30,7 +30,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * guard, then pins the validated IP via CURLOPT_RESOLVE so the TCP connection
  * goes to the exact IP that passed the check (defeating DNS-rebind TOCTOU).
  * Payloads are stored in the delivery row at enqueue time and re-sent byte-
- * for-byte on replay. Each attempt adds a send-time X-MCP-Timestamp, the
+ * for-byte on replay. Newly queued bodies include a string delivery_id.
+ * Each attempt adds a send-time X-MCP-Timestamp, the
  * X-MCP-Delivery row id and an X-MCP-Signature-256 over both.
  */
 #[QueueWorker(

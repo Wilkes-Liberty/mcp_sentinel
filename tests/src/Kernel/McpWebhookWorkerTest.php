@@ -639,6 +639,130 @@ final class McpWebhookWorkerTest extends KernelTestBase {
   }
 
   /**
+   * A body queued before delivery_id existed is still sent unchanged.
+   *
+   * @covers ::processItem
+   */
+  public function testWorkerSendsPreChangePayloadWithoutDeliveryId(): void {
+    $legacy = '{"event":"mcp.entity.presave","timestamp":1700000000}';
+    $id = $this->seedRow(0, $legacy);
+    $history = [];
+    $worker = $this->buildWorker([new Response(200)], $history);
+    $worker->processItem([
+      'delivery_id' => $id,
+      'endpoint' => [
+        'id' => 'ep1',
+        'url' => 'https://example.com/hook',
+        'secret_key' => '',
+      ],
+      'event_name' => 'mcp.entity.presave',
+      'payload' => $legacy,
+    ]);
+    $this->assertCount(1, $history);
+    $this->assertSame($legacy, (string) $history[0]['request']->getBody());
+    $this->assertStringNotContainsString('delivery_id', $legacy);
+    $this->assertSame('sent', $this->loadRow($id)['status']);
+  }
+
+  /**
+   * A newly queued body includes a signed delivery_id.
+   *
+   * The HMAC covers that field, and a retry resends the same bytes.
+   *
+   * @covers ::processItem
+   */
+  public function testQueuedDeliveryIdIsSignedAndRetryIsByteIdentical(): void {
+    $this->createSigningKey();
+    \Drupal::configFactory()->getEditable('mcp_sentinel.settings')
+      ->set('webhook_endpoints', [
+        [
+          'id' => 'ep1',
+          'label' => 'Test',
+          'url' => 'https://example.com/hook',
+          'secret_key' => 'mcp_wh_secret',
+          'events' => [],
+          'enabled' => TRUE,
+          'allow_internal' => FALSE,
+        ],
+      ])->save();
+
+    $manager = $this->container->get('mcp_sentinel.webhook_queue_manager');
+    $manager->enqueueForEvent('mcp.entity.presave', [
+      'event' => 'mcp.entity.presave',
+      'timestamp' => 1_700_000_000,
+    ]);
+    $manager->enqueueForEvent('mcp.entity.presave', [
+      'event' => 'mcp.entity.presave',
+      'timestamp' => 1_700_000_000,
+    ]);
+
+    $rows = $this->container->get('database')
+      ->select('mcp_sentinel_webhook_delivery', 'd')
+      ->fields('d', ['id', 'payload'])
+      ->orderBy('id')
+      ->execute()
+      ->fetchAll();
+    $this->assertCount(2, $rows);
+    $firstId = (int) $rows[0]->id;
+    $secondId = (int) $rows[1]->id;
+    $firstPayload = (string) $rows[0]->payload;
+    $secondPayload = (string) $rows[1]->payload;
+    $this->assertNotSame($firstPayload, $secondPayload);
+
+    $decoded = json_decode($firstPayload, TRUE);
+    $this->assertIsArray($decoded);
+    $this->assertSame((string) $firstId, $decoded['delivery_id'] ?? NULL);
+    $this->assertStringContainsString(
+      '"delivery_id":"' . $firstId . '"',
+      $firstPayload,
+    );
+
+    $clock = $this->installClock(1_700_000_600);
+    $history = [];
+    $this->buildWorker([new Response(503)], $history)->processItem($this->signedItem($firstId));
+    $this->assertSame('pending', $this->loadRow($firstId)['status']);
+
+    $clock->setNow(1_700_000_900);
+    $retryHistory = [];
+    $this->buildWorker([new Response(200)], $retryHistory)->processItem($this->signedItem($firstId));
+    $this->assertSame('sent', $this->loadRow($firstId)['status']);
+
+    $this->assertCount(1, $history);
+    $this->assertCount(1, $retryHistory);
+    $first = $history[0]['request'];
+    $retry = $retryHistory[0]['request'];
+    $this->assertSame($firstPayload, (string) $first->getBody());
+    $this->assertSame($firstPayload, (string) $retry->getBody());
+    $this->assertSame(
+      'sha256=' . hash_hmac('sha256', $firstPayload, 'topsecret'),
+      $first->getHeaderLine('X-MCP-Signature'),
+    );
+    $this->assertTrue(self::receiverAccepts(
+      $first->getHeaderLine('X-MCP-Signature-256'),
+      $first->getHeaderLine('X-MCP-Timestamp'),
+      (string) $first->getBody(),
+      'topsecret',
+    ));
+    $tampered = json_decode($firstPayload, TRUE);
+    $this->assertIsArray($tampered);
+    $tampered['delivery_id'] = (string) $secondId;
+    $tamperedBody = json_encode($tampered);
+    $this->assertIsString($tamperedBody);
+    $this->assertNotSame(
+      $first->getHeaderLine('X-MCP-Signature'),
+      'sha256=' . hash_hmac('sha256', $tamperedBody, 'topsecret'),
+    );
+
+    $secondHistory = [];
+    $this->buildWorker([new Response(200)], $secondHistory)->processItem($this->signedItem($secondId));
+    $this->assertCount(1, $secondHistory);
+    $this->assertSame($secondPayload, (string) $secondHistory[0]['request']->getBody());
+    $secondDecoded = json_decode($secondPayload, TRUE);
+    $this->assertIsArray($secondDecoded);
+    $this->assertSame((string) $secondId, $secondDecoded['delivery_id'] ?? NULL);
+  }
+
+  /**
    * A declared signing key that is missing refuses the delivery, fail closed.
    *
    * #3613291: an endpoint with no secret_key sends unsigned by design; one

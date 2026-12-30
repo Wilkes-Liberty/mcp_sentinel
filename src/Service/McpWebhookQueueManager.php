@@ -24,9 +24,12 @@ use Psr\Log\LoggerInterface;
  * Iterates configured webhook_endpoints, filters by event type and enabled
  * flag, writes a pending delivery log row (including the full JSON payload for
  * faithful replay), then enqueues the item for the McpWebhookWorker QueueWorker
- * plugin to process. A fast (DNS-free) SSRF check runs here (Layer 1); the
- * worker re-validates with DNS resolution (Layer 2) at send time, since DNS
- * can rebind between enqueue and delivery. Each row stores principal_key,
+ * plugin to process. After the row is inserted, the stored body gains a
+ * string delivery_id equal to that row id so receivers can tell deliveries
+ * apart. The worker signs and resends that stored body unchanged. A fast
+ * (DNS-free) SSRF check runs here (Layer 1); the worker re-validates with
+ * DNS resolution (Layer 2) at send time, since DNS can rebind between
+ * enqueue and delivery. Each row stores principal_key,
  * human_key, and tenant at enqueue so a kill can hold in-scope deliveries.
  * Held rows are never re-queued by cron. Release and discard
  * are explicit operator actions.
@@ -612,7 +615,8 @@ final class McpWebhookQueueManager {
    *
    * The full JSON payload is stored in the delivery row (capped at
    * MAX_PAYLOAD_BYTES) so that replay sends the exact original body rather than
-   * a synthetic envelope.
+   * a synthetic envelope. After insert, delivery_id is written into that JSON
+   * as a string of the new row id.
    *
    * @param array<string, mixed> $endpoint
    *   The endpoint configuration map.
@@ -627,6 +631,7 @@ final class McpWebhookQueueManager {
     array $payload,
   ): void {
     try {
+      // Encode once before insert so a non-JSON payload never creates a row.
       $payloadJson = json_encode($payload, JSON_THROW_ON_ERROR);
     }
     catch (\JsonException $e) {
@@ -634,8 +639,6 @@ final class McpWebhookQueueManager {
         ['@msg' => $e->getMessage()]);
       return;
     }
-    // Cap the stored payload to MAX_PAYLOAD_BYTES. Entity-event payloads are
-    // small in practice; this bound protects against pathological edge cases.
     $storedPayload = strlen($payloadJson) <= self::MAX_PAYLOAD_BYTES
       ? $payloadJson
       : substr($payloadJson, 0, self::MAX_PAYLOAD_BYTES);
@@ -673,7 +676,7 @@ final class McpWebhookQueueManager {
       ->fields([
         'endpoint_id'  => $boundedEndpoint,
         'event_name'   => substr($eventName, 0, 128),
-        'payload_hash' => hash('sha256', $payloadJson),
+        'payload_hash' => hash('sha256', $storedPayload),
         'payload'      => $storedPayload,
         'status'       => 'pending',
         'attempts'     => 0,
@@ -683,12 +686,39 @@ final class McpWebhookQueueManager {
         'tenant' => $tenant,
       ])->execute());
 
+    // Freeze the row id into the body after insert so every attempt,
+    // including retries and replay, sends the same signed bytes.
+    $payload['delivery_id'] = (string) $rowId;
+    try {
+      $payloadJson = json_encode($payload, JSON_THROW_ON_ERROR);
+    }
+    catch (\JsonException $e) {
+      $this->logger->error('Webhook payload encode failed: @msg',
+        ['@msg' => $e->getMessage()]);
+      $this->database->delete('mcp_sentinel_webhook_delivery')
+        ->condition('id', $rowId)
+        ->execute();
+      return;
+    }
+    // Cap the stored payload to MAX_PAYLOAD_BYTES. Entity-event payloads are
+    // small in practice; this bound protects against pathological edge cases.
+    $storedPayload = strlen($payloadJson) <= self::MAX_PAYLOAD_BYTES
+      ? $payloadJson
+      : substr($payloadJson, 0, self::MAX_PAYLOAD_BYTES);
+    $this->database->update('mcp_sentinel_webhook_delivery')
+      ->condition('id', $rowId)
+      ->fields([
+        'payload_hash' => hash('sha256', $storedPayload),
+        'payload' => $storedPayload,
+      ])
+      ->execute();
+
     $queue = $this->queueFactory->get(self::QUEUE_NAME);
     $itemId = $queue->createItem([
       'delivery_id' => $rowId,
       'endpoint'    => $endpoint,
       'event_name'  => $eventName,
-      'payload'     => $payloadJson,
+      'payload'     => $storedPayload,
       'principal_key' => $principalKey,
       'human_key' => $humanKey,
       'tenant' => $tenant,
