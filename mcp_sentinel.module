@@ -883,6 +883,35 @@ function mcp_sentinel_jsonapi_entity_filter_access(
 }
 
 /**
+ * Implements hook_jsonapi_entity_field_filter_access().
+ *
+ * JSON:API runs this for each field a filter or sort path passes through. The
+ * entity filter hook above does not cover a sort, and row order gives away the
+ * values it sorts by. The view redaction is repeated here because JSON:API
+ * skips field access when another module's result for this hook allows.
+ */
+function mcp_sentinel_jsonapi_entity_field_filter_access(
+  FieldDefinitionInterface $field_definition,
+  AccountInterface $account,
+): AccessResultInterface {
+  $tags = ['config:mcp_policy_profile_list'];
+  $profile = \Drupal::service('mcp_sentinel.policy_resolver')->resolve($account);
+  if ($profile === NULL) {
+    return AccessResult::neutral()
+      ->addCacheContexts(['user.roles', 'oauth2_scopes'])
+      ->addCacheTags($tags);
+  }
+  $redaction = mcp_sentinel_entity_field_access('view', $field_definition, $account);
+  if ($redaction->isForbidden()) {
+    return $redaction->addCacheTags($tags);
+  }
+  return \Drupal::service('mcp_sentinel.access_checker')
+    ->getJsonApiFieldFilterAccess($field_definition, $profile)
+    ->addCacheableDependency($redaction)
+    ->addCacheTags($tags);
+}
+
+/**
  * Implements hook_mail().
  *
  * Formats outbound emails for anomaly alerts. The 'anomaly_alert' key is used

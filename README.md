@@ -962,6 +962,9 @@ denies more:
 - JSON:API `filter[]` — refused **type-wide** when any row of the type
   exceeds the ceiling (filter access is per entity type, and a
   relationship-path filter is a value oracle on a restricted bundle or field);
+- JSON:API `sort` — refused by the same type-wide rule for every type the path
+  reaches through a relationship. A sort by the requested bundle's own field
+  is judged by the label of that field;
 - field reads (JSON:API/REST field access, GraphQL) — an over-ceiling field
   is redacted exactly like a `redacted_fields` entry (`[REDACTED]`);
 - the JSON:API request seam — an over-ceiling routed resource type is refused

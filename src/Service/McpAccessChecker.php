@@ -9,9 +9,13 @@ use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Field\FieldDefinitionInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\IpUtils;
 use Drupal\mcp_sentinel\Enum\McpGovernedSurface;
+use Drupal\jsonapi\Query\Sort;
+use Drupal\jsonapi\ResourceType\ResourceType;
+use Drupal\jsonapi\ResourceType\ResourceTypeRelationship;
 use Drupal\mcp_sentinel\McpPolicyProfileInterface;
 
 /**
@@ -591,19 +595,94 @@ final class McpAccessChecker {
   /**
    * Returns JSON:API filter access rules for an entity type under a profile.
    *
+   * A refusal covers every JSONAPI_FILTER_AMONG_* subset. JSON:API decides
+   * each subset on its own, so refusing "all" leaves "published", "enabled"
+   * and "own" to the permissions of the account.
+   *
    * @param string $entityTypeId
    *   The entity type ID to check.
    * @param \Drupal\mcp_sentinel\McpPolicyProfileInterface $profile
    *   The resolved policy profile for the requesting account.
    *
-   * @return array
-   *   An array of JSONAPI_FILTER_AMONG_* constant keys to AccessResult values,
-   *   or an empty array when the entity type is unrestricted.
+   * @return array<string, \Drupal\Core\Access\AccessResult>
+   *   AccessResult values keyed by JSONAPI_FILTER_AMONG_* constant.
    */
   public function getJsonApiFilterAccess(
     string $entityTypeId,
     McpPolicyProfileInterface $profile,
   ): array {
+    $result = $this->checkJsonApiQueryAccess(
+      $entityTypeId,
+      $profile,
+      fn(): string => $this->classification?->highestLabelForEntityType($entityTypeId) ?? '',
+    );
+    if (!$result->isForbidden()) {
+      return [JSONAPI_FILTER_AMONG_ALL => $result];
+    }
+    return array_fill_keys([
+      JSONAPI_FILTER_AMONG_ALL,
+      JSONAPI_FILTER_AMONG_PUBLISHED,
+      JSONAPI_FILTER_AMONG_ENABLED,
+      JSONAPI_FILTER_AMONG_OWN,
+    ], $result);
+  }
+
+  /**
+   * Decides whether a JSON:API query may filter or sort by a field.
+   *
+   * JSON:API asks this for every field a filter or sort path passes through,
+   * on every entity type the path reaches. It is the only access check that
+   * covers a sort through a relationship.
+   *
+   * The field is judged by the most sensitive row of its entity type. Only a
+   * sort by the requested bundle's own field is judged by that field's label,
+   * because the query then reads no other bundle.
+   *
+   * @param \Drupal\Core\Field\FieldDefinitionInterface $field
+   *   The field the path passes through.
+   * @param \Drupal\mcp_sentinel\McpPolicyProfileInterface $profile
+   *   The resolved policy profile for the requesting account.
+   *
+   * @return \Drupal\Core\Access\AccessResult
+   *   Forbidden when the path is refused; neutral otherwise.
+   */
+  public function getJsonApiFieldFilterAccess(
+    FieldDefinitionInterface $field,
+    McpPolicyProfileInterface $profile,
+  ): AccessResult {
+    $entityTypeId = $field->getTargetEntityTypeId();
+    $result = $this->checkJsonApiQueryAccess(
+      $entityTypeId,
+      $profile,
+      function () use ($entityTypeId, $field): string {
+        $bundle = $this->bundleSortedByOwnFields($entityTypeId);
+        return ($bundle === NULL
+          ? $this->classification?->highestLabelForEntityType($entityTypeId)
+          : $this->classification?->labelForField($entityTypeId, $bundle, $field->getName())) ?? '';
+      },
+    );
+    return $result->addCacheContexts(['url.query_args:filter', 'url.query_args:sort']);
+  }
+
+  /**
+   * Applies the read policy to a type that a JSON:API query reads values of.
+   *
+   * @param string $entityTypeId
+   *   The entity type ID.
+   * @param \Drupal\mcp_sentinel\McpPolicyProfileInterface $profile
+   *   The resolved policy profile.
+   * @param \Closure(): string $label
+   *   Returns the classification label to judge. Only called when the site
+   *   assigns labels.
+   *
+   * @return \Drupal\Core\Access\AccessResult
+   *   Forbidden when the profile does not let the caller read the type.
+   */
+  private function checkJsonApiQueryAccess(
+    string $entityTypeId,
+    McpPolicyProfileInterface $profile,
+    \Closure $label,
+  ): AccessResult {
     // Every governed filter-access result must carry the same cacheability
     // metadata as the other governed access hooks (mcp_sentinel_entity_access,
     // _create_access, _field_access). Without the 'user.roles' and
@@ -612,55 +691,80 @@ final class McpAccessChecker {
     // the cache bin — a cache-bleed governance bypass. When the profile carries
     // an IP restriction the result is additionally uncacheable (client IP is
     // not a Drupal cache context), consistent with checkEntityAccess().
-    $contexts = ['user.roles', 'oauth2_scopes'];
     $tags = $this->profileCacheTags($profile);
     $ipRestricted = $profile->getAllowedIps() !== [];
-
-    $decorate = function (AccessResult $result) use ($contexts, $tags, $ipRestricted): AccessResult {
-      $result->addCacheContexts($contexts)->addCacheTags($tags);
+    $decorate = function (AccessResult $result) use ($tags, $ipRestricted): AccessResult {
+      $result->addCacheContexts(['user.roles', 'oauth2_scopes'])->addCacheTags($tags);
       return $ipRestricted ? $result->setCacheMaxAge(0) : $result;
     };
 
-    if (in_array($entityTypeId, $profile->getDeniedEntityTypes(), TRUE)) {
-      return [JSONAPI_FILTER_AMONG_ALL => $decorate($this->refuseAccess('Denied by MCP Sentinel.'))];
+    $reason = $this->entityTypeDenialReason($entityTypeId, $profile);
+    // Without the read gate a matching entity is left out of the document but
+    // still counts towards the "next" page link.
+    if ($reason === NULL && !$profile->allowsRead()) {
+      $reason = 'Read operations are disabled in MCP Sentinel.';
     }
-    $allowed = $profile->getAllowedEntityTypes();
-    if ($allowed && !in_array($entityTypeId, $allowed, TRUE)) {
-      return [JSONAPI_FILTER_AMONG_ALL => $decorate($this->refuseAccess('Not in MCP Sentinel allowlist.'))];
+    if ($reason !== NULL) {
+      return $decorate($this->refuseAccess($reason, TRUE, $entityTypeId, NULL, 'view'));
     }
 
-    // Classification (d.o #3616540 part 2): filter access is entity-type
-    // granular, and a relationship-path filter is a value oracle on any
-    // bundle or field of the type. So the whole type is judged by its most
-    // sensitive row — deny more, never less — and filtering is refused
-    // type-wide when that row exceeds the JSON:API ceiling.
+    // Classification (d.o #3616540 part 2): a filter or sort through a
+    // relationship is a value oracle on any bundle or field of the type, so
+    // the caller passes the label of the most sensitive row it can read.
+    $result = $decorate(AccessResult::neutral());
     if ($this->classification !== NULL && $this->classification->assignsAboveLowest()) {
-      $ceiling = $this->classification->effectiveCeiling($profile, McpGovernedSurface::JsonApi);
-      $highest = $this->classification->highestLabelForEntityType($entityTypeId);
-      if ($ceiling !== NULL && $this->classification->exceeds($highest, $ceiling)) {
-        $this->classification->evidence($profile, McpGovernedSurface::JsonApi, $entityTypeId, '', '', $highest, $ceiling);
-        return [
-          JSONAPI_FILTER_AMONG_ALL => $decorate($this->refuseAccess(McpClassificationResolver::DENIAL_CODE))
-            ->addCacheContexts(McpClassificationResolver::CACHE_CONTEXTS),
-        ];
-      }
       // Under the ceiling the decision still DEPENDS on the surface and the
       // declared ceiling; a neutral result carrying those contexts keeps a
       // permitted collection from being re-served to a narrowed caller.
-      return [
-        JSONAPI_FILTER_AMONG_ALL => $this->checkBundleFloor(
-          'view',
-          $decorate(AccessResult::neutral())
-            ->addCacheContexts(McpClassificationResolver::CACHE_CONTEXTS),
-        ),
-      ];
+      $result->addCacheContexts(McpClassificationResolver::CACHE_CONTEXTS);
+      $ceiling = $this->classification->effectiveCeiling($profile, McpGovernedSurface::JsonApi);
+      if ($ceiling !== NULL) {
+        $highest = $label();
+        if ($this->classification->exceeds($highest, $ceiling)) {
+          $this->classification->evidence($profile, McpGovernedSurface::JsonApi, $entityTypeId, '', '', $highest, $ceiling);
+          return $decorate($this->refuseAccess(McpClassificationResolver::DENIAL_CODE))
+            ->addCacheContexts(McpClassificationResolver::CACHE_CONTEXTS);
+        }
+      }
     }
-    return [
-      JSONAPI_FILTER_AMONG_ALL => $this->checkBundleFloor(
-        'view',
-        $decorate(AccessResult::neutral()),
-      ),
-    ];
+    return $this->checkBundleFloor('view', $result);
+  }
+
+  /**
+   * The requested bundle, when the query sorts it by its own fields only.
+   *
+   * @param string $entityTypeId
+   *   The entity type of the field being judged.
+   *
+   * @return string|null
+   *   The bundle, or NULL when the query may read another bundle of the type:
+   *   the request is for another type, it has a filter, or a sort path follows
+   *   a relationship.
+   */
+  private function bundleSortedByOwnFields(string $entityTypeId): ?string {
+    $request = $this->requestStack->getCurrentRequest();
+    $resourceType = $request?->attributes->get('resource_type');
+    if (!$resourceType instanceof ResourceType
+      || $resourceType->getEntityTypeId() !== $entityTypeId
+      || $request->query->has('filter')
+      || !$request->query->has('sort')) {
+      return NULL;
+    }
+    $sort = Sort::createFromQueryParameter($request->query->all()['sort']);
+    foreach ($sort->fields() as $item) {
+      $parts = explode('.', (string) $item[Sort::PATH_KEY]);
+      $field = array_shift($parts);
+      if (isset($parts[0]) && ctype_digit($parts[0])) {
+        array_shift($parts);
+      }
+      // "meta" names a property of the reference itself, not of its target.
+      if ($parts !== []
+        && $parts[0] !== 'meta'
+        && $resourceType->getFieldByPublicName($field) instanceof ResourceTypeRelationship) {
+        return NULL;
+      }
+    }
+    return $resourceType->getBundle();
   }
 
   /**

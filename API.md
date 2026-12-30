@@ -966,10 +966,11 @@ For reference, MCP Sentinel governs the request stack through these core hooks
 (in `mcp_sentinel.module`): `hook_entity_presave`, `hook_entity_delete`,
 `hook_entity_access`, `hook_entity_create_access`, `hook_entity_field_access`
 (redaction), `hook_entity_base_field_info_alter` (scheduled publishing),
-`hook_jsonapi_entity_filter_access`, `hook_cron` (prune + anomaly),
-`hook_mail` (anomaly email), `hook_help`, `hook_theme` (the dashboard and
-urgent-banner templates), and `hook_page_top` (the site-wide critical urgent
-banner). The `mcp_sentinel_graphql` submodule adds a
+`hook_jsonapi_entity_filter_access`, `hook_jsonapi_entity_field_filter_access`
+(filter and sort paths), `hook_cron` (prune + anomaly), `hook_mail` (anomaly
+email), `hook_help`, `hook_theme` (the dashboard and urgent-banner templates),
+and `hook_page_top` (the site-wide critical urgent banner).
+The `mcp_sentinel_graphql` submodule adds a
 `graphql_compose_field_results_alter` hook for GraphQL redaction, DLP
 (classification-aware, tighten-only), and result caps.
 
