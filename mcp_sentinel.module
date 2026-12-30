@@ -10,6 +10,7 @@
  */
 
 use Drupal\mcp_sentinel\Controller\McpBannerController;
+use Drupal\mcp_sentinel\Exception\McpWriteRefusedException;
 use Drupal\mcp_sentinel\Enum\McpKillSelectorType;
 use Drupal\mcp_sentinel\McpWebhookEvents;
 use Drupal\mcp_sentinel\Event\McpKillUnavailableConfirmerEvent;
@@ -301,7 +302,7 @@ function mcp_sentinel_entity_presave(EntityInterface $entity): void {
         'label'       => $entity->label(),
         'note'        => 'Governed write refused by the write-precondition boundary (unvalidated seam); the save was aborted.',
       ]);
-      throw new \RuntimeException($preconditions->messageFor($conflict));
+      throw new McpWriteRefusedException($conflict, $preconditions->messageFor($conflict));
     }
     // Scheduled-publish gate (d.o #3627557): the unvalidated seam for a
     // scheduled state the profile does not allow. Validated seams were
@@ -503,7 +504,7 @@ function mcp_sentinel_entity_predelete(EntityInterface $entity): void {
       'label'       => $entity->label(),
       'note'        => 'Governed delete refused by the write-precondition boundary; nothing was removed.',
     ]);
-    throw new \RuntimeException($preconditions->messageFor($conflict));
+    throw new McpWriteRefusedException($conflict, $preconditions->messageFor($conflict));
   }
 
   // Evidence-required veto, delete leg (d.o #3616539): same contract as the
@@ -536,7 +537,7 @@ function mcp_sentinel_entity_predelete(EntityInterface $entity): void {
  * @param string $note
  *   The refusal row's human note.
  *
- * @throws \RuntimeException
+ * @throws \Drupal\mcp_sentinel\Exception\McpWriteRefusedException
  *   When the action is vetoed; the surrounding save/delete aborts with it.
  */
 function _mcp_sentinel_evidence_gate(ContentEntityInterface $entity, string $action_class, string $operation, string $note): void {
@@ -569,7 +570,7 @@ function _mcp_sentinel_evidence_gate(ContentEntityInterface $entity, string $act
         'note'         => $note,
       ], TRUE);
     }
-    throw new \RuntimeException($evidence_guard->messageFor($veto, $action_class));
+    throw new McpWriteRefusedException($veto, $evidence_guard->messageFor($veto, $action_class));
   }
   $evidence_guard->precommit($profile, $action_class, $entity, $operation);
 }
