@@ -12,6 +12,24 @@ first; Drupal refuses the jump and names that floor.
 For first-time installation see `../INSTALL.md`; for the connector/OAuth contract
 see `CONNECTOR.md`.
 
+## JSON:API refuses excluded entity types with a 403
+
+A governed JSON:API request for an entity type that is on
+`denied_entity_types`, or missing from a non-empty `allowed_entity_types`,
+now returns 403 and writes one `denied_access` row. A collection request
+used to return 200 with an empty `data` list and write one row for each
+stored entity.
+
+- Clients that read the empty list as "nothing there" now see an error.
+- Expect fewer `denied_access` rows. An alert tuned to the old volume may
+  need a lower threshold.
+- A request that includes, or follows a relationship to, an excluded type
+  is still decided for each entity, and still writes one row for each.
+
+No `updatedb`. Rebuild caches (`drush cr`).
+
+**Rollback:** revert the module and rebuild caches.
+
 ## Governed /mcp reads record Paladin subject and tenant
 
 Successful governed reads on the `/mcp` Tool path now write an

@@ -79,8 +79,13 @@ neutral, and Sentinel does not grant access Drupal would deny.
   then runs `McpGovernanceReadiness::evaluate()`, principal dispatch when
   a governed token is present or readiness applies,
   `McpAccessChecker::isClientIpAllowed()`, and the request budget. On
-  JSON:API it also caps `page[limit]` and applies the classification
-  ceiling.
+  JSON:API it also caps `page[limit]`, applies the classification
+  ceiling, and refuses a resource type the profile excludes
+  (`allowed_entity_types`, `denied_entity_types`) with one 403 and one
+  `denied_access` row before the query runs. The refusal also runs ahead
+  of the dynamic page cache, and is never cached. An included or related
+  entity of an excluded type is still decided one entity at a time by the
+  hooks below.
 - Entity bytes on those channels are decided by the procedural hooks,
   which delegate to `McpAccessChecker`:
   `mcp_sentinel_entity_access()` → `checkEntityAccess()` (after the

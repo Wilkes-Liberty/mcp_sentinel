@@ -513,26 +513,45 @@ final class McpAccessChecker {
     ?string $operation = NULL,
     ?EntityInterface $resource = NULL,
   ): ?AccessResult {
+    $reason = $this->entityTypeDenialReason($entityTypeId, $profile);
+    if ($reason === NULL) {
+      return NULL;
+    }
+    return $this->refuseAccess(
+      $reason,
+      $auditDeny,
+      $entityTypeId,
+      $entityId,
+      $operation,
+      $resource,
+    )->addCacheTags($tags);
+  }
+
+  /**
+   * The operator-facing reason a profile excludes an entity type, if it does.
+   *
+   * Deciding is separate from refusing so the JSON:API request gate can ask
+   * before any query runs. This method writes no audit row and no log entry.
+   *
+   * @param string $entityTypeId
+   *   The entity type ID to check.
+   * @param \Drupal\mcp_sentinel\McpPolicyProfileInterface $profile
+   *   The resolved policy profile.
+   *
+   * @return string|null
+   *   The reason, or NULL when the profile permits the type. The reason names
+   *   the rule, so it must never reach the caller.
+   */
+  public function entityTypeDenialReason(
+    string $entityTypeId,
+    McpPolicyProfileInterface $profile,
+  ): ?string {
     if (in_array($entityTypeId, $profile->getDeniedEntityTypes(), TRUE)) {
-      return $this->refuseAccess(
-        "Entity type '{$entityTypeId}' is denied by MCP Sentinel.",
-        $auditDeny,
-        $entityTypeId,
-        $entityId,
-        $operation,
-        $resource,
-      )->addCacheTags($tags);
+      return "Entity type '{$entityTypeId}' is denied by MCP Sentinel.";
     }
     $allowed = $profile->getAllowedEntityTypes();
     if ($allowed && !in_array($entityTypeId, $allowed, TRUE)) {
-      return $this->refuseAccess(
-        "Entity type '{$entityTypeId}' is not in the MCP Sentinel allowlist.",
-        $auditDeny,
-        $entityTypeId,
-        $entityId,
-        $operation,
-        $resource,
-      )->addCacheTags($tags);
+      return "Entity type '{$entityTypeId}' is not in the MCP Sentinel allowlist.";
     }
     return NULL;
   }
