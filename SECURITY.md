@@ -6,17 +6,18 @@ responsibly rather than in a public issue.
 
 ## Reporting a vulnerability
 
-- **Email the maintainers privately** (see the project page and
-  `MAINTAINERS.txt`) with steps to reproduce. We will acknowledge, assess, and
-  coordinate a fix and disclosure.
+- **Use the "Report a security vulnerability" link** on the
+  [project page](https://www.drupal.org/project/mcp_sentinel). It files a
+  confidential issue that the maintainers and the Drupal Security Team can see.
+- If you cannot use the link, email the maintainers privately (see
+  `MAINTAINERS.txt`) with steps to reproduce.
 - Do **not** open a public GitHub or drupal.org issue for an exploitable
   vulnerability.
 
-This project is not yet covered by the Drupal Security Team's advisory process.
-Until that coverage is in place, reports go to the maintainers rather than to
-[the Security Team form](https://www.drupal.org/security-team/report-issue).
-When coverage is added, that process becomes the preferred route for released
-versions and this file will be updated.
+This project is not yet covered by the Drupal
+[security advisory policy](https://www.drupal.org/security-advisory-policy), so
+the Security Team does not publish advisories for it. The maintainers assess the
+report, fix the problem and describe it in the release notes.
 
 Please include the affected version, a clear description, and a proof of concept
 if you have one.
