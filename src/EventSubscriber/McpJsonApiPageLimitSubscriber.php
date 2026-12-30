@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_sentinel\EventSubscriber;
 
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_sentinel\Enum\McpGovernedSurface;
+use Drupal\mcp_sentinel\McpPolicyProfileInterface;
 use Drupal\mcp_sentinel\Service\McpAccessChecker;
 use Drupal\jsonapi\ResourceType\ResourceType;
 use Drupal\mcp_sentinel\Exception\McpPrincipalContextDeniedException;
@@ -28,14 +30,14 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * Governs JSON:API and GraphQL requests: IP allowlist, budgets, result caps.
+ * Governs JSON:API and GraphQL requests: IP, budgets, entity type, result caps.
  *
  * Core has no hook_jsonapi_resource_params_alter.
  * This subscriber runs at KernelEvents::REQUEST priority -20 (after routing and
  * authentication but before the JSON:API controller parses pagination params),
  * so the database never reads excess rows for governed agents.
  *
- * Two governance gates fire here for governed (profile-resolved) JSON:API
+ * Three governance gates fire here for governed (profile-resolved) JSON:API
  * traffic:
  * 1. IP allowlist — the request subscriber is the single seam that uniformly
  *    covers BOTH the collection endpoint (/jsonapi/node/article) and individual
@@ -51,8 +53,12 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *    absent page[limit] is pinned to a cap smaller than JSON:API's default
  *    page size, and per-principal request and collection-page budgets bound
  *    chained calls and pagination amplification (#3616540).
+ * 3. Entity type policy — a 403 with one denied_access row when the profile
+ *    excludes the route's own resource type, before any query runs (#3650477).
+ *    The per-entity check in hook_entity_access() stays the backstop, and is
+ *    what covers included entities and the targets of a related route.
  *
- * Both gates only apply to requests that:
+ * These gates only apply to requests that:
  * 1. Have a path containing '/jsonapi/' (covers both '/jsonapi/...' and
  *    language-prefixed paths like '/en/jsonapi/...')
  * 2. Are governed (policy resolver returns a non-NULL profile).
@@ -101,8 +107,47 @@ final class McpJsonApiPageLimitSubscriber implements EventSubscriberInterface {
    */
   public static function getSubscribedEvents(): array {
     return [
-      KernelEvents::REQUEST => [['onRequest', -20]],
+      KernelEvents::REQUEST => [
+        // After routing (32) and the principal seal (30), before the dynamic
+        // page cache answers (27).
+        ['onRequestBeforeDynamicPageCache', 28],
+        ['onRequest', -20],
+      ],
     ];
+  }
+
+  /**
+   * Refuses an excluded resource type before a cached response can answer.
+   *
+   * A response with no entities in it carries no entity access cacheability,
+   * so the dynamic page cache may hold a 200 built for an ungoverned request
+   * that matches this one. A cache hit stops the event before onRequest()
+   * runs. Only a request that will be refused is handled here. It goes through
+   * onRequest() so the principal, IP and budget gates still come first and the
+   * refusal has one implementation.
+   *
+   * @param \Symfony\Component\HttpKernel\Event\RequestEvent $event
+   *   The request event.
+   */
+  public function onRequestBeforeDynamicPageCache(RequestEvent $event): void {
+    if (!$event->isMainRequest()) {
+      return;
+    }
+    $request = $event->getRequest();
+    $surface = McpGovernedSurface::fromPath($request->getPathInfo());
+    $resourceType = $request->attributes->get('resource_type');
+    if ($surface !== McpGovernedSurface::JsonApi || !$resourceType instanceof ResourceType) {
+      return;
+    }
+    $profile = $this->readiness->evaluate(
+      $surface,
+      $this->currentUser,
+      $this->requiredScope($surface, $request),
+    )->profile();
+    if ($profile !== NULL
+      && $this->accessChecker->entityTypeDenialReason($resourceType->getEntityTypeId(), $profile) !== NULL) {
+      $this->onRequest($event);
+    }
   }
 
   /**
@@ -114,8 +159,8 @@ final class McpJsonApiPageLimitSubscriber implements EventSubscriberInterface {
    * @throws \Symfony\Component\HttpKernel\Exception\BadRequestHttpException
    *   When the requested page[limit] exceeds the profile cap.
    * @throws \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException
-   *   When the dispatcher is missing or the principal gate refuses
-   *   the call.
+   *   When the dispatcher is missing, the principal gate refuses the
+   *   call, or the profile excludes the requested resource type.
    */
   public function onRequest(RequestEvent $event): void {
     if (!$event->isMainRequest()) {
@@ -127,16 +172,7 @@ final class McpJsonApiPageLimitSubscriber implements EventSubscriberInterface {
       return;
     }
 
-    // GraphQL travels over POST for queries and mutations; the HTTP seam
-    // cannot see the operation type. Accept either GraphQL-relevant scope
-    // so write-only mutation agents are not refused here and read-only
-    // query agents are still measured. Operation scope is applied by
-    // GraphqlGovernanceSubscriber. JSON:API keeps the verb-derived scope.
-    $requiredScope = $surface === McpGovernedSurface::Graphql
-      ? ['mcp_read', 'mcp_write']
-      : (in_array($request->getMethod(), ['GET', 'HEAD'], TRUE)
-        ? 'mcp_read'
-        : 'mcp_write');
+    $requiredScope = $this->requiredScope($surface, $request);
     $readiness = $this->readiness->evaluate(
       $surface,
       $this->currentUser,
@@ -206,6 +242,10 @@ final class McpJsonApiPageLimitSubscriber implements EventSubscriberInterface {
       );
     }
     $this->rateLimiter->register($profile, $uid, NULL);
+
+    if ($surface === McpGovernedSurface::JsonApi) {
+      $this->refuseExcludedResourceType($request, $profile);
+    }
 
     // Classification egress ceiling (d.o #3616540 part 2): the routed
     // resource type names the entity type and bundle before the controller
@@ -308,6 +348,75 @@ final class McpJsonApiPageLimitSubscriber implements EventSubscriberInterface {
         )) ?? McpDenyExplainer::CALLER_MESSAGE,
       );
     }
+  }
+
+  /**
+   * Refuses the request when the profile excludes the routed resource type.
+   *
+   * Every JSON:API route for a resource names its own type in the
+   * resource_type attribute, so this covers the collection, individual,
+   * related, relationship and file upload routes for every method. It runs
+   * after the request budget so that probing for types costs budget.
+   *
+   * The exception carries no cacheability metadata. JSON:API then builds an
+   * error response with max-age 0, so the 403 is never stored.
+   *
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The incoming request.
+   * @param \Drupal\mcp_sentinel\McpPolicyProfileInterface $profile
+   *   The active profile.
+   *
+   * @throws \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException
+   *   When the entity type is denied, or is missing from a non-empty allowlist.
+   */
+  private function refuseExcludedResourceType(Request $request, McpPolicyProfileInterface $profile): void {
+    $resourceType = $request->attributes->get('resource_type');
+    if (!$resourceType instanceof ResourceType) {
+      return;
+    }
+    $entityTypeId = $resourceType->getEntityTypeId();
+    $reason = $this->accessChecker->entityTypeDenialReason($entityTypeId, $profile);
+    if ($reason === NULL) {
+      return;
+    }
+    $entity = $request->attributes->get('entity');
+    $entity = $entity instanceof EntityInterface ? $entity : NULL;
+    $operation = match ($request->getMethod()) {
+      'GET', 'HEAD' => 'view',
+      'POST' => $entity === NULL ? 'create' : 'update',
+      'DELETE' => $request->attributes->get('_on_relationship') ? 'update' : 'delete',
+      default => 'update',
+    };
+    throw new AccessDeniedHttpException(
+      $this->denyExplainer?->refuse(
+        $reason,
+        (string) $profile->id(),
+        TRUE,
+        $entityTypeId,
+        $entity === NULL ? NULL : (string) $entity->id(),
+        $operation,
+        $entity,
+      ) ?? McpDenyExplainer::CALLER_MESSAGE,
+    );
+  }
+
+  /**
+   * The OAuth scope a request needs, or any-of scopes for GraphQL.
+   *
+   * GraphQL travels over POST for queries and mutations; the HTTP seam
+   * cannot see the operation type. Accept either GraphQL-relevant scope
+   * so write-only mutation agents are not refused here and read-only
+   * query agents are still measured. Operation scope is applied by
+   * GraphqlGovernanceSubscriber. JSON:API keeps the verb-derived scope.
+   *
+   * @return string|list<string>
+   *   One exact scope, or the acceptable scopes.
+   */
+  private function requiredScope(McpGovernedSurface $surface, Request $request): string|array {
+    if ($surface === McpGovernedSurface::Graphql) {
+      return ['mcp_read', 'mcp_write'];
+    }
+    return in_array($request->getMethod(), ['GET', 'HEAD'], TRUE) ? 'mcp_read' : 'mcp_write';
   }
 
   /**
