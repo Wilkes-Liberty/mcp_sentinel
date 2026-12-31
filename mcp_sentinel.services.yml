@@ -525,6 +525,15 @@ services:
     tags:
       - { name: event_subscriber }
 
+  mcp_sentinel.governed_api_request_policy:
+    class: Drupal\mcp_sentinel\PageCache\GovernedApiRequestPolicy
+    public: false
+    arguments:
+      - '@mcp_sentinel.governance_readiness'
+      - '@current_user'
+    tags:
+      - { name: dynamic_page_cache_request_policy }
+
   mcp_sentinel.governed_response_subscriber:
     class: Drupal\mcp_sentinel\EventSubscriber\McpGovernedResponseSubscriber
     arguments:
