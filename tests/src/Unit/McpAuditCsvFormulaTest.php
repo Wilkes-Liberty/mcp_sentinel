@@ -111,7 +111,7 @@ final class McpAuditCsvFormulaTest extends UnitTestCase {
     ));
     $this->assertIsArray($libraries);
     $this->assertEqualsCanonicalizing(
-      ['admin', 'charts', 'dashboard', 'sealed_token'],
+      ['admin', 'banner', 'charts', 'dashboard', 'sealed_token', 'status_strip'],
       array_keys($libraries),
     );
     foreach ($libraries as $definition) {

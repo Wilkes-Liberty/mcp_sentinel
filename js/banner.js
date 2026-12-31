@@ -1,13 +1,13 @@
 /**
  * @file
- * Governance dashboard behaviors: per-user urgent-banner dismissal.
+ * Per-user urgent-banner dismissal.
  *
- * Vanilla JS only. The window toggle is plain server-rendered links, so it
- * needs no script; this behavior only enhances banner dismissal by hiding the
- * banner and recording a per-user dismissal via the dismissal endpoint.
+ * Vanilla JS only. This behavior hides the banner and records a per-user
+ * dismissal via the dismissal endpoint. The window toggle is plain
+ * server-rendered links and needs no script.
  */
 ((Drupal, drupalSettings, once) => {
-  Drupal.behaviors.mcpSentinelDashboard = {
+  Drupal.behaviors.mcpSentinelBanner = {
     attach(context) {
       once('mcp-banner-dismiss', '[data-mcp-banner-dismiss]', context).forEach(
         (button) => {

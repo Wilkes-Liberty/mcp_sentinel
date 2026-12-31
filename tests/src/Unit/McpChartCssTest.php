@@ -66,6 +66,8 @@ final class McpChartCssTest extends UnitTestCase {
    *
    * The audit log attaches the charts library directly; that page is
    * covered by McpAuditFilterExportTest::testChartStylesheetIsLoaded().
+   * Site-wide banner placement attaches banner, not dashboard, so a
+   * critical banner does not load chart CSS on every admin page.
    */
   public function testDashboardLibraryDependsOnCharts(): void {
     $libraries = Yaml::decode((string) file_get_contents(
@@ -79,6 +81,7 @@ final class McpChartCssTest extends UnitTestCase {
       'mcp_sentinel/charts',
       $libraries['dashboard']['dependencies'],
     );
+    $this->assertArrayNotHasKey('js', $libraries['charts']);
   }
 
 }

@@ -121,12 +121,14 @@ class McpSettingsForm extends ConfigFormBase {
     $chainConfig = $this->config('audit_chain.settings');
 
     $form['tabs'] = ['#type' => 'vertical_tabs', '#default_tab' => 'edit-status'];
-    $form['#attached']['library'][] = 'mcp_sentinel/admin';
     if ($this->adminStatus !== NULL) {
       $form['admin_strip'] = [
         '#theme' => 'mcp_sentinel_status_strip',
         '#strip' => $this->adminStatus->build(),
         '#weight' => -102,
+        '#attached' => [
+          'library' => ['mcp_sentinel/status_strip'],
+        ],
       ];
     }
 

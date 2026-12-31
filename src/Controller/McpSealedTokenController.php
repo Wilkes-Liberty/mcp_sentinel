@@ -95,7 +95,10 @@ final class McpSealedTokenController extends ControllerBase {
 
     return [
       '#attached' => [
-        'library' => ['mcp_sentinel/admin'],
+        'library' => [
+          'mcp_sentinel/admin',
+          'mcp_sentinel/status_strip',
+        ],
       ],
       'status' => [
         '#theme' => 'mcp_sentinel_status_strip',
@@ -258,7 +261,7 @@ final class McpSealedTokenController extends ControllerBase {
    *   Base render array with cache headers and the admin status strip.
    */
   private function revealShell(bool $withCopyLibrary): array {
-    $libraries = ['mcp_sentinel/admin'];
+    $libraries = ['mcp_sentinel/admin', 'mcp_sentinel/status_strip'];
     if ($withCopyLibrary) {
       $libraries[] = 'mcp_sentinel/sealed_token';
     }

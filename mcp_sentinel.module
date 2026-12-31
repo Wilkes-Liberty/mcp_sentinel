@@ -244,7 +244,7 @@ function mcp_sentinel_page_top(array &$page): void {
     '#conditions' => $critical,
     '#sitewide' => TRUE,
     '#attached' => [
-      'library' => ['mcp_sentinel/dashboard'],
+      'library' => ['mcp_sentinel/banner'],
       'drupalSettings' => [
         'mcpSentinel' => [
           'dismissUrl' => $dismiss_url,

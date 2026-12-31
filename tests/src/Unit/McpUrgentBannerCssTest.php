@@ -23,9 +23,9 @@ final class McpUrgentBannerCssTest extends UnitTestCase {
    * The site-wide stack uses Gin's sidebar offset, not a fixed width.
    */
   public function testSitewideBannerUsesToolbarOffset(): void {
-    $css = file_get_contents(dirname(__DIR__, 3) . '/css/dashboard.css');
+    $css = file_get_contents(dirname(__DIR__, 3) . '/css/banner.css');
     if (!is_string($css)) {
-      $this->fail('dashboard.css is not readable.');
+      $this->fail('banner.css is not readable.');
     }
     $pattern = '/\.mcp-banner-stack--sitewide \{[^}]*'
       . 'margin-inline-start:\s*'
