@@ -651,14 +651,17 @@ content **publishing**. Both layers are additive and default to the safe value
   is withheld — the gate is value-aware and shares one published-state check
   (`mcp_sentinel.moderation_gate` / `McpModerationGate::targetIsPublishedState()`)
   across both write paths: the `mcp_sentinel_workflow_transition` tool refuses a
-  transition to a published state (and beyond the strictest of `getModerationCeilings()`), and
-  the `McpDenyPublish` validation constraint refuses a go-live on the
-  JSON:API/REST write path (it sees the incoming `moderation_state` / `status`,
-  which field edit-access cannot). Non-publish editorial transitions a role
-  grants (`draft`, `submit_for_review`, `restore`, `archive`) and unpublishing
-  are allowed. `hook_entity_field_access` does not enforce the publish gate on
-  `edit`. `hook_entity_presave` keeps a `status=0` backstop for unvalidated
-  saves (custom code, Drush). A human publisher publishes.
+  transition to a published state, and the `McpDenyPublish` validation
+  constraint refuses a go-live on the JSON:API/REST write path (it sees the
+  incoming `moderation_state` / `status`, which field edit-access cannot).
+  Both paths also refuse a target above the strictest of
+  `getModerationCeilings()`, including when the profile allows publishing.
+  Non-publish editorial transitions a role grants (`draft`,
+  `submit_for_review`, `restore`, `archive`) and unpublishing are allowed when
+  they sit at or below that ceiling. `hook_entity_field_access` does not
+  enforce the publish gate on `edit`. `hook_entity_presave` keeps a `status=0`
+  backstop for unvalidated saves (custom code, Drush). A human publisher
+  publishes.
 - **Scheduled publishing (#3627557).** With Scheduler Content Moderation
   Integration (SCMI) installed, `mcp_sentinel.scheduled_publish_gate`
   (`McpScheduledPublishGate`) replaces SCMI's three permission checks with
