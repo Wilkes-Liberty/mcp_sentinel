@@ -47,7 +47,7 @@ final class McpChartRenderer {
    *
    * Without #height or #width charts_chartjs adds no sizing wrapper, so the
    * canvas takes its parent's width and a pie becomes a full-width square.
-   * Keep in step with the canvas max-height in css/dashboard.css.
+   * Keep in step with the canvas max-height in css/charts.css.
    */
   public const CHART_HEIGHT = 200;
 

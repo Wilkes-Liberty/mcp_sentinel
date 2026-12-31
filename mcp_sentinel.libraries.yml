@@ -5,6 +5,22 @@ admin:
     theme:
       css/admin.css: {}
 
+banner:
+  css:
+    theme:
+      css/banner.css: {}
+  js:
+    js/banner.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+    - core/drupalSettings
+
+status_strip:
+  css:
+    theme:
+      css/status-strip.css: {}
+
 charts:
   css:
     theme:
@@ -14,13 +30,10 @@ dashboard:
   css:
     theme:
       css/dashboard.css: {}
-  js:
-    js/dashboard.js: {}
   dependencies:
+    - mcp_sentinel/banner
+    - mcp_sentinel/status_strip
     - mcp_sentinel/charts
-    - core/drupal
-    - core/once
-    - core/drupalSettings
 
 sealed_token:
   js:

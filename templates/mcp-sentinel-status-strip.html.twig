@@ -8,6 +8,7 @@
  */
 #}
 {% if strip %}
+{{ attach_library('mcp_sentinel/status_strip') }}
 <div class="mcp-status-strip mcp-status-strip--{{ strip.enabled and strip.ready ? 'ok' : 'warn' }}" data-mcp-status-strip>
   <div class="mcp-status-strip__item">
     <span class="mcp-status-strip__label">{{ 'MCP'|t }}</span>

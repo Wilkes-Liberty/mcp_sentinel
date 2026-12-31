@@ -13,6 +13,7 @@
  *   theme offsets for the navigation sidebar.
  */
 #}
+{{ attach_library('mcp_sentinel/banner') }}
 <div class="mcp-banner-stack{{ sitewide ? ' mcp-banner-stack--sitewide' }}">
 {% for condition in conditions %}
   <div class="mcp-banner mcp-banner--{{ condition.severity }}" data-mcp-banner-key="{{ condition.key }}" role="alert">
