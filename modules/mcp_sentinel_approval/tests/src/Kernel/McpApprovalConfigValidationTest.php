@@ -28,11 +28,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * stored. The executor validates again on approve, because the active
  * configuration can change while a request waits and the merged object is what
  * gets saved.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_approval')]

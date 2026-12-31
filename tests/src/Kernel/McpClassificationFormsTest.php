@@ -21,10 +21,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Operators edit the vocabulary, the classification map (a row editor like
  * the DLP patterns) and the schema label on the settings form, and per-surface
  * ceilings on each policy profile (d.o #3616540 part 2).
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

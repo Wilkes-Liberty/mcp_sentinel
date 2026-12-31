@@ -11,10 +11,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Guard disable is instance-only and PHPUnit-gated.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpPrincipalContextGuard
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpPrincipalContextGuard::class)]
 #[Group('mcp_sentinel')]
@@ -22,9 +18,6 @@ final class McpPrincipalContextGuardTest extends UnitTestCase {
 
   /**
    * Production default is on; disableForTest works under PHPUnit.
-   *
-   * @covers ::required
-   * @covers ::disableForTest
    */
   public function testDisableForTestIsHonouredUnderPhpunit(): void {
     $guard = new McpPrincipalContextGuard();
@@ -43,9 +36,6 @@ final class McpPrincipalContextGuardTest extends UnitTestCase {
 
   /**
    * Weaken flags are independent of disableForTest().
-   *
-   * @covers ::weakenForTest
-   * @covers ::weakened
    */
   public function testWeakenFlagsAreIndependentOfDisable(): void {
     $guard = new McpPrincipalContextGuard();

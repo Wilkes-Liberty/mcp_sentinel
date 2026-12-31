@@ -26,12 +26,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Every sealed-token denial writes one audit_chain row with a reason.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpSealedTokenManager
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpSealedTokenManager::class)]
 #[CoversClass(McpSealedTokenDenialAuditor::class)]
@@ -81,8 +75,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A bearer without the mcs1. prefix is malformed.
-   *
-   * @covers ::verify
    */
   public function testMalformedPrefixWritesDenial(): void {
     $token = 'not-a-sealed-token';
@@ -92,8 +84,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A prefix-bearing bearer with the wrong part count is malformed.
-   *
-   * @covers ::verify
    */
   public function testMalformedPartCountWritesDenial(): void {
     $token = McpSealedTokenManager::PREFIX . 'only.two';
@@ -103,8 +93,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * An empty body part is malformed.
-   *
-   * @covers ::verify
    */
   public function testMalformedEmptyPartWritesDenial(): void {
     $token = McpSealedTokenManager::PREFIX . 'jti..sig';
@@ -114,8 +102,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A signed body missing required claims is malformed.
-   *
-   * @covers ::verify
    */
   public function testMalformedBodyWritesDenial(): void {
     $issued = $this->mint();
@@ -130,8 +116,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A forged HMAC is bad_signature.
-   *
-   * @covers ::verify
    */
   public function testBadSignatureWritesDenial(): void {
     $issued = $this->mint();
@@ -142,8 +126,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A body exp in the past is expired.
-   *
-   * @covers ::verify
    */
   public function testExpiredBodyWritesDenial(): void {
     $issued = $this->mint();
@@ -161,8 +143,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A stored row whose expires is in the past is expired.
-   *
-   * @covers ::verify
    */
   public function testExpiredRowWritesDenial(): void {
     $issued = $this->mint();
@@ -180,8 +160,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A signed jti with no row is unknown_token.
-   *
-   * @covers ::verify
    */
   public function testUnknownTokenWritesDenial(): void {
     $issued = $this->mint();
@@ -200,8 +178,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A revoked row is revoked.
-   *
-   * @covers ::verify
    */
   public function testRevokedWritesDenial(): void {
     $issued = $this->mint();
@@ -218,8 +194,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A stored hash that does not match is hash_mismatch.
-   *
-   * @covers ::verify
    */
   public function testHashMismatchWritesDenial(): void {
     $issued = $this->mint();
@@ -237,8 +211,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A client dropped from the designated list is client_not_designated.
-   *
-   * @covers ::verify
    */
   public function testClientNotDesignatedWritesDenial(): void {
     $issued = $this->mint();
@@ -255,8 +227,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A stored client_id that does not match the body is audience_mismatch.
-   *
-   * @covers ::verify
    */
   public function testAudienceMismatchClientWritesDenial(): void {
     $issued = $this->mint();
@@ -279,8 +249,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A stored uid that does not match the body is audience_mismatch.
-   *
-   * @covers ::verify
    */
   public function testAudienceMismatchUidWritesDenial(): void {
     $issued = $this->mint();
@@ -303,8 +271,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A missing Consumer is consumer_missing.
-   *
-   * @covers ::verify
    */
   public function testConsumerMissingWritesDenial(): void {
     $issued = $this->mint();
@@ -324,8 +290,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * An unpublished Consumer is consumer_unpublished.
-   *
-   * @covers ::verify
    */
   public function testConsumerUnpublishedWritesDenial(): void {
     $issued = $this->mint();
@@ -346,8 +310,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A Consumer reassigned to another owner is owner_mismatch.
-   *
-   * @covers ::verify
    */
   public function testOwnerMismatchWritesDenial(): void {
     $issued = $this->mint();
@@ -376,8 +338,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A missing owner account is account_missing.
-   *
-   * @covers ::verify
    */
   public function testAccountMissingWritesDenial(): void {
     $issued = $this->mint();
@@ -393,8 +353,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A blocked owner account is account_blocked.
-   *
-   * @covers ::verify
    */
   public function testAccountBlockedWritesDenial(): void {
     $issued = $this->mint();
@@ -411,8 +369,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * Authenticate() does not write a second row when verify() already denied.
-   *
-   * @covers \Drupal\mcp_sentinel\Authentication\McpSealedTokenAuthProvider::authenticate
    */
   public function testAuthenticateDoesNotDoubleAuditVerifyDenial(): void {
     $token = McpSealedTokenManager::PREFIX . 'only.two';
@@ -425,8 +381,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A missing account after verify() is account_missing.
-   *
-   * @covers \Drupal\mcp_sentinel\Authentication\McpSealedTokenAuthProvider::authenticate
    */
   public function testAuthenticateAccountMissingWritesDenial(): void {
     $issued = $this->mint();
@@ -457,8 +411,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A blocked account after verify() is account_blocked.
-   *
-   * @covers \Drupal\mcp_sentinel\Authentication\McpSealedTokenAuthProvider::authenticate
    */
   public function testAuthenticateAccountBlockedWritesDenial(): void {
     $issued = $this->mint();
@@ -488,9 +440,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * A throwing audit writer still denies.
-   *
-   * @covers ::verify
-   * @covers \Drupal\mcp_sentinel\Service\McpSealedTokenDenialAuditor::record
    */
   public function testThrowingAuditWriterStillDenies(): void {
     $spy = new TestLogger();
@@ -534,8 +483,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
    *
    * The window is 60 seconds by default
    * (mcp_sentinel.settings:sealed_token_deny_audit_window).
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpSealedTokenDenialAuditor::record
    */
   public function testDenialAuditDedupesWithinWindow(): void {
     $now = (int) $this->container->get('datetime.time')->getRequestTime();
@@ -572,8 +519,6 @@ final class McpSealedTokenDenialAuditTest extends KernelTestBase {
 
   /**
    * Secret material supplied as context is never written.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpSealedTokenDenialAuditor::record
    */
   public function testAuditorDropsSecretContextKeys(): void {
     $token = 'mcs1.this-must-never-be-logged';

@@ -20,11 +20,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * logger.channel.audit_chain as the default and uses audit_chain.stream
  * only when stream_exclude_dblog is set. The spy follows whichever
  * service the installed chain actually uses.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAuditLogger
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(\Drupal\mcp_sentinel\Service\McpAuditLogger::class)]
 #[Group('mcp_sentinel')]
@@ -146,8 +141,6 @@ final class McpSiemStreamingTest extends KernelTestBase {
 
   /**
    * Asserts that no SIEM record is emitted when siem_enabled is FALSE.
-   *
-   * @covers ::log
    */
   public function testNoSiemEmitWhenDisabled(): void {
     $this->config('audit_chain.settings')
@@ -175,8 +168,6 @@ final class McpSiemStreamingTest extends KernelTestBase {
    * - Context contains operation, uid, entity_type, bundle, entity_id,
    *   timestamp, and row_hash.
    * - row_hash is a non-empty string (populated by the hash chain).
-   *
-   * @covers ::log
    */
   public function testSiemEmitOnAuditWrite(): void {
     $this->config('audit_chain.settings')
@@ -225,8 +216,6 @@ final class McpSiemStreamingTest extends KernelTestBase {
    *
    * Also verifies that the row_hash in each SIEM record matches the stored
    * row_hash in the audit log, so SIEM consumers can correlate records.
-   *
-   * @covers ::log
    */
   public function testSiemRecordRowHashMatchesAuditLog(): void {
     $this->config('audit_chain.settings')
@@ -267,8 +256,6 @@ final class McpSiemStreamingTest extends KernelTestBase {
    *
    * When the audit logger short-circuits (audit disabled), no DB row is
    * written and no SIEM record should be emitted.
-   *
-   * @covers ::log
    */
   public function testNoSiemEmitWhenAuditDisabled(): void {
     // Streaming is on at the chain, auditing is off at the MCP policy in front

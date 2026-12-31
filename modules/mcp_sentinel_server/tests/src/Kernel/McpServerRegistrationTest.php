@@ -24,11 +24,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * plugin discovery layer which is provided by the base 'tool' module that is
  * already a hard dependency of mcp_sentinel. The server submodule itself has
  * no install/schema requirements beyond its dependencies.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_server
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_server')]

@@ -16,11 +16,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * My-approvals returns only the acting account's requests, never the payload.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_approval')]

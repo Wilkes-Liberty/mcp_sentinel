@@ -33,11 +33,6 @@ use Psr\Log\LogLevel;
  *
  * The encrypt_test module ships with drupal/encrypt and exposes a
  * test_encryption_method plugin that requires a 16-byte encryption key.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAuditLogger
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(\Drupal\mcp_sentinel\Service\McpAuditLogger::class)]
 #[Group('mcp_sentinel')]
@@ -119,8 +114,6 @@ final class McpAuditEncryptionTest extends KernelTestBase {
    * Covers ::log alone. The encoding moved to audit_chain in 2.0.0, so
    * McpAuditLogger has no encodeMetadata() left to name — the annotation
    * claimed coverage of a method that is not there.
-   *
-   * @covers ::log
    */
   public function testMetadataStoredAsCiphertext(): void {
     $profile_id = $this->createTestEncryptionProfile();
@@ -161,9 +154,6 @@ final class McpAuditEncryptionTest extends KernelTestBase {
 
   /**
    * DecodeMetadata() round-trips through encrypt/decrypt to the original array.
-   *
-   * @covers ::log
-   * @covers ::decodeMetadata
    */
   public function testDecodeMetadataRoundTrips(): void {
     $profile_id = $this->createTestEncryptionProfile();
@@ -204,9 +194,6 @@ final class McpAuditEncryptionTest extends KernelTestBase {
    * The hash chain is computed over the plaintext canonical content BEFORE
    * encryption, so verifyChain() must decrypt via decodeMetadata() and still
    * produce the correct hash.
-   *
-   * @covers ::log
-   * @covers ::verifyChain
    */
   public function testVerifyChainPassesWithEncryption(): void {
     $profile_id = $this->createTestEncryptionProfile();
@@ -242,8 +229,6 @@ final class McpAuditEncryptionTest extends KernelTestBase {
 
   /**
    * Without a profile, metadata is stored as plain JSON (backward compat).
-   *
-   * @covers ::log
    */
   public function testNoEncryptionWhenNoProfileConfigured(): void {
     // Ensure no profile is set (default).
@@ -278,8 +263,6 @@ final class McpAuditEncryptionTest extends KernelTestBase {
    * Simulates the scenario where a site enables encryption after rows were
    * already written in plaintext: decodeMetadata() must still return the
    * correct array for those old rows.
-   *
-   * @covers ::decodeMetadata
    */
   public function testDecodeMetadataFallsBackForPlaintextLegacyRows(): void {
     $db = $this->container->get('database');
@@ -314,8 +297,6 @@ final class McpAuditEncryptionTest extends KernelTestBase {
 
   /**
    * Chain integrity: verifyChain() detects tampering even with encryption on.
-   *
-   * @covers ::verifyChain
    */
   public function testVerifyChainDetectsTamperingWithEncryption(): void {
     $profile_id = $this->createTestEncryptionProfile();
@@ -355,8 +336,6 @@ final class McpAuditEncryptionTest extends KernelTestBase {
    *   (b) The metadata column contains the plaintext JSON (readable via
    *       decodeMetadata()'s plain-JSON fallback).
    *   (c) A warning was emitted to the audit logger channel.
-   *
-   * @covers ::log
    */
   public function testEncryptionFailureWritesPlaintextRowAndEmitsWarning(): void {
     // Create a real profile so audit_chain's encoder gets past the profile-load
@@ -484,9 +463,6 @@ final class McpAuditEncryptionTest extends KernelTestBase {
 
   /**
    * Encrypted rows from multiple log() calls form a valid hash chain.
-   *
-   * @covers ::log
-   * @covers ::verifyChain
    */
   public function testMultipleEncryptedRowsHaveValidChain(): void {
     $profile_id = $this->createTestEncryptionProfile();

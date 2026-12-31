@@ -15,10 +15,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Drush PRE/POST_COMMAND_HOOK open a deny-only overlay per invocation.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Drush\Commands\McpPrincipalContextCommands
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpPrincipalContextCommands::class)]
 #[Group('mcp_sentinel')]
@@ -26,9 +22,6 @@ final class McpPrincipalContextDrushCommandsTest extends UnitTestCase {
 
   /**
    * PreCommand and postCommand wrap one invocation's deny-only overlay.
-   *
-   * @covers ::preCommand
-   * @covers ::postCommand
    */
   public function testHooksOpenDenyOnlyOverlay(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());
@@ -43,9 +36,6 @@ final class McpPrincipalContextDrushCommandsTest extends UnitTestCase {
 
   /**
    * A second Drush invocation enters and leaves its own scope.
-   *
-   * @covers ::preCommand
-   * @covers ::postCommand
    */
   public function testSecondInvocationDoesNotThrowResealRefused(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());
@@ -66,8 +56,6 @@ final class McpPrincipalContextDrushCommandsTest extends UnitTestCase {
    * DrupalBoot8::addDrupalModuleDrushCommands() constructs this class,
    * and POST_COMMAND_HOOK fires on that new instance. Throwing here
    * is what made `drush user:login` exit 1 after a successful read.
-   *
-   * @covers ::postCommand
    */
   public function testUserLoginDispatchPostWithoutPreIsNoOp(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());
@@ -79,9 +67,6 @@ final class McpPrincipalContextDrushCommandsTest extends UnitTestCase {
 
   /**
    * A second post-command hook after a closed pair is a no-op.
-   *
-   * @covers ::preCommand
-   * @covers ::postCommand
    */
   public function testExtraPostCommandAfterPairIsNoOp(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());
@@ -94,9 +79,6 @@ final class McpPrincipalContextDrushCommandsTest extends UnitTestCase {
 
   /**
    * Nested preCommand() calls each get a matching postCommand() close.
-   *
-   * @covers ::preCommand
-   * @covers ::postCommand
    */
   public function testNestedPreCommandClosesEveryHandle(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());

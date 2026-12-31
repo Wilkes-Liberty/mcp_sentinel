@@ -25,12 +25,6 @@ use Psr\Log\LoggerInterface;
  * (20 in 300 s) must count the suppressed repeats. A throwing
  * fallback logger must not drop that count. A failed audit write
  * still denies.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpSealedTokenDenialAuditor
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpSealedTokenDenialAuditor::class)]
 #[Group('mcp_sentinel')]
@@ -84,8 +78,6 @@ final class McpSealedTokenDenialStormTest extends KernelTestBase {
 
   /**
    * A flood of suppressed sealed denials trips the shipped storm.
-   *
-   * @covers ::record
    */
   public function testSuppressedFloodTripsStorm(): void {
     $this->flood($this->auditor(), self::STORM_THRESHOLD);
@@ -98,8 +90,6 @@ final class McpSealedTokenDenialStormTest extends KernelTestBase {
 
   /**
    * One below the shipped threshold does not fire.
-   *
-   * @covers ::record
    */
   public function testBelowThresholdDoesNotTripStorm(): void {
     $this->flood($this->auditor(), self::STORM_THRESHOLD - 1);
@@ -112,8 +102,6 @@ final class McpSealedTokenDenialStormTest extends KernelTestBase {
 
   /**
    * A throwing fallback logger still records volume and denies.
-   *
-   * @covers ::record
    */
   public function testThrowingFallbackLoggerStillRecords(): void {
     $logger = $this->createMock(LoggerInterface::class);
@@ -149,9 +137,6 @@ final class McpSealedTokenDenialStormTest extends KernelTestBase {
 
   /**
    * N sequential suppressed records yield exactly N.
-   *
-   * @covers ::record
-   * @covers ::suppressedVolume
    */
   public function testSequentialSuppressedRecordsYieldExactCount(): void {
     $n = 12;
@@ -171,8 +156,6 @@ final class McpSealedTokenDenialStormTest extends KernelTestBase {
 
   /**
    * Volume writes do not touch site state.
-   *
-   * @covers ::record
    */
   public function testVolumeDoesNotWriteState(): void {
     $real = $this->container->get('state');
@@ -220,8 +203,6 @@ final class McpSealedTokenDenialStormTest extends KernelTestBase {
 
   /**
    * A throwing volume store cannot escape record() and still denies.
-   *
-   * @covers ::record
    */
   public function testThrowingVolumeStoreStillDenies(): void {
     $database = $this->createMock(Connection::class);

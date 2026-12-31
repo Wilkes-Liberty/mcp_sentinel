@@ -12,10 +12,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Composition rules for matching policy profiles.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpPolicyComposer
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpPolicyComposer::class)]
 #[Group('mcp_sentinel')]
@@ -23,8 +19,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * An empty set cannot be composed.
-   *
-   * @covers ::compose
    */
   public function testComposeRejectsEmptySet(): void {
     $this->expectException(\InvalidArgumentException::class);
@@ -34,8 +28,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * Writer plus config-auditor roles union content writes and config read.
-   *
-   * @covers ::compose
    */
   public function testWriterAndAuditorUnionAllows(): void {
     $writer = $this->profile('content_writer', [
@@ -73,8 +65,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * An explicit deny in any matched profile wins over allows in the others.
-   *
-   * @covers ::compose
    */
   public function testDenyWinsAcrossProfiles(): void {
     $writer = $this->profile('content_writer', [
@@ -126,8 +116,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * Every matched ceiling survives composition, whatever the weights.
-   *
-   * @covers ::compose
    */
   public function testEveryModerationCeilingIsKept(): void {
     $reviewer = $this->profile('reviewer', [
@@ -147,8 +135,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * A single profile's gates pass through unchanged.
-   *
-   * @covers ::compose
    */
   public function testSingleProfileIsUnchanged(): void {
     $profile = $this->profile('content_writer', [
@@ -173,9 +159,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * Input order does not change the composed id or matched ids.
-   *
-   * @covers ::compose
-   * @covers ::sortProfiles
    */
   public function testOrderingIsDeterministic(): void {
     $a = $this->profile('alpha', ['getWeight' => 10, 'allowsWrite' => TRUE]);
@@ -192,8 +175,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * Higher weight sorts first; equal weights break on the profile id.
-   *
-   * @covers ::sortProfiles
    */
   public function testSortProfilesWeightThenId(): void {
     $low = $this->profile('zeta', ['getWeight' => 1]);
@@ -205,8 +186,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * Empty allowlist intersections fail closed instead of meaning "all".
-   *
-   * @covers ::compose
    */
   public function testEmptyAllowlistIntersectionFailsClosed(): void {
     $nodes = $this->profile('nodes', [
@@ -230,8 +209,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * An unrestricted allowlist does not wipe a restricted partner.
-   *
-   * @covers ::compose
    */
   public function testUnrestrictedAllowlistDoesNotWiden(): void {
     $open = $this->profile('open', [
@@ -249,8 +226,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * Config write is the union; schemaless write still requires every profile.
-   *
-   * @covers ::compose
    */
   public function testConfigWriteUnionAndSchemalessAnd(): void {
     $writer = $this->profile('writer', [
@@ -271,8 +246,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
    *
    * Classification ranks lowest first: public is a tighter cap than
    * restricted. Picking the highest index would fail open.
-   *
-   * @covers ::compose
    */
   public function testEgressCeilingPicksMostRestrictive(): void {
     $low = $this->profile('low', [
@@ -294,8 +267,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
    *
    * Highest weight is restricted. First-wins would pick it. Treating []
    * as DEFAULT_LABELS ranks the same way as enforcement.
-   *
-   * @covers ::compose
    */
   public function testEmptyVocabularyFailsClosed(): void {
     $open = $this->profile('open', [
@@ -312,8 +283,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * An unknown ceiling is stricter than every known label, including public.
-   *
-   * @covers ::compose
    */
   public function testUnknownCeilingBeatsPublic(): void {
     $known = $this->profile('known', [
@@ -331,8 +300,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * Audit fields omit matched_profiles for a single stored profile.
-   *
-   * @covers ::auditFields
    */
   public function testAuditFieldsSingleProfile(): void {
     $profile = $this->createMock(McpPolicyProfileInterface::class);
@@ -346,8 +313,6 @@ final class McpPolicyComposerTest extends UnitTestCase {
 
   /**
    * Audit fields name every matched source when the view is composed.
-   *
-   * @covers ::auditFields
    */
   public function testAuditFieldsComposedProfile(): void {
     $profile = $this->createMock(McpPolicyProfileInterface::class);

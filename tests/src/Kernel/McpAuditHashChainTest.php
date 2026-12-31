@@ -15,11 +15,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for the tamper-evident audit log hash chain.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAuditLogger
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(\Drupal\mcp_sentinel\Service\McpAuditLogger::class)]
 #[Group('mcp_sentinel')]
@@ -67,9 +62,6 @@ final class McpAuditHashChainTest extends KernelTestBase {
 
   /**
    * Asserts that three sequential log entries form a valid hash chain.
-   *
-   * @covers ::log
-   * @covers ::verifyChain
    */
   public function testHashChainLinking(): void {
     $logger = $this->container->get('mcp_sentinel.audit_logger');
@@ -132,9 +124,6 @@ final class McpAuditHashChainTest extends KernelTestBase {
    *
    * The canonical payload now includes entity_label, ip_address, and
    * user_agent in fixed key order (FIX I2).
-   *
-   * @covers ::log
-   * @covers ::verifyChain
    */
   public function testHashRecomputation(): void {
     $logger = $this->container->get('mcp_sentinel.audit_logger');
@@ -210,9 +199,6 @@ final class McpAuditHashChainTest extends KernelTestBase {
 
   /**
    * Hash chain covers metadata.explain and metadata.rule (DEV-966).
-   *
-   * @covers ::log
-   * @covers ::verifyChain
    */
   public function testVerifyChainCoversExplainAndRuleKeys(): void {
     $logger = $this->container->get('mcp_sentinel.audit_logger');
@@ -250,8 +236,6 @@ final class McpAuditHashChainTest extends KernelTestBase {
 
   /**
    * Asserts that verifyChain() returns ok=TRUE for an untampered log.
-   *
-   * @covers ::verifyChain
    */
   public function testVerifyChainOkOnCleanLog(): void {
     $logger = $this->container->get('mcp_sentinel.audit_logger');
@@ -270,8 +254,6 @@ final class McpAuditHashChainTest extends KernelTestBase {
    *
    * Tampering a row's metadata makes the stored row_hash no longer match the
    * recomputed hash, so verifyChain() must report ok=FALSE and the correct id.
-   *
-   * @covers ::verifyChain
    */
   public function testVerifyChainDetectsTampering(): void {
     $logger = $this->container->get('mcp_sentinel.audit_logger');
@@ -301,8 +283,6 @@ final class McpAuditHashChainTest extends KernelTestBase {
 
   /**
    * Asserts that verifyChain() returns ok=TRUE on an empty log.
-   *
-   * @covers ::verifyChain
    */
   public function testVerifyChainOkOnEmptyLog(): void {
     $logger = $this->container->get('mcp_sentinel.audit_logger');
@@ -317,8 +297,6 @@ final class McpAuditHashChainTest extends KernelTestBase {
    * Rows written before update_10003 have NULL prev_hash and NULL row_hash.
    * verifyChain() must skip them and treat the first chained row after the gap
    * as the start of a fresh chain segment (its prev_hash is also NULL/empty).
-   *
-   * @covers ::verifyChain
    */
   public function testVerifyChainSkipsPreUpdateNullHashRows(): void {
     $db = $this->container->get('database');
@@ -354,8 +332,6 @@ final class McpAuditHashChainTest extends KernelTestBase {
 
   /**
    * FIX C1: verifyChain() with only pre-update NULL-hash rows returns ok=TRUE.
-   *
-   * @covers ::verifyChain
    */
   public function testVerifyChainAllNullHashRowsOk(): void {
     $db = $this->container->get('database');
@@ -383,9 +359,6 @@ final class McpAuditHashChainTest extends KernelTestBase {
    * verifies:
    * 1. verifyChain() passes (the service reads the same key for verify).
    * 2. The stored row_hash equals hash_hmac('sha256', prev.'|'.canonical, key).
-   *
-   * @covers ::log
-   * @covers ::verifyChain
    */
   public function testHmacKeyedHashChain(): void {
     $key_value = 'audit-test-secret-key-xK9m';
@@ -495,8 +468,6 @@ final class McpAuditHashChainTest extends KernelTestBase {
 
   /**
    * FIX C2: verifyChain() detects tampering even with an HMAC key configured.
-   *
-   * @covers ::verifyChain
    */
   public function testHmacKeyedChainDetectsTampering(): void {
     $key_value = 'tamper-detect-key-v2';

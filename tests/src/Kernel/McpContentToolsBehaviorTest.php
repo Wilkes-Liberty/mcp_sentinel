@@ -28,10 +28,6 @@ use Symfony\Component\HttpFoundation\Request;
  *   returns ungoverned notice when profile is NULL.
  * - McpSiteContextTool: returns sanitized schema (no Drupal core version);
  *   governance respected — ungoverned account still calls the tool.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

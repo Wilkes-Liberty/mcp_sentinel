@@ -25,9 +25,6 @@ use Psr\Http\Message\ResponseInterface;
  * The node edit form saves a draft once: each changed paragraph becomes a new
  * non-default revision and the draft points at it, while the live revision
  * keeps its pins. These tests hold the draft endpoint to the same result.
- *
- * @group mcp_sentinel
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

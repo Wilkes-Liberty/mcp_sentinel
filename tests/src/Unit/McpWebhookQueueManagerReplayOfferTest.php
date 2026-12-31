@@ -11,10 +11,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Delivery-log Replay is offered for failed or sent rows only.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpWebhookQueueManager
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpWebhookQueueManager::class)]
 #[Group('mcp_sentinel')]
@@ -26,9 +22,6 @@ final class McpWebhookQueueManagerReplayOfferTest extends UnitTestCase {
    * Pins canOfferReplay() and isReplayBlockedStatus(). An
    * inline status list in the listing controller is caught
    * by McpWebhookDeliveryLogTest::linkNotExists('Replay').
-   *
-   * @covers ::canOfferReplay
-   * @covers ::isReplayBlockedStatus
    */
   public function testCanOfferReplayHidesHeldAndDiscarded(): void {
     $this->assertFalse(

@@ -13,10 +13,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * Lives in Kernel so a failing scan cannot skip the rest of the Kernel
  * suite (Unit runs first under set -euo pipefail).
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

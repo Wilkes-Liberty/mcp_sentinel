@@ -28,10 +28,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *    becomes governed.
  *  - The same after a type is denied or a field redacted in the profile.
  *  - One access hook returns a tag that no profile save invalidates.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

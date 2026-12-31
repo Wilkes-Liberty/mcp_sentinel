@@ -36,10 +36,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  * and writable only by that tenant. Another tenant is refused with no
  * stored change. An entity with no ownership row keeps its existing
  * access. The user entity is not owned this way.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

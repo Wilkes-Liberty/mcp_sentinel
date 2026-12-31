@@ -35,10 +35,6 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * Deny-path tests fail when the guard is disabled via
  * McpPrincipalContextGuard::disableForTest() and pass when it is on.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

@@ -12,8 +12,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the reusable in-form multi-row list editor trait.
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

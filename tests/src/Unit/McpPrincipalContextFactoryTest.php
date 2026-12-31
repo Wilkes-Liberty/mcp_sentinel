@@ -28,10 +28,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Token-only factory: no Drupal uid or client_id identity fallback.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpPrincipalContextFactory
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpPrincipalContextFactory::class)]
 #[Group('mcp_sentinel')]
@@ -41,8 +37,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * Subject is token sub only; uid and client_id are not identity.
-   *
-   * @covers ::fromRequest
    */
   public function testSubjectAndAzpComeOnlyFromTokenClaims(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -77,8 +71,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * Token id is jti only; the bearer is never stored on the context.
-   *
-   * @covers ::fromRequest
    */
   public function testTokenIdComesFromJtiClaim(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -102,8 +94,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * A missing sub is empty; Drupal uid is never substituted.
-   *
-   * @covers ::fromRequest
    */
   public function testMissingSubDoesNotFallBackToUid(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -126,8 +116,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * The act.subject claim alone does not populate the chain.
-   *
-   * @covers ::fromRequest
    */
   public function testActSubjectIsNotAnActor(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -151,8 +139,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * A sealed-token HTTP call is a network surface (tenant required).
-   *
-   * @covers ::fromRequest
    */
   public function testSealedTokenHttpIsNetwork(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -176,8 +162,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * Paladin claims are not sealed-token provenance.
-   *
-   * @covers ::fromRequest
    */
   public function testPaladinClaimsAreNotSealedTokenProvenance(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -201,8 +185,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * An unmarked request is empty, not role fallback.
-   *
-   * @covers ::fromRequest
    */
   public function testUnmarkedRequestIsEmptyNotRoleFallback(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -220,8 +202,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * Readiness-stamped fallback is the only unmarked-token role source.
-   *
-   * @covers ::fromRequest
    */
   public function testFallbackAttributeIsRoleFallback(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -244,8 +224,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
    *
    * The mcp_sentinel_test module is the only reader. A stamped fallback
    * without that module stays empty.
-   *
-   * @covers ::fromRequest
    */
   public function testProductionIgnoresSettingsTestPrincipal(): void {
     new Settings([
@@ -270,8 +248,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * The test-module hook supplies claims after fallback is stamped.
-   *
-   * @covers ::fromRequest
    */
   public function testAuthExtensionSuppliesFallbackClaims(): void {
     new Settings([
@@ -306,8 +282,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * Production does not consult the hook without the fallback stamp.
-   *
-   * @covers ::fromRequest
    */
   public function testAuthExtensionIgnoredWithoutFallbackStamp(): void {
     new Settings([]);
@@ -329,8 +303,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * Production does not consult the hook on a proxied hop.
-   *
-   * @covers ::fromRequest
    */
   public function testAuthExtensionIgnoredWhenProxied(): void {
     new Settings([]);
@@ -357,8 +329,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * The hook cannot inject scopes, act, or client_id.
-   *
-   * @covers ::fromRequest
    */
   public function testAuthExtensionCannotSupplyScopesOrAct(): void {
     new Settings([]);
@@ -385,8 +355,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * A production process without the settings.php flag ignores the hook.
-   *
-   * @covers ::fromRequest
    */
   public function testAuthExtensionIgnoredWhenFallbackNotPermitted(): void {
     new Settings([]);
@@ -410,8 +378,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * The fixture marker is honoured under PHPUnit.
-   *
-   * @covers ::fromRequest
    */
   public function testFixtureAttributeIsFixtureUnderPhpUnit(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -429,8 +395,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * A wired foreign object is ignored when the module handler is live.
-   *
-   * @covers ::trustedAuthExtension
    */
   public function testWiredForeignExtensionIsIgnored(): void {
     new Settings([]);
@@ -461,8 +425,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * Ownership is the test-module path, not a namespace prefix.
-   *
-   * @covers ::classOwnedByTestModule
    */
   public function testOwnershipIsPathNotNamespace(): void {
     $this->loadNsSpoofClass();
@@ -482,8 +444,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * Extra keys from an admitted hook write claims_stripped.
-   *
-   * @covers ::fromRequest
    */
   public function testAuthExtensionStrippedClaimsAreAudited(): void {
     new Settings([]);
@@ -519,8 +479,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * A foreign hook writes refused when the module handler is live.
-   *
-   * @covers ::trustedAuthExtension
    */
   public function testWiredForeignExtensionWritesRefusedAudit(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -553,8 +511,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * A NULL handler does not honour the hook and writes refused.
-   *
-   * @covers ::trustedAuthExtension
    */
   public function testNullModuleHandlerRefusesAndAudits(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -584,8 +540,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * A nested fixture module wins over the parent tree.
-   *
-   * @covers ::providerFromModuleMap
    */
   public function testProviderPrefersLongestModulePrefix(): void {
     $this->loadNsSpoofClass();
@@ -614,9 +568,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
    *
    * Ownership is classOwnedByTestModule() against that map.
    * A throw there must not escape the constructor (no 500).
-   *
-   * @covers ::trustedAuthExtension
-   * @covers ::classOwnedByTestModule
    */
   public function testThrowingContainerModulesRefusesAndAudits(): void {
     $had = \Drupal::hasContainer();
@@ -668,8 +619,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * A throwing handler does not escape the constructor and writes refused.
-   *
-   * @covers ::trustedAuthExtension
    */
   public function testThrowingModuleHandlerRefusesAndAudits(): void {
     $oauth = $this->createMock(McpOauthContext::class);
@@ -705,8 +654,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * Runtime ownership is the test-module path, not a namespace prefix.
-   *
-   * @covers ::trustedAuthExtension
    */
   public function testRuntimeOwnershipIsPathNotNamespace(): void {
     $this->loadNsSpoofClass();
@@ -729,9 +676,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * A sibling mcp_sentinel_test* directory is not the test module.
-   *
-   * @covers ::classOwnedByTestModule
-   * @covers ::trustedAuthExtension
    */
   public function testSiblingTestModuleDirectoryIsNotOwned(): void {
     $this->loadSibClass();
@@ -760,8 +704,6 @@ final class McpPrincipalContextFactoryTest extends UnitTestCase {
 
   /**
    * A throwing logger still leaves the hook ignored.
-   *
-   * @covers ::trustedAuthExtension
    */
   public function testThrowingAuditLoggerStillDenies(): void {
     $oauth = $this->createMock(McpOauthContext::class);

@@ -20,10 +20,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * A deny writes one HMAC row, even when more than one gate fires.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

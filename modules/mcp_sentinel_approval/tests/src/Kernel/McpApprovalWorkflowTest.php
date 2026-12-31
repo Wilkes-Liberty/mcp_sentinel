@@ -25,11 +25,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * delete creates a pending request and does NOT delete the target; and that
  * approving the request deletes the target, marks the request approved, and
  * writes an audit row for the decision.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_approval')]

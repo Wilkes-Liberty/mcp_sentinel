@@ -19,11 +19,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * The regression these lock down: a raw statement runs underneath the entity
  * API, so denied_entity_types and redacted_fields never execute on its path.
  * Each test names a statement that reached data the profile forbids.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpRawSqlGuard
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpRawSqlGuard::class)]
 #[Group('mcp_sentinel')]
@@ -201,8 +196,6 @@ final class McpRawSqlGuardTest extends KernelTestBase {
    *   The statement.
    * @param string $because
    *   What the case is guarding against.
-   *
-   * @dataProvider unanalysableStatements
    */
   #[DataProvider('unanalysableStatements')]
   public function testUnanalysableStatementsAreRefused(string $sql, string $because): void {
@@ -335,8 +328,6 @@ final class McpRawSqlGuardTest extends KernelTestBase {
    * passes governance cannot execute on a site with a table prefix -- and a
    * hand-prefixed one is refused as an unknown table, so no input works at all.
    * This rewrite is what makes the two agree.
-   *
-   * @covers ::braceKnownTables
    */
   public function testEntityTablesAreBracedForPrefixing(): void {
     $this->assertSame(
@@ -355,8 +346,6 @@ final class McpRawSqlGuardTest extends KernelTestBase {
    * Literals are blanked by normalise() before the allowlist check, so the
    * rewrite has to treat them the same way or it would insert a brace into the
    * middle of a string the caller typed.
-   *
-   * @covers ::braceKnownTables
    */
   public function testLiteralsAreNotBraced(): void {
     $this->assertSame(
@@ -373,8 +362,6 @@ final class McpRawSqlGuardTest extends KernelTestBase {
    * Returning the original would run an unbraced name against a prefixed site
    * and fail confusingly -- and, worse, would mean a governed statement
    * executing against a name the rewrite never confirmed.
-   *
-   * @covers ::braceKnownTables
    */
   public function testTableThatCannotBeBracedFailsClosed(): void {
     $this->assertNull($this->guard->braceKnownTables('SELECT nid FROM "node_field_data"'));
@@ -385,8 +372,6 @@ final class McpRawSqlGuardTest extends KernelTestBase {
    *
    * These are refused by check() long before the rewrite runs; this pins that
    * the rewrite itself invents nothing.
-   *
-   * @covers ::braceKnownTables
    */
   public function testNonEntityTablesAreNotBraced(): void {
     $this->assertSame(

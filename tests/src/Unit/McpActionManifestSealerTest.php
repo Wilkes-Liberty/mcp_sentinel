@@ -22,10 +22,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Sealing and verification against the audit-chain signing key.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpActionManifestSealer
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpActionManifestSealer::class)]
 #[Group('mcp_sentinel')]

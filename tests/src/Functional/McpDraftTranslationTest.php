@@ -21,9 +21,6 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * Verifies governed draft translation against real JSON:API storage.
- *
- * @group mcp_sentinel
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

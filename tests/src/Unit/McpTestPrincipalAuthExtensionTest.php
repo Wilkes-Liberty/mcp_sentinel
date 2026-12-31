@@ -18,10 +18,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Test-module principal hook: fallback claims and claimless deferral.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel_test\Service\McpTestPrincipalAuthExtension
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpTestPrincipalAuthExtension::class)]
 #[CoversClass(McpTestExtraClaimsPrincipalAuthExtension::class)]
@@ -38,8 +34,6 @@ final class McpTestPrincipalAuthExtensionTest extends UnitTestCase {
 
   /**
    * Stamped requests with no proxy headers receive the settings.php principal.
-   *
-   * @covers ::fallbackClaims
    */
   public function testFallbackClaimsAfterStamp(): void {
     new Settings([
@@ -78,8 +72,6 @@ final class McpTestPrincipalAuthExtensionTest extends UnitTestCase {
 
   /**
    * Missing settings.php principal stays empty (fail closed).
-   *
-   * @covers ::fallbackClaims
    */
   public function testFallbackClaimsEmptyWithoutMap(): void {
     $extension = new McpTestPrincipalAuthExtension();
@@ -90,8 +82,6 @@ final class McpTestPrincipalAuthExtensionTest extends UnitTestCase {
 
   /**
    * Claimless requests defer; a bearer or marked request does not.
-   *
-   * @covers ::deferClaimlessSeal
    */
   public function testDeferClaimlessSeal(): void {
     $extension = new McpTestPrincipalAuthExtension();
@@ -120,9 +110,6 @@ final class McpTestPrincipalAuthExtensionTest extends UnitTestCase {
    *
    * Fails if the test-run gate is removed: module presence must not
    * admit a principal on a live site.
-   *
-   * @covers ::fallbackClaims
-   * @covers ::deferClaimlessSeal
    */
   public function testRefusesOutsideTestRun(): void {
     new Settings([

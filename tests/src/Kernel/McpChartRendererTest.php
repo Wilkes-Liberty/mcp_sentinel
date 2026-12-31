@@ -15,7 +15,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * inline-SVG fallback and empty-state branches. The drupal/charts branch is
  * asserted in an optional, skip-guarded test when the module is installed.
  *
- * @group mcp_sentinel
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpChartRenderer
  */
 #[Group('mcp_sentinel')]

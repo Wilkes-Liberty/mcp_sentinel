@@ -23,11 +23,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * This test exercises the log() write path with a TranslatableMarkup label and
  * asserts the row is written with the label stored as the rendered string.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAuditLogger
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(\Drupal\mcp_sentinel\Service\McpAuditLogger::class)]
 #[Group('mcp_sentinel')]
@@ -75,8 +70,6 @@ final class McpAuditLabelTest extends KernelTestBase {
 
   /**
    * A TranslatableMarkup label is stored as its rendered string (no TypeError).
-   *
-   * @covers ::log
    */
   public function testLogStoresTranslatableMarkupLabelAsString(): void {
     $label = new TranslatableMarkup('Some @x label', ['@x' => 'config']);

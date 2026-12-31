@@ -25,11 +25,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * replayed and has to hold the real values, and a plain payload column kept for
  * display. The second copy must not hold a secret, and withholding it must not
  * change what gets applied on approve.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_approval')]

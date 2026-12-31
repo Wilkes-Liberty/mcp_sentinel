@@ -21,10 +21,6 @@ use Symfony\Component\DependencyInjection\ContainerBuilder as SymfonyContainerBu
 
 /**
  * Late compiler pass strips a re-added principal-auth hook.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\McpSentinelServiceProvider
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpSentinelServiceProvider::class)]
 #[Group('mcp_sentinel')]
@@ -34,8 +30,6 @@ final class McpSentinelServiceProviderTest extends UnitTestCase {
 
   /**
    * A later alter() re-add is stripped after every module alter().
-   *
-   * @covers ::process
    */
   public function testLateReAddIsStripped(): void {
     $container = $this->containerWithoutTestModule();
@@ -59,8 +53,6 @@ final class McpSentinelServiceProviderTest extends UnitTestCase {
 
   /**
    * A foreign class on the namespaced id is stripped.
-   *
-   * @covers ::process
    */
   public function testForeignClassOnNamespacedIdIsStripped(): void {
     $container = new ContainerBuilder();
@@ -79,8 +71,6 @@ final class McpSentinelServiceProviderTest extends UnitTestCase {
 
   /**
    * A foreign alias on the namespaced id is stripped.
-   *
-   * @covers ::process
    */
   public function testForeignAliasOnNamespacedIdIsStripped(): void {
     $container = new ContainerBuilder();
@@ -104,8 +94,6 @@ final class McpSentinelServiceProviderTest extends UnitTestCase {
 
   /**
    * The guard registers at TYPE_BEFORE_OPTIMIZATION / -1000.
-   *
-   * @covers ::register
    */
   public function testGuardPassRunsBeforeOptimization(): void {
     $container = new ContainerBuilder();
@@ -125,8 +113,6 @@ final class McpSentinelServiceProviderTest extends UnitTestCase {
 
   /**
    * A non-Drupal builder is a programming error.
-   *
-   * @covers ::process
    */
   public function testProcessRejectsNonDrupalBuilder(): void {
     $this->expectException(\LogicException::class);
@@ -135,8 +121,6 @@ final class McpSentinelServiceProviderTest extends UnitTestCase {
 
   /**
    * The owned test-module class is kept.
-   *
-   * @covers ::process
    */
   public function testOwnedTestModuleDefinitionIsKept(): void {
     $container = new ContainerBuilder();
@@ -158,8 +142,6 @@ final class McpSentinelServiceProviderTest extends UnitTestCase {
 
   /**
    * A Drupal\mcp_sentinel_test\ class from a foreign path is stripped.
-   *
-   * @covers ::process
    */
   public function testForeignPathTestNamespaceClassIsStripped(): void {
     $this->loadNsSpoofClass();
@@ -179,9 +161,6 @@ final class McpSentinelServiceProviderTest extends UnitTestCase {
 
   /**
    * A same-type pass at -1 runs before the guard at -1000 and is stripped.
-   *
-   * @covers ::register
-   * @covers ::process
    */
   public function testGuardPassOutrunsSameTypeNegativePriority(): void {
     $container = new ContainerBuilder();

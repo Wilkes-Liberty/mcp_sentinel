@@ -30,10 +30,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * commit vetoes the mutation — never best-effort logging, and never a fall
  * back to unkeyed integrity. The veto itself leaves a (rollback-surviving)
  * refusal row, because a refusal that vanishes reads as "nothing happened".
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

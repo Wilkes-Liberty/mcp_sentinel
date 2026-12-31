@@ -37,10 +37,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *  - Another module's allow for the field skips the redaction.
  *  - A cached answer outlives a change of the profile.
  *  - The fix refuses paths the profile permits, or an ungoverned request.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

@@ -27,11 +27,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
  * GraphQL Errors hide the [rule:] explainer (DEV-966).
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_graphql
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_graphql')]

@@ -16,11 +16,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Pending approval-request insert used by both destructive subscribers.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel_approval\Service\McpApprovalRequestRecorder
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
  */
 #[CoversClass(McpApprovalRequestRecorder::class)]
 #[Group('mcp_sentinel')]
@@ -29,8 +24,6 @@ final class McpApprovalRequestRecorderTest extends UnitTestCase {
 
   /**
    * A successful insert returns the saved request.
-   *
-   * @covers ::record
    */
   public function testRecordReturnsSavedRequest(): void {
     $account = $this->createMock(AccountInterface::class);
@@ -77,8 +70,6 @@ final class McpApprovalRequestRecorderTest extends UnitTestCase {
 
   /**
    * A storage failure is logged and returns NULL so the caller still vetoes.
-   *
-   * @covers ::record
    */
   public function testRecordFailureLogsAndReturnsNull(): void {
     $account = $this->createMock(AccountInterface::class);

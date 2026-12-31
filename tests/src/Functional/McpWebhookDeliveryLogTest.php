@@ -11,8 +11,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Tests the webhook delivery log listing page and replay action.
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]

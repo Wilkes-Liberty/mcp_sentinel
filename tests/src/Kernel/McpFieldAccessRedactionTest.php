@@ -38,10 +38,6 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * The test invokes hook_entity_field_access() indirectly via
  * entity::access('view') to exercise the real Drupal access gate.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[CoversFunction('mcp_sentinel_entity_field_access')]

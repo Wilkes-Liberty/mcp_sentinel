@@ -27,10 +27,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * forbidden with the stable code classification_egress_denied and a bounded
  * evidence row; the same read under a sufficient ceiling is unchanged. Hard
  * P0.4 denies keep winning, and every case is proven in both directions.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

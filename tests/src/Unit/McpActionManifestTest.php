@@ -12,10 +12,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Canonical encoding and claim-shape rules for action manifests.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Value\McpActionManifest
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpActionManifest::class)]
 #[CoversClass(McpCanonicalJson::class)]
@@ -115,9 +111,6 @@ final class McpActionManifestTest extends UnitTestCase {
 
   /**
    * Manifest normalize matches McpCanonicalJson on maps and scalars.
-   *
-   * @covers ::normalize
-   * @covers \Drupal\mcp_sentinel\Value\McpCanonicalJson::normalize
    */
   public function testNormalizeAgreesWithCanonicalJson(): void {
     $cases = [
@@ -146,8 +139,6 @@ final class McpActionManifestTest extends UnitTestCase {
 
   /**
    * The sorter lives in McpCanonicalJson; this class must not copy it.
-   *
-   * @covers ::normalize
    */
   public function testNormalizeDoesNotCopyTheSorter(): void {
     $file = (new \ReflectionClass(McpActionManifest::class))->getFileName();
@@ -160,8 +151,6 @@ final class McpActionManifestTest extends UnitTestCase {
 
   /**
    * An acyclic nest deeper than MAX_DEPTH is rejected.
-   *
-   * @covers ::normalize
    */
   public function testNormalizeRejectsGraphDeeperThanMaxDepth(): void {
     $value = 'leaf';
@@ -175,8 +164,6 @@ final class McpActionManifestTest extends UnitTestCase {
 
   /**
    * A nest of exactly MAX_DEPTH arrays is accepted.
-   *
-   * @covers ::normalize
    */
   public function testNormalizeAcceptsGraphAtMaxDepth(): void {
     $value = 'leaf';
@@ -196,8 +183,6 @@ final class McpActionManifestTest extends UnitTestCase {
    * A manifest wider than MAX_NODES still matches the shared helper.
    *
    * Node and byte budgets are identity-only.
-   *
-   * @covers ::normalize
    */
   public function testNormalizeAcceptsManifestWiderThanNodeBudget(): void {
     $arguments = [];
@@ -213,8 +198,6 @@ final class McpActionManifestTest extends UnitTestCase {
 
   /**
    * A 70 KiB argument string still matches the shared helper.
-   *
-   * @covers ::normalize
    */
   public function testNormalizeAcceptsManifestStringOverByteBudget(): void {
     $value = ['arguments' => ['blob' => str_repeat('x', 70 * 1024)]];
@@ -226,9 +209,6 @@ final class McpActionManifestTest extends UnitTestCase {
 
   /**
    * Canonical JSON bytes are pinned so a sorter drift fails this test.
-   *
-   * @covers ::canonicalJson
-   * @covers ::normalize
    */
   public function testCanonicalJsonBytesArePinned(): void {
     $this->assertSame(

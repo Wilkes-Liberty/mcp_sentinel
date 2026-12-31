@@ -12,10 +12,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Kill-block TTL default and 7 d refuse-not-clamp (DEV-846).
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Value\McpKillTtl
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpKillTtl::class)]
 #[Group('mcp_sentinel')]
@@ -23,8 +19,6 @@ final class McpKillTtlTest extends UnitTestCase {
 
   /**
    * NULL request uses the 24 h default.
-   *
-   * @covers ::resolve
    */
   public function testDefaultTtlIs24Hours(): void {
     $this->assertSame(86400, McpKillTtl::resolve(NULL));
@@ -33,8 +27,6 @@ final class McpKillTtlTest extends UnitTestCase {
 
   /**
    * A requested TTL above 7 d is refused, not clamped.
-   *
-   * @covers ::resolve
    */
   public function testRequestedTtlAbove7DaysIsRefused(): void {
     try {
@@ -48,8 +40,6 @@ final class McpKillTtlTest extends UnitTestCase {
 
   /**
    * A configured max above 7 d is refused.
-   *
-   * @covers ::resolve
    */
   public function testConfiguredMaxAbove7DaysIsRefused(): void {
     try {
@@ -63,8 +53,6 @@ final class McpKillTtlTest extends UnitTestCase {
 
   /**
    * A positive requested TTL below the cap is kept.
-   *
-   * @covers ::resolve
    */
   public function testRequestedTtlBelowCapIsKept(): void {
     $this->assertSame(3600, McpKillTtl::resolve(3600));
@@ -73,8 +61,6 @@ final class McpKillTtlTest extends UnitTestCase {
 
   /**
    * Zero or negative TTL is refused.
-   *
-   * @covers ::resolve
    */
   public function testNonPositiveTtlIsRefused(): void {
     $this->expectException(McpKillSwitchException::class);
@@ -84,8 +70,6 @@ final class McpKillTtlTest extends UnitTestCase {
 
   /**
    * Block_until is now plus the resolved TTL.
-   *
-   * @covers ::blockUntil
    */
   public function testBlockUntilIsNowPlusTtl(): void {
     $this->assertSame(1_700_000_000 + 86400, McpKillTtl::blockUntil(1_700_000_000, 86400));

@@ -23,11 +23,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * agent role could fetch gated private files straight off `/system/files/…` —
  * no MCP request, therefore no policy, no redaction and no audit row. Nothing
  * in the module could see it.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpRoleAssertions
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpRoleAssertions::class)]
 #[Group('mcp_sentinel')]

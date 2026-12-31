@@ -23,10 +23,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * The config diff used to mask only top-level keys named on the profile and
  * JSON-encode everything else, so a governed save of a Key entity wrote its
  * key_value into the append-only audit chain.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

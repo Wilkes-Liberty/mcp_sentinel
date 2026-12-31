@@ -37,11 +37,6 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * Drush kill-switch commands require a Paladin token and --operator (DEV-986).
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Drush\Commands\McpKillSwitchCommands
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpKillSwitchCommands::class)]
 #[Group('mcp_sentinel')]
@@ -185,9 +180,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Anonymous with no token is refused for kill and kill-status.
-   *
-   * @covers ::kill
-   * @covers ::status
    */
   public function testAnonymousWithoutTokenFailsForKillAndStatus(): void {
     $kill = $this->commands->kill($this->killOptions());
@@ -204,8 +196,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * A valid token and mapped account can kill; user is anonymous after.
-   *
-   * @covers ::kill
    */
   public function testValidTokenAndMappedAccountSucceedsThenRestoresAnonymous(): void {
     $this->bindAlice();
@@ -226,8 +216,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Kill prints the stored window and the requested window.
-   *
-   * @covers ::kill
    */
   public function testKillPrintsStoredAndRequestedWindow(): void {
     $this->bindAlice();
@@ -261,8 +249,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * A mapped account without the permission is PERMISSION_DENIED.
-   *
-   * @covers ::kill
    */
   public function testMappedAccountWithoutPermissionIsDenied(): void {
     $this->bindings()->bindIdentityForTest($this->paladinA(), (int) $this->viewer->id());
@@ -281,8 +267,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * An --operator that does not match the token is OPERATOR_MISMATCH.
-   *
-   * @covers ::kill
    */
   public function testOperatorOptionMismatchIsRefused(): void {
     $this->bindAlice();
@@ -300,8 +284,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Guard bypass: a mismatched --operator runs when the match check is off.
-   *
-   * @covers ::weakenForTest
    */
   public function testOperatorMismatchSucceedsWhenMatchCheckIsWeakened(): void {
     $this->commandWeaken = [McpKillSwitchCommands::WEAKEN_SKIP_OPERATOR_MATCH];
@@ -319,10 +301,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Same OS uid with two tokens can confirm a kill and an un-kill.
-   *
-   * @covers ::kill
-   * @covers ::confirmKill
-   * @covers ::unkill
    */
   public function testSameOsUidTwoTokensCanConfirmAndUnkill(): void {
     $this->bindAlice();
@@ -375,9 +353,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * One token with two OS uids is still the same operator.
-   *
-   * @covers ::kill
-   * @covers ::confirmKill
    */
   public function testOneTokenTwoOsUidsIsSameOperator(): void {
     $this->bindAlice();
@@ -406,9 +381,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Introspection failures refuse kill and confirm.
-   *
-   * @covers ::kill
-   * @covers ::confirmKill
    */
   public function testIntrospectionFailuresRefuseKillAndConfirm(): void {
     $this->bindAlice();
@@ -458,8 +430,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Operator-bind refuses a token whose name claim does not match.
-   *
-   * @covers ::bindOperator
    */
   public function testBindOperatorClaimMismatchIsRefused(): void {
     $this->stubPaladinIntrospection([
@@ -479,8 +449,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Operator-bind refuses a second iss|sub on the same uid.
-   *
-   * @covers ::bindOperator
    */
   public function testBindOperatorUidConflictIsRefused(): void {
     $this->bindAlice();
@@ -506,9 +474,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Operator-bind and unbind refuse an empty token.
-   *
-   * @covers ::bindOperator
-   * @covers ::unbindOperator
    */
   public function testBindAndUnbindRequireToken(): void {
     $bind = $this->commands->bindOperator([
@@ -529,8 +494,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Operator-bind succeeds when the name claim matches --operator.
-   *
-   * @covers ::bindOperator
    */
   public function testBindOperatorSucceedsWithMatchingClaim(): void {
     $this->queueActiveTokens(['operator-a']);
@@ -546,8 +509,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * The --token flag is refused and the token never appears in output.
-   *
-   * @covers ::kill
    */
   public function testTokenFlagIsRefusedAndTokenNeverLeaks(): void {
     $this->bindAlice();
@@ -566,8 +527,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Bind reads the token from stdin once.
-   *
-   * @covers ::bindOperator
    */
   public function testBindOperatorReadsTokenFromStdinOnce(): void {
     $this->queueActiveTokens(['operator-a']);
@@ -588,9 +547,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * A non-integer --ttl is refused and writes no kill row.
-   *
-   * @covers ::kill
-   * @covers ::optionTtl
    */
   public function testKillRefusesMalformedTtl(): void {
     $this->bindAlice();
@@ -618,9 +574,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * A non-integer --ttl on kill-extend is refused.
-   *
-   * @covers ::extendKill
-   * @covers ::optionTtl
    */
   public function testExtendKillRefusesMalformedTtl(): void {
     $this->bindAlice();
@@ -660,9 +613,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
    *
    * At 16d90cb this value used the 24 h default. It is now
    * invalid_ttl. A bare --ttl (TRUE) was already refused.
-   *
-   * @covers ::kill
-   * @covers ::optionTtl
    */
   public function testKillRefusesEmptyTtl(): void {
     $this->bindAlice();
@@ -693,9 +643,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
    *
    * Drush/Symfony pass boolean TRUE when the flag is present
    * without a seconds value.
-   *
-   * @covers ::kill
-   * @covers ::optionTtl
    */
   public function testKillRefusesBareTtl(): void {
     $this->bindAlice();
@@ -723,9 +670,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * An empty --ttl= on kill-extend is refused with actor and batch_id.
-   *
-   * @covers ::extendKill
-   * @covers ::optionTtl
    */
   public function testExtendKillRefusesEmptyTtlWritesActorAndBatch(): void {
     $this->bindAlice();
@@ -755,8 +699,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * A refused confirm writes actor and batch_id on operator_command_refused.
-   *
-   * @covers ::confirmKill
    */
   public function testConfirmOperatorMismatchWritesActorAndBatch(): void {
     $this->bindAlice();
@@ -784,8 +726,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * A refused lift writes actor and batch_id on operator_command_refused.
-   *
-   * @covers ::liftKill
    */
   public function testLiftOperatorMismatchWritesActorAndBatch(): void {
     $this->bindAlice();
@@ -813,8 +753,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * A kill refusal writes exactly one operator_command_refused row.
-   *
-   * @covers ::kill
    */
   public function testKillRefusalWritesCommandAudit(): void {
     $dirty = "alice\x01" . str_repeat('x', 80);
@@ -834,8 +772,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Guard bypass: a kill refusal writes no command audit when weakened.
-   *
-   * @covers ::weakenForTest
    */
   public function testKillRefusalSkipsCommandAuditWhenWeakened(): void {
     $this->commands->weakenForTest(McpKillSwitchCommands::WEAKEN_SKIP_COMMAND_REFUSAL_AUDIT);
@@ -850,8 +786,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * A bind refusal writes operator_bind_refused and not a command row.
-   *
-   * @covers ::bindOperator
    */
   public function testBindRefusalWritesExactlyOneAuditRow(): void {
     $this->stubPaladinIntrospection([
@@ -875,8 +809,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * An oversized PALADIN_TOKEN is token_too_large.
-   *
-   * @covers ::bindOperator
    */
   public function testTokenTooLargeFromEnvIsRefused(): void {
     $huge = str_repeat('a', McpKillSwitchCommands::TOKEN_MAX_BYTES + 1);
@@ -896,8 +828,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * An oversized stdin line with a trailing newline is token_too_large.
-   *
-   * @covers ::bindOperator
    */
   public function testTokenTooLargeFromStdinWithNewlineIsRefused(): void {
     $huge = str_repeat('b', McpKillSwitchCommands::TOKEN_MAX_BYTES + 1);
@@ -920,8 +850,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * An oversized stdin line without a trailing newline is token_too_large.
-   *
-   * @covers ::bindOperator
    */
   public function testTokenTooLargeFromStdinWithoutNewlineIsRefused(): void {
     $huge = str_repeat('c', McpKillSwitchCommands::TOKEN_MAX_BYTES + 1);
@@ -944,8 +872,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Guard bypass: an oversized token binds when the size check is off.
-   *
-   * @covers ::weakenForTest
    */
   public function testTokenTooLargeBindsWhenSizeCheckIsWeakened(): void {
     $this->commandWeaken = [McpKillSwitchCommands::WEAKEN_SKIP_TOKEN_SIZE];
@@ -963,8 +889,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Guard bypass: a viewer can kill when the permission check is off.
-   *
-   * @covers ::weakenForTest
    */
   public function testMappedAccountWithoutPermissionSucceedsWhenPermissionCheckIsWeakened(): void {
     $this->commandWeaken = [McpKillSwitchCommands::WEAKEN_SKIP_PERMISSION];
@@ -982,8 +906,6 @@ final class McpKillSwitchCommandsTest extends KernelTestBase {
 
   /**
    * Guard bypass: the switched operator stays currentUser.
-   *
-   * @covers ::weakenForTest
    */
   public function testCurrentUserStaysSwitchedWhenSwitchBackIsWeakened(): void {
     $this->commandWeaken = [McpKillSwitchCommands::WEAKEN_SKIP_SWITCH_BACK];

@@ -25,11 +25,6 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * Tests fail-closed setup preflight and rollback behavior.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_server
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpSentinelServerCommands::class)]
 #[Group('mcp_sentinel')]

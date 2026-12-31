@@ -28,10 +28,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * - Ungoverned account (NULL profile) is denied.
  * - Transition on a non-moderated bundle returns a clean failure.
  * - Rate limit blocks the second call within the window.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

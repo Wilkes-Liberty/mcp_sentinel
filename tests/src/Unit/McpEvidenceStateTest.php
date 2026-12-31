@@ -12,10 +12,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Evidence-state classification for the dashboard posture rollup.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Enum\McpEvidenceState
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpEvidenceState::class)]
 #[Group('mcp_sentinel')]
@@ -23,8 +19,6 @@ final class McpEvidenceStateTest extends UnitTestCase {
 
   /**
    * Only Verified may contribute to an overall clear posture.
-   *
-   * @covers ::allowsClear
    */
   public function testOnlyVerifiedAllowsClear(): void {
     foreach (McpEvidenceState::cases() as $state) {
@@ -38,9 +32,6 @@ final class McpEvidenceStateTest extends UnitTestCase {
 
   /**
    * FromLastVerify classifies the stored last-verify shape.
-   *
-   * @covers ::fromLastVerify
-   * @dataProvider lastVerifyProvider
    */
   #[DataProvider('lastVerifyProvider')]
   public function testFromLastVerify(?array $last, int $rows, int $now, McpEvidenceState $expected): void {
@@ -118,9 +109,6 @@ final class McpEvidenceStateTest extends UnitTestCase {
 
   /**
    * Configured age and row thresholds decide staleness.
-   *
-   * @covers ::fromLastVerify
-   * @dataProvider thresholdProvider
    */
   #[DataProvider('thresholdProvider')]
   public function testConfiguredThresholds(array $last, int $rows, int $now, int $staleAfter, int $staleRows, McpEvidenceState $expected): void {
@@ -173,8 +161,6 @@ final class McpEvidenceStateTest extends UnitTestCase {
 
   /**
    * Thresholds read from configuration fall back to the safe defaults.
-   *
-   * @covers ::thresholds
    */
   public function testThresholdsFromConfiguration(): void {
     $this->assertSame([McpEvidenceState::STALE_AFTER, 0], McpEvidenceState::thresholds(NULL, NULL));

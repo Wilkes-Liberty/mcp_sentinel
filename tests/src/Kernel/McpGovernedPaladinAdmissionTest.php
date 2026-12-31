@@ -30,10 +30,6 @@ use Symfony\Component\HttpFoundation\Request;
  * evaluate() skipped contractStatus(). Hosted MCP (DEV-1388) uses
  * Paladin with fallback off. This class stamps Paladin on the main
  * request and keeps fallback off so the over-deny cannot hide.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

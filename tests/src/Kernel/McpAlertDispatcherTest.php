@@ -17,7 +17,6 @@ use Symfony\Component\HttpFoundation\Request;
 /**
  * Kernel tests for the McpAlertDispatcher service.
  *
- * @group mcp_sentinel
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAlertDispatcher
  */
 #[Group('mcp_sentinel')]

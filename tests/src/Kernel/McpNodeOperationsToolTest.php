@@ -25,10 +25,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * - Ungoverned account (NULL profile) is denied.
  * - Update on a content-locked node is blocked.
  * - Policy write-gate off denies creation and writes denied_access audit row.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

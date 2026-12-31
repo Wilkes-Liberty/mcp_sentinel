@@ -34,10 +34,6 @@ use Symfony\Component\HttpFoundation\Request;
  * assert a row the compile flush cannot explain. Removing
  * the guard, container.modules ownership, or runtime
  * recordRejection() admits rogue-subject or drops that row.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

@@ -40,11 +40,6 @@ use Symfony\Component\HttpFoundation\Request;
  *    retention = 0. Audit Chain 1.8.0 refuses the delete and keeps the rows.
  *  - webhook-replay: EXIT_FAILURE on bad ID, EXIT_SUCCESS when delivery exists.
  *  - status: EXIT_SUCCESS and includes key settings.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Drush\Commands\McpSentinelCommands
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpSentinelCommands::class)]
 #[Group('mcp_sentinel')]
@@ -125,8 +120,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Audit-verify returns EXIT_SUCCESS on a clean (empty) chain.
-   *
-   * @covers ::auditVerify
    */
   public function testAuditVerifySucceedsOnCleanChain(): void {
     $result = $this->commands->auditVerify();
@@ -139,8 +132,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Audit-verify returns EXIT_SUCCESS on a valid chain with real entries.
-   *
-   * @covers ::auditVerify
    */
   public function testAuditVerifySucceedsWithValidEntries(): void {
     $logger = $this->container->get('mcp_sentinel.audit_logger');
@@ -157,8 +148,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Audit-verify returns EXIT_FAILURE when a row has been tampered with.
-   *
-   * @covers ::auditVerify
    */
   public function testAuditVerifyFailsOnTamperedChain(): void {
     /** @var \Drupal\mcp_sentinel\Service\McpAuditLogger $logger */
@@ -181,8 +170,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Webhook-prune deletes old rows and returns EXIT_SUCCESS.
-   *
-   * @covers ::webhookPrune
    */
   public function testWebhookPruneDeletesOldRowsAndSucceeds(): void {
     $db = $this->container->get('database');
@@ -224,8 +211,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Lock-clear releases expired locks and returns EXIT_SUCCESS.
-   *
-   * @covers ::lockClear
    */
   public function testLockClearReleasesExpiredLocksAndSucceeds(): void {
     $db = $this->container->get('database');
@@ -267,8 +252,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Audit-purge still succeeds when retention > 0, but the chain keeps rows.
-   *
-   * @covers ::auditPurge
    */
   public function testAuditPurgeRemovesOldEntriesWhenRetentionSet(): void {
     $this->config('mcp_sentinel.settings')->set('audit_retention_days', 30)->save();
@@ -317,8 +300,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Audit-purge is a no-op when retention is 0 (keep forever).
-   *
-   * @covers ::auditPurge
    */
   public function testAuditPurgeIsNoOpWhenRetentionZero(): void {
     $this->config('mcp_sentinel.settings')->set('audit_retention_days', 0)->save();
@@ -347,8 +328,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Webhook-replay returns EXIT_FAILURE when the delivery ID is zero or absent.
-   *
-   * @covers ::webhookReplay
    */
   public function testWebhookReplayFailsOnBadId(): void {
     $result = $this->commands->webhookReplay(0);
@@ -368,8 +347,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Webhook-replay succeeds when a valid pending delivery row exists.
-   *
-   * @covers ::webhookReplay
    */
   public function testWebhookReplaySucceedsForValidDelivery(): void {
     // Configure a webhook endpoint so the replay can find its config.
@@ -419,8 +396,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Webhook-replay refuses a stored unknown event_name.
-   *
-   * @covers ::webhookReplay
    */
   public function testWebhookReplayRefusesUnknownEventName(): void {
     $this->config('mcp_sentinel.settings')
@@ -461,8 +436,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Webhook-replay of a held unknown name names the status, not a refusal.
-   *
-   * @covers ::webhookReplay
    */
   public function testWebhookReplayHeldUnknownEventNameNamesStatus(): void {
     $db = $this->container->get('database');
@@ -516,8 +489,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Audit-verify writes last_verify state (ok=TRUE) on a clean chain.
-   *
-   * @covers ::auditVerify
    */
   public function testAuditVerifyWritesStateOnCleanChain(): void {
     /** @var \Drupal\mcp_sentinel\Service\McpAuditLogger $logger */
@@ -550,8 +521,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Audit-verify writes last_verify state (ok=FALSE) on a tampered chain.
-   *
-   * @covers ::auditVerify
    */
   public function testAuditVerifyWritesStateOnTamperedChain(): void {
     /** @var \Drupal\mcp_sentinel\Service\McpAuditLogger $logger */
@@ -588,8 +557,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
    * The prefix is not re-signed and is not deleted. Whole-history
    * verification stays unsuccessful, and the dashboard must not call it
    * tampering.
-   *
-   * @covers ::auditVerify
    */
   public function testAuditVerifyStoresUnsignedPrefixAsWarning(): void {
     /** @var \Drupal\mcp_sentinel\Service\McpAuditLogger $logger */
@@ -660,8 +627,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
    * without triggering an error on the io()->title() / io()->table() calls.
    * This test instead verifies the underlying data services that status()
    * uses, confirming the query paths work correctly.
-   *
-   * @covers ::status
    */
   public function testStatusDataPathsWork(): void {
     $db = $this->container->get('database');
@@ -737,8 +702,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Denied-access summary groups rows and audits the operator read.
-   *
-   * @covers ::deniedAccessSummary
    */
   public function testDeniedAccessSummaryGroupsAndAudits(): void {
     $this->config('system.site')->set('name', 'Example MCP site')->save();
@@ -793,8 +756,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Invalid window is audited and prints no summary.
-   *
-   * @covers ::deniedAccessSummary
    */
   public function testDeniedAccessSummaryRefusesNonPositiveWindow(): void {
     $output = new BufferedOutput();
@@ -819,8 +780,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Negative and over-cap windows are refused and print nothing.
-   *
-   * @covers ::deniedAccessSummary
    */
   public function testDeniedAccessSummaryRefusesNegativeAndOverCapWindow(): void {
     foreach ([-1, McpAnomalyEvidence::WINDOW_MAX + 1] as $window) {
@@ -850,8 +809,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * A --top value above 32 is refused as invalid_top.
-   *
-   * @covers ::deniedAccessSummary
    */
   public function testDeniedAccessSummaryRefusesOverCapTop(): void {
     $output = new BufferedOutput();
@@ -876,8 +833,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Audit-chain failure prints nothing in text or JSON.
-   *
-   * @covers ::deniedAccessSummary
    */
   public function testDeniedAccessSummaryPrintsNothingWhenAuditFails(): void {
     $chain = $this->createMock(AuditChainLoggerInterface::class);
@@ -924,8 +879,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * JSON output decodes to an array, including a multibyte Origin.
-   *
-   * @covers ::deniedAccessSummary
    */
   public function testDeniedAccessSummaryJsonDecodesWithMultibyteOrigin(): void {
     $origin = 'https://x' . str_repeat("\u{00E9}", 95);
@@ -953,8 +906,6 @@ final class McpDrushCommandsTest extends KernelTestBase {
 
   /**
    * Truncated scans print Count: N (scanned M, truncated).
-   *
-   * @covers ::deniedAccessSummary
    */
   public function testDeniedAccessSummaryPrintsTruncation(): void {
     $request = Request::create('https://mcp.example.test/mcp', 'POST', [], [], [], [

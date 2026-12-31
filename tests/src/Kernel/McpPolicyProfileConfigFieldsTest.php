@@ -13,9 +13,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Covers the config-governance + publish-gate profile fields (safe defaults).
  *
  * @coversDefaultClass \Drupal\mcp_sentinel\Entity\McpPolicyProfile
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

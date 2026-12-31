@@ -18,10 +18,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * The mcp_sentinel_test module defers the claimless seal so readiness can stamp
  * fallback. Without mcp_sentinel_role_fallback_test_principal the
  * ready-path principal check still refuses.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

@@ -11,10 +11,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test-run detection: PHPUnit live, injected production probe.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpTestRunEnvironment
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpTestRunEnvironment::class)]
 #[Group('mcp_sentinel')]
@@ -22,10 +18,6 @@ final class McpTestRunEnvironmentTest extends UnitTestCase {
 
   /**
    * Live detection is TRUE under PHPUnit.
-   *
-   * @covers ::detect
-   * @covers ::live
-   * @covers ::inTestRun
    */
   public function testDetectIsTrueUnderPhpunit(): void {
     $this->assertTrue(
@@ -37,8 +29,6 @@ final class McpTestRunEnvironmentTest extends UnitTestCase {
 
   /**
    * An injected production probe is FALSE.
-   *
-   * @covers ::inTestRun
    */
   public function testInjectedProductionProbeIsFalse(): void {
     $this->assertFalse((new McpTestRunEnvironment(FALSE))->inTestRun());

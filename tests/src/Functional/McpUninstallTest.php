@@ -17,8 +17,6 @@ use PHPUnit\Framework\Attributes\Group;
  *    webhook_delivery, sealed_token),
  *  - all mcp_sentinel.* config (settings + every policy profile),
  * leaving nothing orphaned.
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]

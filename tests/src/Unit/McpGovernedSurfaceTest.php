@@ -15,10 +15,6 @@ use PHPUnit\Framework\Attributes\Group;
  * Governed drush SQL is a first-class surface (d.o #3616540 part 2): the
  * enum carries it as a case so egress ceilings can name it, it counts as a
  * dedicated Sentinel product path, and it is never path-addressable.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Enum\McpGovernedSurface
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpGovernedSurface::class)]
 #[Group('mcp_sentinel')]

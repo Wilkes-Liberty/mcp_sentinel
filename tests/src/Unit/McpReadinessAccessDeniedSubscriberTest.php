@@ -19,10 +19,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
  * Governed /drupal-mcp/* auth denies become JSON, not HTML.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\EventSubscriber\McpReadinessAccessDeniedSubscriber
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpReadinessAccessDeniedSubscriber::class)]
 #[Group('mcp_sentinel')]
@@ -30,8 +26,6 @@ final class McpReadinessAccessDeniedSubscriberTest extends UnitTestCase {
 
   /**
    * An anonymous AccessDenied on readiness is 403 JSON, reason unauthenticated.
-   *
-   * @covers ::onException
    */
   public function testAnonymousReadinessAccessDeniedIsJson(): void {
     $event = $this->exceptionEvent(
@@ -54,8 +48,6 @@ final class McpReadinessAccessDeniedSubscriberTest extends UnitTestCase {
 
   /**
    * The JSON refusal has no reason field (DEV-966).
-   *
-   * @covers ::onException
    */
   public function testAnonymousReadinessJsonHidesReason(): void {
     $event = $this->exceptionEvent(
@@ -73,8 +65,6 @@ final class McpReadinessAccessDeniedSubscriberTest extends UnitTestCase {
 
   /**
    * An invalid-bearer 401 on readiness is JSON and keeps WWW-Authenticate.
-   *
-   * @covers ::onException
    */
   public function testReadinessUnauthorizedKeepsWwwAuthenticate(): void {
     $challenge = 'Bearer realm="OAuth", error="access_denied"';
@@ -97,8 +87,6 @@ final class McpReadinessAccessDeniedSubscriberTest extends UnitTestCase {
 
   /**
    * An invalid-bearer 401 on /drupal-mcp/context is the same JSON shape.
-   *
-   * @covers ::onException
    */
   public function testContextUnauthorizedIsJson(): void {
     $challenge = 'Bearer realm="OAuth"';
@@ -117,8 +105,6 @@ final class McpReadinessAccessDeniedSubscriberTest extends UnitTestCase {
 
   /**
    * The public health probe is not rewritten.
-   *
-   * @covers ::onException
    */
   public function testHealthUnauthorizedIsNotRewritten(): void {
     $event = $this->exceptionEvent(
@@ -133,8 +119,6 @@ final class McpReadinessAccessDeniedSubscriberTest extends UnitTestCase {
 
   /**
    * Authenticated AccessDenied is left for Drupal's normal 403 handling.
-   *
-   * @covers ::onException
    */
   public function testAuthenticatedAccessDeniedIsNotRewritten(): void {
     $event = $this->exceptionEvent(
@@ -148,8 +132,6 @@ final class McpReadinessAccessDeniedSubscriberTest extends UnitTestCase {
 
   /**
    * Other routes keep Drupal's default AccessDenied handling.
-   *
-   * @covers ::onException
    */
   public function testOtherRouteIsNotRewritten(): void {
     $event = $this->exceptionEvent(
@@ -163,8 +145,6 @@ final class McpReadinessAccessDeniedSubscriberTest extends UnitTestCase {
 
   /**
    * Non-auth exceptions are ignored.
-   *
-   * @covers ::onException
    */
   public function testOtherExceptionIsIgnored(): void {
     $event = $this->exceptionEvent(

@@ -14,8 +14,6 @@ use PHPUnit\Framework\Attributes\Group;
  * correctly reflects default gate values, and shows the right summary after
  * a full-page save (AJAX refresh is covered by the server-side build).
  * The preview is read-only and stores nothing on the profile entity.
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]

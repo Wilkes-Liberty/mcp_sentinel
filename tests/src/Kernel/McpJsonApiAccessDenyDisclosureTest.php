@@ -28,10 +28,6 @@ use Symfony\Component\HttpFoundation\Request;
  * detail onto meta.omitted.links.*.meta.detail. A governed deny must
  * therefore put only the generic caller message on the AccessResult.
  * The HMAC denied_access row and the operator log still name the rule.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

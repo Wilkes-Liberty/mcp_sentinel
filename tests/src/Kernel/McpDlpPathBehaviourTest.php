@@ -28,10 +28,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  * GraphQL both-directions already live on GraphqlFieldResultsAlterTest.
  * This file proves Tool success context (scanned) and the named residuals
  * (JSON:API body, REST path, context/drush are documented residuals).
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

@@ -28,10 +28,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * The test executes a tool from a test module in a different namespace that
  * calls each helper, and compares the declared members with a pinned list. A
  * removed, renamed or newly added member fails here first.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

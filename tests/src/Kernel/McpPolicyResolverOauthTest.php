@@ -16,10 +16,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Tests OAuth-agent-channel governance via McpPolicyResolver.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

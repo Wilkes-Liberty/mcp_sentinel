@@ -13,10 +13,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Frozen principal + tenant context and reserved-key rejection.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Value\McpPrincipalContext
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpPrincipalContext::class)]
 #[Group('mcp_sentinel')]
@@ -24,8 +20,6 @@ final class McpPrincipalContextTest extends UnitTestCase {
 
   /**
    * Reserved identity keys are a single constant list.
-   *
-   * @covers ::reservedKeysIn
    */
   public function testReservedIdentityKeysAreThePublishedList(): void {
     $this->assertContains('user', McpPrincipalContext::RESERVED_IDENTITY_KEYS);
@@ -55,8 +49,6 @@ final class McpPrincipalContextTest extends UnitTestCase {
 
   /**
    * Nested maps and case variants are reserved-key hits.
-   *
-   * @covers ::reservedKeysIn
    */
   public function testReservedKeysCatchNestedAndCaseVariants(): void {
     $this->assertSame(
@@ -83,9 +75,6 @@ final class McpPrincipalContextTest extends UnitTestCase {
 
   /**
    * Matching uses NFKC, strips whitespace/zero-width, folds case.
-   *
-   * @covers ::normalizeKey
-   * @covers ::reservedKeysIn
    */
   public function testReservedKeysNormalizeUnicodeAndZeroWidth(): void {
     $this->assertSame('user', McpPrincipalContext::normalizeKey(' USER '));
@@ -121,8 +110,6 @@ final class McpPrincipalContextTest extends UnitTestCase {
 
   /**
    * Look-alike keys fold to the reserved name (Spoofchecker, UTS #39).
-   *
-   * @covers ::normalizeKey
    */
   public function testLookAlikeReservedKeyIsDetected(): void {
     $cyrillicSub = "\u{0455}ub";
@@ -134,8 +121,6 @@ final class McpPrincipalContextTest extends UnitTestCase {
 
   /**
    * A declared-input exception is top-level only, never never-exempt.
-   *
-   * @covers ::reservedKeysIn
    */
   public function testDeclaredInputExceptionIsTopLevelOnly(): void {
     $this->assertSame(
@@ -170,8 +155,6 @@ final class McpPrincipalContextTest extends UnitTestCase {
 
   /**
    * A fields-map allowlist accepts a real subject and refuses uid/sub.
-   *
-   * @covers ::reservedKeysIn
    */
   public function testFieldsMapAllowlistHonorsFieldDefinitions(): void {
     $rules = [
@@ -235,8 +218,6 @@ final class McpPrincipalContextTest extends UnitTestCase {
 
   /**
    * Sealed-token provenance is stored on the context.
-   *
-   * @covers ::fromSealedToken
    */
   public function testFromSealedTokenProvenance(): void {
     $plain = $this->context();
@@ -262,9 +243,6 @@ final class McpPrincipalContextTest extends UnitTestCase {
 
   /**
    * A non-delegated token keys on iss|sub|azp.
-   *
-   * @covers ::principalKey
-   * @covers ::humanKey
    */
   public function testNonDelegatedTokenPrincipalKeyUsesAzp(): void {
     $ctx = $this->context();
@@ -280,9 +258,6 @@ final class McpPrincipalContextTest extends UnitTestCase {
 
   /**
    * A delegated token keys on the immediate act.sub, not azp.
-   *
-   * @covers ::principalKey
-   * @covers ::humanKey
    */
   public function testDelegatedTokenPrincipalKeyUsesImmediateActSub(): void {
     $ctx = $this->context(actChain: ['agent-1', 'agent-2']);
@@ -300,8 +275,6 @@ final class McpPrincipalContextTest extends UnitTestCase {
 
   /**
    * No act and no azp fails closed (client id is not an actor).
-   *
-   * @covers ::principalKey
    */
   public function testNonDelegatedTokenWithoutAzpFailsClosed(): void {
     $ctx = $this->context(clientId: 'client-only', azp: '');

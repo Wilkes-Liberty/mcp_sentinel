@@ -40,10 +40,6 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * Mutation checks (test…WhenWeakened) turn one PHPUnit-only guard
  * off and assert the product path that the guard was blocking.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

@@ -25,9 +25,6 @@ use Psr\Http\Message\ResponseInterface;
  * Media gets the node contract: the translation lives on an unpublished
  * forward revision, the live default revision and its file reference stay
  * bit-identical, and a different file target is refused.
- *
- * @group mcp_sentinel
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

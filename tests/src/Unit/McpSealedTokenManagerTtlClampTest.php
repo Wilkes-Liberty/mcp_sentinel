@@ -14,10 +14,6 @@ use PHPUnit\Framework\Attributes\Group;
  *
  * MAX_TTL was removed because clampTtl() is the ceiling. 86400 remains
  * the 24-hour choice, not a separate bound.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpSealedTokenManager
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpSealedTokenManager::class)]
 #[Group('mcp_sentinel')]
@@ -25,8 +21,6 @@ final class McpSealedTokenManagerTtlClampTest extends UnitTestCase {
 
   /**
    * Off-list TTLs fall back to the default; listed ones pass through.
-   *
-   * @covers ::clampTtl
    */
   public function testTtlOutsideChoicesFallsBackToDefault(): void {
     $manager = (new \ReflectionClass(McpSealedTokenManager::class))

@@ -22,10 +22,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * A human opening the entity edit form writes the contrib content_lock
  * table, not mcp_sentinel_content_locks. Governed writes must refuse that
  * the same way they refuse a Sentinel lock held by another actor.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

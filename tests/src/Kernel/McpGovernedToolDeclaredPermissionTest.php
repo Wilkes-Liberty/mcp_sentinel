@@ -24,11 +24,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * that declares its own permission keeps it and also requires the context
  * permission, so either permission alone is not enough for the catalog.
  *
- * @group mcp_sentinel
- *
  * @see https://www.drupal.org/project/mcp_sentinel/issues/3629706
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

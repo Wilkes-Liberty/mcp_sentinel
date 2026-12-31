@@ -9,8 +9,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the admin UI for MCP policy profiles.
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]

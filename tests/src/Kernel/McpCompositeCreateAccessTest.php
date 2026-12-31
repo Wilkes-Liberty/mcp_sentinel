@@ -25,10 +25,6 @@ use Symfony\Component\HttpFoundation\Request;
  * composite-child creation; the write gate and the denied-type list still
  * forbid first; ungoverned traffic and non-composite entity types keep their
  * existing semantics untouched.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

@@ -18,10 +18,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Holder seals per request and hides that seal under a deny-only overlay.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpPrincipalContextHolder
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpPrincipalContextHolder::class)]
 #[Group('mcp_sentinel')]
@@ -29,8 +25,6 @@ final class McpPrincipalContextHolderTest extends UnitTestCase {
 
   /**
    * A subrequest cannot reseal a different principal.
-   *
-   * @covers ::seal
    */
   public function testSubrequestDifferentPrincipalIsRefused(): void {
     $stack = new RequestStack();
@@ -55,8 +49,6 @@ final class McpPrincipalContextHolderTest extends UnitTestCase {
 
   /**
    * A subrequest with the same principal keeps the parent seal.
-   *
-   * @covers ::seal
    */
   public function testSubrequestSamePrincipalKeepsParent(): void {
     $stack = new RequestStack();
@@ -77,8 +69,6 @@ final class McpPrincipalContextHolderTest extends UnitTestCase {
    * Main → A (sealed P) → B (Q) must throw RESEAL_REFUSED. The
    * leftover fixture in kernel tests is reset in the test helper,
    * not by weakening this guard.
-   *
-   * @covers ::seal
    */
   public function testNestedSubrequestCannotReplaceParentSeal(): void {
     $stack = new RequestStack();
@@ -108,8 +98,6 @@ final class McpPrincipalContextHolderTest extends UnitTestCase {
 
   /**
    * A new main request replaces the previous request's seal.
-   *
-   * @covers ::seal
    */
   public function testNewMainRequestReplacesSeal(): void {
     $stack = new RequestStack();
@@ -126,8 +114,6 @@ final class McpPrincipalContextHolderTest extends UnitTestCase {
 
   /**
    * A seal is hidden once its request has left the stack.
-   *
-   * @covers ::get
    */
   public function testGetIgnoresSealFromRequestNoLongerOnStack(): void {
     $stack = new RequestStack();
@@ -146,11 +132,6 @@ final class McpPrincipalContextHolderTest extends UnitTestCase {
 
   /**
    * Seal during an overlay is a no-op and does not mutate the request.
-   *
-   * @covers ::enterJobScope
-   * @covers ::leaveJobScope
-   * @covers ::seal
-   * @covers ::get
    */
   public function testOverlaySealIsNoopAndRestoresRequestSeal(): void {
     $stack = new RequestStack();
@@ -178,8 +159,6 @@ final class McpPrincipalContextHolderTest extends UnitTestCase {
 
   /**
    * Sequential enterJobScope() stays in the overlay.
-   *
-   * @covers ::enterJobScope
    */
   public function testSequentialEnterJobScopeStaysInOverlay(): void {
     $stack = new RequestStack();
@@ -205,9 +184,6 @@ final class McpPrincipalContextHolderTest extends UnitTestCase {
 
   /**
    * LeaveJobScope() is refused without the matching enter handle.
-   *
-   * @covers ::enterJobScope
-   * @covers ::leaveJobScope
    */
   public function testLeaveJobScopeRequiresMatchingHandle(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());

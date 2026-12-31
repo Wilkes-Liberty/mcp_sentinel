@@ -21,10 +21,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Scheduler Content Moderation Integration is an optional module. Without it
  * there are no scheduled-state fields, so the setting must change nothing and
  * a governed draft save must behave exactly as before.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

@@ -12,10 +12,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Contract reasons that already name a "not governing" Status report gap.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\McpStatusReportOverlap
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpStatusReportOverlap::class)]
 #[Group('mcp_sentinel')]
@@ -23,8 +19,6 @@ final class McpStatusReportOverlapTest extends UnitTestCase {
 
   /**
    * Empty agent scopes already name the empty-channel WARNING.
-   *
-   * @covers ::coversChannel
    */
   public function testEmptyScopesCoverTheChannelWarning(): void {
     $this->assertTrue(McpStatusReportOverlap::coversChannel(
@@ -34,8 +28,6 @@ final class McpStatusReportOverlapTest extends UnitTestCase {
 
   /**
    * A missing applicable profile already names the missing-profile WARNING.
-   *
-   * @covers ::coversProfile
    */
   public function testMissingProfileCoversTheProfileWarning(): void {
     $this->assertTrue(McpStatusReportOverlap::coversProfile(
@@ -49,9 +41,6 @@ final class McpStatusReportOverlapTest extends UnitTestCase {
    * A missing server module with empty scopes is two problems, not one.
    * Folding here would hide the WARNING and change what is reported.
    * Walk every reason so a new case cannot fold until it is listed.
-   *
-   * @covers ::coversChannel
-   * @covers ::coversProfile
    */
   public function testDistinctContractReasonsDoNotFold(): void {
     $this->assertFalse(McpStatusReportOverlap::coversChannel(NULL));

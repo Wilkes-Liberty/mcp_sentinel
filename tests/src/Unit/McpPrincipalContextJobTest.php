@@ -17,10 +17,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Job helper opens a deny-only overlay around one CLI/queue item.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpPrincipalContextJob
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpPrincipalContextJob::class)]
 #[Group('mcp_sentinel')]
@@ -28,10 +24,6 @@ final class McpPrincipalContextJobTest extends UnitTestCase {
 
   /**
    * Run() hides any leftover and never stores a caller-built context.
-   *
-   * @covers ::run
-   * @covers ::begin
-   * @covers ::end
    */
   public function testRunHidesSealAroundTheItem(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());
@@ -51,10 +43,6 @@ final class McpPrincipalContextJobTest extends UnitTestCase {
 
   /**
    * Run() overlays a request seal and restores it after the item.
-   *
-   * @covers ::run
-   * @covers ::begin
-   * @covers ::end
    */
   public function testRunOverlaysHttpSealAndRestoresIt(): void {
     $stack = new RequestStack();
@@ -77,8 +65,6 @@ final class McpPrincipalContextJobTest extends UnitTestCase {
 
   /**
    * A second queue item enters and leaves its own scope without reseal.
-   *
-   * @covers ::run
    */
   public function testSecondQueueItemDoesNotThrowResealRefused(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());
@@ -93,8 +79,6 @@ final class McpPrincipalContextJobTest extends UnitTestCase {
 
   /**
    * Release() unwinds leftover inner scopes and does not throw.
-   *
-   * @covers ::release
    */
   public function testReleaseUnwindsLeftoverInnerScopeAndLogs(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());
@@ -113,9 +97,6 @@ final class McpPrincipalContextJobTest extends UnitTestCase {
    *
    * Live callers ask the dispatcher; the job helper no longer duplicates
    * that check. The holder still hides the seal while the overlay is open.
-   *
-   * @covers ::begin
-   * @covers ::end
    */
   public function testRequestSealIsHiddenUnderOverlay(): void {
     $stack = new RequestStack();
@@ -133,8 +114,6 @@ final class McpPrincipalContextJobTest extends UnitTestCase {
 
   /**
    * End() is refused without the matching begin handle.
-   *
-   * @covers ::end
    */
   public function testEndRequiresMatchingHandle(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());
@@ -156,8 +135,6 @@ final class McpPrincipalContextJobTest extends UnitTestCase {
 
   /**
    * BeginCarrying attaches kill-check keys without sealing identity.
-   *
-   * @covers ::beginCarrying
    */
   public function testBeginCarryingAttachesKeysWithoutSealingIdentity(): void {
     $holder = new McpPrincipalContextHolder(new RequestStack());

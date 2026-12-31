@@ -36,10 +36,6 @@ use Symfony\Component\HttpFoundation\Request;
  *  - Subscriptions require the read gate; unknown types are refused.
  *
  * @coversDefaultClass \Drupal\mcp_sentinel_graphql\EventSubscriber\GraphqlGovernanceSubscriber
- * @group mcp_sentinel
- * @group mcp_sentinel_graphql
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_graphql')]

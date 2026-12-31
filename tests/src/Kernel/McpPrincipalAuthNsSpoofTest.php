@@ -16,10 +16,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * A Drupal\mcp_sentinel_test\ class from another module path is denied.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

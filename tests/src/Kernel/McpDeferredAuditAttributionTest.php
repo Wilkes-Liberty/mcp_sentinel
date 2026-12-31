@@ -17,9 +17,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Deferred denial rows keep the caller and request context of the refusal.
- *
- * @group mcp_sentinel
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

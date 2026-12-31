@@ -18,10 +18,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Classification-aware, tighten-only DLP (d.o #3617061).
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpDlp
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpDlp::class)]
 #[CoversClass(McpClassificationResolver::class)]
@@ -84,8 +80,6 @@ final class McpDlpClassificationTest extends UnitTestCase {
 
   /**
    * Inspect reports a labelled hit and still masks.
-   *
-   * @covers ::inspect
    */
   public function testInspectReportsLabelledHit(): void {
     $result = $this->dlp()->inspect('id EMP-123456 ok');
@@ -96,8 +90,6 @@ final class McpDlpClassificationTest extends UnitTestCase {
 
   /**
    * A pattern without classification is mask-only.
-   *
-   * @covers ::inspect
    */
   public function testAbsentClassificationIsMaskOnly(): void {
     $result = $this->dlp('redact', '')->inspect('EMP-123456');
@@ -107,8 +99,6 @@ final class McpDlpClassificationTest extends UnitTestCase {
 
   /**
    * A hit whose label exceeds the ceiling fully redacts, even in partial mode.
-   *
-   * @covers ::applyForEgress
    */
   public function testHitTightensValueWhenItExceedsCeiling(): void {
     $resolver = $this->resolver();
@@ -121,8 +111,6 @@ final class McpDlpClassificationTest extends UnitTestCase {
 
   /**
    * A hit at the ceiling is masked, not refused.
-   *
-   * @covers ::applyForEgress
    */
   public function testHitAtCeilingIsMaskedNotRefused(): void {
     $resolver = $this->resolver();
@@ -134,8 +122,6 @@ final class McpDlpClassificationTest extends UnitTestCase {
 
   /**
    * A restricted hit cannot raise a public ceiling.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpClassificationResolver::observeDetectorHit
    */
   public function testHitCannotWidenCeiling(): void {
     $resolver = $this->resolver();
@@ -148,8 +134,6 @@ final class McpDlpClassificationTest extends UnitTestCase {
 
   /**
    * An internal hit lowers a restricted ceiling for the rest of the request.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpClassificationResolver::observeDetectorHit
    */
   public function testHitTightensRequestCeiling(): void {
     $resolver = $this->resolver();
@@ -161,8 +145,6 @@ final class McpDlpClassificationTest extends UnitTestCase {
 
   /**
    * A detector hit cannot invent a ceiling when none is in force.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpClassificationResolver::effectiveCeiling
    */
   public function testDetectorCannotInventCeiling(): void {
     $resolver = $this->resolver();
@@ -173,8 +155,6 @@ final class McpDlpClassificationTest extends UnitTestCase {
 
   /**
    * An unknown pattern label fail-closes as the lowest ceiling contribution.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpClassificationResolver::observeDetectorHit
    */
   public function testUnknownDetectorLabelIsLowestCeiling(): void {
     $resolver = $this->resolver();
@@ -186,8 +166,6 @@ final class McpDlpClassificationTest extends UnitTestCase {
 
   /**
    * ScanTree walks nested strings and later siblings see a tightened ceiling.
-   *
-   * @covers ::scanTree
    */
   public function testScanTreeLaterSiblingSeesTightenedCeiling(): void {
     $resolver = $this->resolver();
@@ -216,8 +194,6 @@ final class McpDlpClassificationTest extends UnitTestCase {
 
   /**
    * Scan still returns only the string (back-compat).
-   *
-   * @covers ::scan
    */
   public function testScanStillReturnsString(): void {
     $this->assertSame('[REDACTED]', $this->dlp('redact')->scan('EMP-123456'));

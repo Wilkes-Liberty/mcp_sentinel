@@ -23,10 +23,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Kernel tests for break-glass config-conduct auditing.
  *
  * @coversDefaultClass \Drupal\mcp_sentinel_approval\EventSubscriber\McpBreakGlassConductSubscriber
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_approval')]

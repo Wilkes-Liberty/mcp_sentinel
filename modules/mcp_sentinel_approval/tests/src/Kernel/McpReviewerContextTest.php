@@ -18,10 +18,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Reviewer context shows the sealed action against live state.
  *
  * @coversDefaultClass \Drupal\mcp_sentinel_approval\Service\McpReviewerContext
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_approval')]

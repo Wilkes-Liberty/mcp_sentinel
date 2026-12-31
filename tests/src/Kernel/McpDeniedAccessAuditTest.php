@@ -25,10 +25,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * Scope: governed Tool execution path only. JSON:API / GraphQL denial-logging
  * is a future enhancement (F10 v2) and is intentionally not covered here.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

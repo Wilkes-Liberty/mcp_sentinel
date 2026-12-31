@@ -13,10 +13,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Outcome vocabulary and evidence-document rules for the install verifier.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Value\McpInstallVerificationResult
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpInstallVerificationResult::class)]
 #[CoversClass(McpInstallCheck::class)]

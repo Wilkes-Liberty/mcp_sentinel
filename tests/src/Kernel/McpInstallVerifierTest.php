@@ -26,12 +26,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * and node-operations suites. This class proves the operator-facing
  * verifier: shipped-config posture, hostile probes that do not save, and
  * the skipped-vs-n/a vocabulary.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpInstallVerifier
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpInstallVerifier::class)]
 #[Group('mcp_sentinel')]

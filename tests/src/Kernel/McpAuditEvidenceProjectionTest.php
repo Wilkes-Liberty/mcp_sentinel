@@ -16,9 +16,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Tests opt-in evidence projection against the installed signed chain.
- *
- * @group mcp_sentinel
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

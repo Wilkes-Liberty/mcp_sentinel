@@ -13,10 +13,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Shared audit operation matcher.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAuditOperationQuery
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpAuditOperationQuery::class)]
 #[Group('mcp_sentinel')]
@@ -24,8 +20,6 @@ final class McpAuditOperationQueryTest extends UnitTestCase {
 
   /**
    * A NULL count-query execute() is 0, not a fatal.
-   *
-   * @covers ::countMatching
    */
   public function testCountMatchingTreatsNullExecuteAsZero(): void {
     $select = $this->createMock(SelectInterface::class);

@@ -11,10 +11,7 @@ use Drupal\Tests\BrowserTestBase;
 /**
  * Tests the filterable audit log UI and CSV/JSON export.
  *
- * @group mcp_sentinel
  * @covers \Drupal\mcp_sentinel\Controller\McpAuditController
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

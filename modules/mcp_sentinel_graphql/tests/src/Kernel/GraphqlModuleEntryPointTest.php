@@ -25,11 +25,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * These tests prove graphql.operation.before fires once per operation
  * (including executeBatch and a persisted queryId). They skip when the
  * graphql / graphql_compose stack is not present.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_graphql
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_graphql')]

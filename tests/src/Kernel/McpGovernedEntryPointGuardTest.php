@@ -26,10 +26,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  * GraphQL operations live in GraphqlEntryPointGuardTest. Deny-path
  * tests fail when McpPrincipalContextGuard::disableForTest() is
  * injected and pass when the guard is on.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

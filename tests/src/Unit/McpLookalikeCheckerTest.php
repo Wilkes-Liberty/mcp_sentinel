@@ -13,10 +13,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Look-alike detection fails closed when Spoofchecker is injected away.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpLookalikeChecker
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpLookalikeChecker::class)]
 #[Group('mcp_sentinel')]
@@ -32,9 +28,6 @@ final class McpLookalikeCheckerTest extends UnitTestCase {
 
   /**
    * A missing checker refuses reservedKeysIn before any key is scanned.
-   *
-   * @covers ::assertAvailable
-   * @covers ::disableForTest
    */
   public function testUnavailableCheckerFailsClosed(): void {
     (new McpLookalikeChecker())->disableForTest();
@@ -52,8 +45,6 @@ final class McpLookalikeCheckerTest extends UnitTestCase {
 
   /**
    * Reserved folds are built once and reused.
-   *
-   * @covers ::reservedFolds
    */
   public function testReservedFoldsAreStable(): void {
     $first = McpLookalikeChecker::reservedFolds();

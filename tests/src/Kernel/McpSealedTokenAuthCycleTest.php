@@ -41,12 +41,6 @@ use Symfony\Component\HttpFoundation\Request;
  * creation during install can construct audit logging, and applying
  * the closer on that first container would error setUp instead of
  * failing an assertion.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Authentication\McpSealedTokenAuthProvider
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpSealedTokenAuthProvider::class)]
 #[Group('mcp_sentinel')]

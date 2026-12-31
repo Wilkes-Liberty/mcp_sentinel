@@ -13,10 +13,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * CSV export must not become a spreadsheet formula.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Controller\McpAuditController
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpAuditController::class)]
 #[Group('mcp_sentinel')]
@@ -29,9 +25,6 @@ final class McpAuditCsvFormulaTest extends UnitTestCase {
    *   The raw cell.
    * @param string $expected
    *   The exported cell.
-   *
-   * @covers ::neutralizeCsvCell
-   * @dataProvider formulaProvider
    */
   #[DataProvider('formulaProvider')]
   public function testNeutralizeCsvCell(string $value, string $expected): void {
@@ -40,8 +33,6 @@ final class McpAuditCsvFormulaTest extends UnitTestCase {
 
   /**
    * Cells that are not formulas are unchanged.
-   *
-   * @covers ::neutralizeCsvCell
    */
   public function testSafeCellsAreUnchanged(): void {
     $this->assertSame('Test node', McpAuditController::neutralizeCsvCell('Test node'));
@@ -55,8 +46,6 @@ final class McpAuditCsvFormulaTest extends UnitTestCase {
    *
    * Metadata that merely contains a formula character inside JSON is
    * left as JSON. The cell itself does not start with a trigger.
-   *
-   * @covers ::auditExportCsvCells
    */
   public function testExportRowNeutralizesUntrustedCells(): void {
     $row = (object) [

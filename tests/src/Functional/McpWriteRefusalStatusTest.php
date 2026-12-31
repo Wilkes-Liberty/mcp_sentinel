@@ -24,10 +24,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *  - The document names the internal rule code.
  *  - Setting a status loses the audit row or lets the write through.
  *  - The new status also covers an unrelated error, or an ungoverned write.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

@@ -16,10 +16,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Claims are copied only after the resource server accepts the bearer.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Authentication\McpSimpleOauthBearerValidator
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpSimpleOauthBearerValidator::class)]
 #[Group('mcp_sentinel')]
@@ -27,8 +23,6 @@ final class McpSimpleOauthBearerValidatorTest extends UnitTestCase {
 
   /**
    * A missing or non-Bearer header never reaches the resource server.
-   *
-   * @covers ::validatedClaims
    */
   public function testNonBearerDoesNotCallTheResourceServer(): void {
     $factory = $this->createMock(ResourceServerFactoryInterface::class);
@@ -46,8 +40,6 @@ final class McpSimpleOauthBearerValidatorTest extends UnitTestCase {
    *
    * The JWT below is well formed. Returning its payload would mean the
    * validator read a token the resource server refused.
-   *
-   * @covers ::validatedClaims
    */
   public function testRejectedBearerIsNotParsedIntoClaims(): void {
     $server = $this->createMock(ResourceServer::class);
@@ -70,8 +62,6 @@ final class McpSimpleOauthBearerValidatorTest extends UnitTestCase {
 
   /**
    * An accepted bearer yields its payload, and garbage does not.
-   *
-   * @covers ::validatedClaims
    */
   public function testAcceptedBearerReturnsPayloadAndGarbageDoesNot(): void {
     $server = $this->createMock(ResourceServer::class);

@@ -24,10 +24,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
  * Subscriber keeps the sealed principal on a nested MAIN_REQUEST.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\EventSubscriber\McpPrincipalContextSubscriber
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpPrincipalContextSubscriber::class)]
 #[Group('mcp_sentinel')]
@@ -37,8 +33,6 @@ final class McpPrincipalContextSubscriberTest extends UnitTestCase {
 
   /**
    * A nested MAIN_REQUEST must not 500 or replace the sealed principal.
-   *
-   * @covers ::onRequest
    */
   public function testNestedMainRequestKeepsSealedPrincipal(): void {
     $stack = new RequestStack();
@@ -74,8 +68,6 @@ final class McpPrincipalContextSubscriberTest extends UnitTestCase {
 
   /**
    * A leftover CLI bootstrap request is not sealed.
-   *
-   * @covers ::onRequest
    */
   public function testLeftoverCliRequestIsNotSealed(): void {
     $stack = new RequestStack();
@@ -99,8 +91,6 @@ final class McpPrincipalContextSubscriberTest extends UnitTestCase {
    *
    * Production evaluates the claimless predicate before consulting
    * the hook. Leftover CLI still applies when the hook is NULL.
-   *
-   * @covers ::onRequest
    */
   public function testAuthExtensionDefersClaimlessSeal(): void {
     $stack = new RequestStack();
@@ -125,8 +115,6 @@ final class McpPrincipalContextSubscriberTest extends UnitTestCase {
 
   /**
    * A bearer request is sealed even when the hook would defer.
-   *
-   * @covers ::onRequest
    */
   public function testAuthExtensionCannotDeferBearerSeal(): void {
     $stack = new RequestStack();
@@ -154,8 +142,6 @@ final class McpPrincipalContextSubscriberTest extends UnitTestCase {
 
   /**
    * Runtime ownership runs before deferClaimlessSeal().
-   *
-   * @covers ::onRequest
    */
   public function testRogueExtensionCannotDeferClaimlessSeal(): void {
     $stack = new RequestStack();

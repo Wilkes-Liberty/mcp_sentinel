@@ -31,10 +31,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * Write requests use HTTP Basic auth (basic_auth module) to avoid Drupal's
  * cookie-session CSRF token requirement on write operations.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

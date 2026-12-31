@@ -16,10 +16,6 @@ use PHPUnit\Framework\Attributes\Group;
  * Verifies that scan() correctly applies redact and partial masking
  * for each of the four built-in PII pattern types (email, US phone,
  * SSN, credit card) and for custom patterns.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpDlp
- *
- * @group mcp_sentinel
  */
 #[CoversClass(\Drupal\mcp_sentinel\Service\McpDlp::class)]
 #[Group('mcp_sentinel')]
@@ -51,8 +47,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * When DLP is disabled, scan() returns the value unchanged.
-   *
-   * @covers ::scan
    */
   public function testScanPassesThroughWhenDisabled(): void {
     $dlp = $this->makeDlp(enabled: FALSE);
@@ -62,8 +56,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Redact mode replaces an email address with [REDACTED].
-   *
-   * @covers ::scan
    */
   public function testEmailRedact(): void {
     $dlp = $this->makeDlp(mask_mode: 'redact');
@@ -72,8 +64,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Redact mode replaces multiple emails in a string.
-   *
-   * @covers ::scan
    */
   public function testEmailRedactMultiple(): void {
     $dlp = $this->makeDlp(mask_mode: 'redact');
@@ -87,8 +77,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Partial mode masks all but the last 4 chars of an email match.
-   *
-   * @covers ::scan
    */
   public function testEmailPartial(): void {
     $dlp = $this->makeDlp(mask_mode: 'partial');
@@ -102,8 +90,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Redact mode replaces a US phone number.
-   *
-   * @covers ::scan
    */
   public function testPhoneRedact(): void {
     $dlp = $this->makeDlp(mask_mode: 'redact');
@@ -112,8 +98,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Partial mode keeps last 4 digits of a US phone number.
-   *
-   * @covers ::scan
    */
   public function testPhonePartial(): void {
     $dlp = $this->makeDlp(mask_mode: 'partial');
@@ -126,9 +110,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Phone numbers in various common US formats are matched.
-   *
-   * @covers ::scan
-   * @dataProvider phoneFormatProvider
    */
   #[DataProvider('phoneFormatProvider')]
   public function testPhoneFormatsAreMatched(string $phone): void {
@@ -161,8 +142,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Redact mode replaces a US SSN.
-   *
-   * @covers ::scan
    */
   public function testSsnRedact(): void {
     $dlp = $this->makeDlp(mask_mode: 'redact');
@@ -171,8 +150,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Partial mode keeps last 4 digits of an SSN.
-   *
-   * @covers ::scan
    */
   public function testSsnPartial(): void {
     $dlp = $this->makeDlp(mask_mode: 'partial');
@@ -185,8 +162,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Redact mode replaces a 16-digit credit card number (dashes).
-   *
-   * @covers ::scan
    */
   public function testCreditCardRedact(): void {
     $dlp = $this->makeDlp(mask_mode: 'redact');
@@ -195,8 +170,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Redact mode replaces a 16-digit credit card number (spaces).
-   *
-   * @covers ::scan
    */
   public function testCreditCardSpacesRedact(): void {
     $dlp = $this->makeDlp(mask_mode: 'redact');
@@ -205,8 +178,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Partial mode keeps last 4 digits of a credit card number.
-   *
-   * @covers ::scan
    */
   public function testCreditCardPartial(): void {
     $dlp = $this->makeDlp(mask_mode: 'partial');
@@ -217,8 +188,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Non-PII text passes through unchanged in redact mode.
-   *
-   * @covers ::scan
    */
   public function testNonPiiPassesThrough(): void {
     $dlp = $this->makeDlp(mask_mode: 'redact');
@@ -228,8 +197,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Mixed text: PII tokens are replaced, surrounding text is preserved.
-   *
-   * @covers ::scan
    */
   public function testMixedTextPreservesSurroundings(): void {
     $dlp = $this->makeDlp(mask_mode: 'redact');
@@ -242,8 +209,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * A custom pattern (no delimiters stored) is applied in redact mode.
-   *
-   * @covers ::scan
    */
   public function testCustomPatternRedact(): void {
     $dlp = $this->makeDlp(
@@ -257,8 +222,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * A custom pattern is applied in partial mode.
-   *
-   * @covers ::scan
    */
   public function testCustomPatternPartial(): void {
     $dlp = $this->makeDlp(
@@ -275,8 +238,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * An invalid regex in a pattern is silently skipped; value passes through.
-   *
-   * @covers ::scan
    */
   public function testInvalidRegexIsSkipped(): void {
     $dlp = $this->makeDlp(
@@ -300,8 +261,6 @@ final class McpDlpTest extends UnitTestCase {
 
   /**
    * Empty string returns empty string.
-   *
-   * @covers ::scan
    */
   public function testEmptyStringReturnsEmpty(): void {
     $dlp = $this->makeDlp();
@@ -314,8 +273,6 @@ final class McpDlpTest extends UnitTestCase {
    * Fix B: a ≤4-char match must never be returned unmasked — returning the
    * full match would expose a 100%-unmasked value (e.g. a 4-digit PIN).
    * Instead, the entire match is replaced with '*' characters.
-   *
-   * @covers ::scan
    */
   public function testPartialMaskShortMatch(): void {
     $dlp = $this->makeDlp(
@@ -335,8 +292,6 @@ final class McpDlpTest extends UnitTestCase {
    *
    * A 4-char match equals PARTIAL_KEEP, so "keep last 4" would expose the
    * entire value. It must be fully masked.
-   *
-   * @covers ::scan
    */
   public function testPartialMaskExactlyFourCharsIsFullyMasked(): void {
     $dlp = $this->makeDlp(
@@ -374,8 +329,6 @@ final class McpDlpTest extends UnitTestCase {
    * mock preg_replace result; that is impractical for a final class without
    * a seam. The production guard (lines in replaceMatches()) is verified by
    * code review and the invariant assertion below.
-   *
-   * @covers ::scan
    */
   public function testScanNeverReturnsEmptyForNonEmptyInput(): void {
     $dlp = $this->makeDlp(mask_mode: 'redact');
@@ -400,8 +353,6 @@ final class McpDlpTest extends UnitTestCase {
    *
    * Verifies the public static helper that the form uses to validate
    * custom patterns before saving.
-   *
-   * @covers ::wrapPattern
    */
   public function testWrapPattern(): void {
     $this->assertSame(

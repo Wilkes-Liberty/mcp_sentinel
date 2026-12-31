@@ -23,12 +23,6 @@ use Symfony\Component\HttpFoundation\Request;
  * The row keeps the site and path of the first denial in the
  * window. They must not be part of the dedupe key: both come
  * from the request and are attacker-chosen.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpSealedTokenDenialAuditor
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpSealedTokenDenialAuditor::class)]
 #[Group('mcp_sentinel')]
@@ -79,8 +73,6 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
 
   /**
    * A broken dedupe store must still let the denial reach the chain.
-   *
-   * @covers ::record
    */
   public function testDedupeStoreFailureStillWritesRow(): void {
     $kv = $this->createMock(KeyValueExpirableFactoryInterface::class);
@@ -93,8 +85,6 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
 
   /**
    * One reason must not hide a different reason in the same window.
-   *
-   * @covers ::record
    */
   public function testDistinctReasonsAreNotCollapsed(): void {
     $auditor = $this->auditor();
@@ -108,8 +98,6 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
 
   /**
    * One principal must not hide another principal in the same window.
-   *
-   * @covers ::record
    */
   public function testDistinctPrincipalsAreNotCollapsed(): void {
     $auditor = $this->auditor();
@@ -123,8 +111,6 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
 
   /**
    * A configured window is honoured.
-   *
-   * @covers ::record
    */
   public function testConfiguredWindowIsHonoured(): void {
     $this->config('mcp_sentinel.settings')
@@ -141,8 +127,6 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
 
   /**
    * An out-of-range window falls back to the default.
-   *
-   * @covers ::record
    */
   public function testOutOfRangeWindowFallsBackToDefault(): void {
     $this->config('mcp_sentinel.settings')
@@ -158,8 +142,6 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
 
   /**
    * A malformed bearer is recorded by a 12-hex prefix only.
-   *
-   * @covers ::record
    */
   public function testMalformedRowStoresShortHashPrefixOnly(): void {
     $token = 'not-a-sealed-token-at-all';
@@ -175,8 +157,6 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
 
   /**
    * Varying the request path must not mint one chain row per request.
-   *
-   * @covers ::record
    */
   public function testDistinctPathFloodCollapses(): void {
     $this->flood(
@@ -190,8 +170,6 @@ final class McpSealedTokenDenialAuditorDedupeTest extends KernelTestBase {
 
   /**
    * Varying the request Host must not mint one chain row per request.
-   *
-   * @covers ::record
    */
   public function testDistinctHostFloodCollapses(): void {
     $this->flood(static function (int $i): string {

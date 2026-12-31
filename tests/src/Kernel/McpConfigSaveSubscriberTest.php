@@ -18,9 +18,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Covers McpConfigSaveSubscriber: governed config audit + denylist hard-deny.
  *
  * @coversDefaultClass \Drupal\mcp_sentinel\EventSubscriber\McpConfigSaveSubscriber
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

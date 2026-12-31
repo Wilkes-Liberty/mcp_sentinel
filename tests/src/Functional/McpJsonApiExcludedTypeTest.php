@@ -34,10 +34,6 @@ use Psr\Http\Message\ResponseInterface;
  *  - The request gate replaces the per-entity check, so an include of an
  *    excluded type leaks through a request for a permitted type.
  *  - A refused request does not count against the request budget.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

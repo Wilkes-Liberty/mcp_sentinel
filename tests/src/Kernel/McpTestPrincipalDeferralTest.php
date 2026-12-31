@@ -16,10 +16,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
  * The test module defers a claimless seal and can supply a principal.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

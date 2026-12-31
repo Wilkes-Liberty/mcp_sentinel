@@ -25,10 +25,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  * Role fallback still makes those surfaces applicable under
  * PHPUnit when the request is not proxied. The kernel audit
  * fixture seals one; these tests drop it first.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

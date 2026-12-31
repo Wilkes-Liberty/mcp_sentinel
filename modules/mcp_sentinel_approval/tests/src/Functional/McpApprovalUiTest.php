@@ -18,9 +18,6 @@ use PHPUnit\Framework\Attributes\Group;
  * An admin with the approve permission visits the approvals list, approves a
  * pending request, and the target node is deleted, the request is marked
  * approved, and an audit row is written for the decision.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_approval')]

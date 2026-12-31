@@ -24,10 +24,6 @@ use PHPUnit\Framework\Attributes\Group;
  *
  * The default is closed: an entity type that matches no exemption is governed,
  * so an unfamiliar publishable entity is gated rather than silently exempt.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpModerationGate
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpModerationGate::class)]
 #[Group('mcp_sentinel')]
@@ -89,8 +85,6 @@ final class McpModerationGateScopeTest extends UnitTestCase {
 
   /**
    * The gate governs editorial content and exempts side-effect entities.
-   *
-   * @dataProvider scopeProvider
    */
   #[DataProvider('scopeProvider')]
   public function testGovernsPublishedStatus(string $entity_type_id, ?string $parent_type_field, bool $expected): void {

@@ -17,7 +17,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Proves the metric reports real pending-request data when the
  * mcp_approval_request entity type is defined.
  *
- * @group mcp_sentinel
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpMetrics
  */
 #[Group('mcp_sentinel')]
