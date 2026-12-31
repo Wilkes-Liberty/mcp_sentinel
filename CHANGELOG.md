@@ -6,6 +6,32 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.12.1] - 2026-12-31
+
+### Added
+- Queued webhook bodies now include a string delivery_id. The HMAC signatures cover that field, retries of one delivery send the same bytes, and a body queued before the field existed still sends.
+
+### Changed
+- The admin status strip and urgent banner now have their own asset libraries
+  (`mcp_sentinel/status_strip`, `mcp_sentinel/banner`). Strip rules live in
+  `css/status-strip.css` and banner rules in `css/banner.css`; they were
+  removed from `admin.css` and `dashboard.css`. Settings and sealed tokens
+  use the same two-column readiness cell and next-step spacing as the
+  dashboard. A site-wide critical banner no longer loads dashboard layout
+  CSS or the charts stylesheet. Rebuild caches (`drush cr`); no `updatedb`.
+
+### Security
+- Governed JSON:API and GraphQL requests no longer use the dynamic page cache.
+  Before, a cached response was returned before the request gates ran, so a
+  repeated read did not count against the request or page budget and was not
+  checked against the profile's IP allowlist. Repeated governed reads now consume
+  budget and are built each time. Ungoverned requests are still cached. Rebuild
+  caches (`drush cr`); no `updatedb`.
+
+### Tests
+- The settings-form kernel tests share one kernel test base for the form fixture and defaultValues(); each class keeps only its assertions.
+- PHPUnit 9.6 docblock twins (`@group`, `@coversDefaultClass`, `@covers`, `@dataProvider`, `@runTestsInSeparateProcesses`) are gone wherever the matching PHPUnit 11 attributes already existed. Drupal 11.4 discovers tests from `#[Group]`. Product behavior is unchanged.
+
 ## [3.12.0] - 2026-12-30
 
 ### Added
