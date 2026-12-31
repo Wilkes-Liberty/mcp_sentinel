@@ -134,6 +134,7 @@ final class McpPolicyChangeCacheTest extends BrowserTestBase {
     $this->saveStrictProfile();
     $this->assertPolicyChangeApplies(
       static fn () => $settings->set('governed_role_fallback', TRUE)->save(),
+      'HIT',
     );
   }
 
@@ -188,16 +189,19 @@ final class McpPolicyChangeCacheTest extends BrowserTestBase {
   }
 
   /**
-   * Warms each query, changes the policy, and expects the new answer.
+   * Repeats each query, changes the policy, and expects the new answer.
    *
    * @param \Closure $change
    *   Applies a policy that denies terms and redacts the title.
+   * @param string $expected_cache
+   *   Dynamic page cache result of the repeated query before the change. Only
+   *   an ungoverned account gets a hit.
    */
-  private function assertPolicyChangeApplies(\Closure $change): void {
+  private function assertPolicyChangeApplies(\Closure $change, string $expected_cache = 'UNCACHEABLE (request policy)'): void {
     foreach (self::QUERIES as $label => $query) {
       $this->request($query);
       [$status, $body, $cache] = $this->request($query);
-      $this->assertSame([200, 'HIT'], [$status, $cache], "$label needs a warm cache.");
+      $this->assertSame([200, $expected_cache], [$status, $cache], $label);
       $this->assertStringContainsString('"title":"secret-title"', $body, $label);
     }
     // A process invalidates each tag once. Setup already used some of them.
