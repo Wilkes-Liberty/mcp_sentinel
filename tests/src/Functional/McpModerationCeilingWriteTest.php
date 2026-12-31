@@ -122,8 +122,6 @@ final class McpModerationCeilingWriteTest extends BrowserTestBase {
       'use editorial transition archive',
       'use editorial transition archived_draft',
       'use editorial transition archived_published',
-      'restful get entity:node',
-      'restful patch entity:node',
     ]);
 
     $this->container->get('router.builder')->rebuild();
