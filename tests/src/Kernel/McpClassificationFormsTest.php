@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
-use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
-use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Render\Element;
-use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_sentinel\Entity\McpPolicyProfile;
 use Drupal\mcp_sentinel\Form\McpSettingsForm;
-use Drupal\user\Entity\Role;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -24,57 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]
-final class McpClassificationFormsTest extends KernelTestBase {
-
-  use McpAuditSchemaTestTrait;
-
-  /**
-   * {@inheritdoc}
-   */
-  protected static $modules = [
-    'system', 'user', 'field', 'filter', 'text', 'file', 'node',
-    'serialization', 'jsonapi', 'tool', 'key', 'image', 'options',
-    'path_alias', 'consumers', 'simple_oauth', 'encrypt',
-    'audit_chain', 'mcp_sentinel',
-  ];
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function setUp(): void {
-    parent::setUp();
-    $this->installEntitySchema('user');
-    $this->installEntitySchema('path_alias');
-    // Settings form build counts consumers. The module is enabled, so the
-    // count queries the storage; KernelTestBase does not install it.
-    $this->installEntitySchema('consumer');
-    $this->installAuditChainSchema();
-    $this->installSchema('mcp_sentinel', ['mcp_sentinel_content_locks', 'mcp_sentinel_webhook_delivery']);
-    $this->installConfig(['mcp_sentinel', 'user']);
-    // The shipped governed_roles default names mcp_api; the checkboxes element
-    // rejects a submitted value that is not one of its options.
-    Role::create(['id' => 'mcp_api', 'label' => 'MCP API'])->save();
-  }
-
-  /**
-   * Collects every processed element's default value, keyed by #parents.
-   *
-   * Lets a test submit a form programmatically with the same values it would
-   * carry untouched, then override only the elements under test.
-   */
-  private function defaultValues(array $form): array {
-    $values = [];
-    foreach (Element::children($form) as $key) {
-      $element = $form[$key];
-      if (is_array($element) && array_key_exists('#default_value', $element) && isset($element['#parents']) && ($element['#input'] ?? FALSE)) {
-        NestedArray::setValue($values, $element['#parents'], $element['#default_value']);
-      }
-      if (is_array($element)) {
-        $values = NestedArray::mergeDeep($values, $this->defaultValues($element));
-      }
-    }
-    return $values;
-  }
+final class McpClassificationFormsTest extends McpSettingsFormKernelTestBase {
 
   /**
    * The settings form carries a classification section built from config.
