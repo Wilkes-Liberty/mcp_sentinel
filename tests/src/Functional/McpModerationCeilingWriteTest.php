@@ -94,16 +94,22 @@ final class McpModerationCeilingWriteTest extends BrowserTestBase {
       ->set('read_only', FALSE)
       ->save();
 
-    RestResourceConfig::create([
-      'id' => 'entity.node',
-      'plugin_id' => 'entity:node',
-      'granularity' => RestResourceConfigInterface::RESOURCE_GRANULARITY,
-      'configuration' => [
-        'methods' => ['GET', 'PATCH'],
-        'formats' => ['json'],
-        'authentication' => ['basic_auth'],
-      ],
-    ])->save();
+    // Testing profiles may already import this resource. Load it when present
+    // so setUp does not collide on the config entity id.
+    $resource = RestResourceConfig::load('entity.node');
+    if ($resource === NULL) {
+      $resource = RestResourceConfig::create([
+        'id' => 'entity.node',
+        'plugin_id' => 'entity:node',
+      ]);
+    }
+    $resource->set('granularity', RestResourceConfigInterface::RESOURCE_GRANULARITY);
+    $resource->set('configuration', [
+      'methods' => ['GET', 'PATCH'],
+      'formats' => ['json'],
+      'authentication' => ['basic_auth'],
+    ]);
+    $resource->save();
 
     $this->agent = $this->createGovernedAgentAccount([
       'access content',
