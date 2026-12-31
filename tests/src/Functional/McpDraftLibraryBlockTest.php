@@ -26,9 +26,6 @@ use Psr\Http\Message\ResponseInterface;
  * A content-moderated reusable library item and a content-moderated custom
  * block open an unpublished forward revision. The published default revision
  * and its paragraph pins stay put. An unmoderated block cannot open a draft.
- *
- * @group mcp_sentinel
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

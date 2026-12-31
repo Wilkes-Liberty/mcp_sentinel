@@ -19,11 +19,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for translation identity on governed audit rows.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAuditLogger
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpAuditLogger::class)]
 #[Group('mcp_sentinel')]
@@ -107,8 +102,6 @@ final class McpAuditTranslationMetadataTest extends KernelTestBase {
 
   /**
    * Adding a translation stamps langcode, translation=create, and source.
-   *
-   * @covers ::translationMetadata
    */
   public function testTranslationCreateStampsIdentity(): void {
     $this->setGovernedCurrentUser();
@@ -129,8 +122,6 @@ final class McpAuditTranslationMetadataTest extends KernelTestBase {
 
   /**
    * Continuing a translation stamps langcode and omits translation=create.
-   *
-   * @covers ::translationMetadata
    */
   public function testTranslationContinueOmitsCreate(): void {
     $this->setGovernedCurrentUser();
@@ -154,8 +145,6 @@ final class McpAuditTranslationMetadataTest extends KernelTestBase {
 
   /**
    * A stale-to-fresh outdated flip appears in the change diff.
-   *
-   * @covers ::computeChangeDiff
    */
   public function testOutdatedFlipAppearsInChanges(): void {
     $this->setGovernedCurrentUser();

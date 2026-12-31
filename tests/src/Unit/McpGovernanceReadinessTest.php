@@ -28,8 +28,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the connector-facing source-governance readiness contract.
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpGovernanceReadiness::class)]
 #[Group('mcp_sentinel')]

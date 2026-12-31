@@ -20,10 +20,6 @@ use Symfony\Component\HttpFoundation\Request;
  * the legacy and namespaced service ids in YAML and re-adds them
  * in alter(); the late compiler pass must drop them and deny a
  * claimless, proxied PATCH that asks for mcp_write.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

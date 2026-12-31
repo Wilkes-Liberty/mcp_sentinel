@@ -13,8 +13,6 @@ use PHPUnit\Framework\Attributes\Group;
  * The clip is a layout bug: hook_page_top() prints the banner outside the
  * canvas Gin offsets. Stark functional tests have no sidebar, so the offset
  * rule itself is asserted here.
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 final class McpUrgentBannerCssTest extends UnitTestCase {

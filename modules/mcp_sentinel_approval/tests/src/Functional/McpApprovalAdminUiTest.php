@@ -15,11 +15,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Covers the two admin surfaces added for operability: the settings form that
  * edits which operations require approval (and the break-glass TTL), and the
  * read-only break-glass grants list.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_approval')]

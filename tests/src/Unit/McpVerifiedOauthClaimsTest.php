@@ -11,10 +11,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * A verified payload is published only when it is already a principal.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpVerifiedOauthClaims
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpVerifiedOauthClaims::class)]
 #[Group('mcp_sentinel')]
@@ -22,8 +18,6 @@ final class McpVerifiedOauthClaimsTest extends UnitTestCase {
 
   /**
    * The Drupal account id is not a subject, even with a tenant.
-   *
-   * @covers ::attributeFor
    */
   public function testDrupalAccountIdIsNotPublishedAsSubject(): void {
     $this->assertNull(McpVerifiedOauthClaims::attributeFor([
@@ -36,8 +30,6 @@ final class McpVerifiedOauthClaimsTest extends UnitTestCase {
 
   /**
    * A numeric subject is not coerced into a principal.
-   *
-   * @covers ::attributeFor
    */
   public function testNumericSubjectIsNotPublished(): void {
     $this->assertNull(McpVerifiedOauthClaims::attributeFor([
@@ -53,8 +45,6 @@ final class McpVerifiedOauthClaimsTest extends UnitTestCase {
    *
    * Publishing it would suppress the Simple OAuth credential fallback
    * and still fail the tenant check.
-   *
-   * @covers ::attributeFor
    */
   public function testMissingTenantIsNotPublished(): void {
     $this->assertNull(McpVerifiedOauthClaims::attributeFor([
@@ -66,8 +56,6 @@ final class McpVerifiedOauthClaimsTest extends UnitTestCase {
 
   /**
    * A client id is not an actor, and act.subject is not act.sub.
-   *
-   * @covers ::attributeFor
    */
   public function testClientIdAndActSubjectAreNotActors(): void {
     $base = [
@@ -85,8 +73,6 @@ final class McpVerifiedOauthClaimsTest extends UnitTestCase {
 
   /**
    * A subject that cannot form a principal key is not published.
-   *
-   * @covers ::attributeFor
    */
   public function testSeparatorInSubjectIsNotPublished(): void {
     $this->assertNull(McpVerifiedOauthClaims::attributeFor([
@@ -99,8 +85,6 @@ final class McpVerifiedOauthClaimsTest extends UnitTestCase {
 
   /**
    * A full principal is published, and extra identity claims are not.
-   *
-   * @covers ::attributeFor
    */
   public function testFullPrincipalIsPublishedWithoutExtraClaims(): void {
     $published = McpVerifiedOauthClaims::attributeFor([
@@ -128,8 +112,6 @@ final class McpVerifiedOauthClaimsTest extends UnitTestCase {
    * An actor claim without a client id is not published.
    *
    * Publishing it would hide the Simple OAuth consumer.
-   *
-   * @covers ::attributeFor
    */
   public function testActorWithoutClientIsNotPublished(): void {
     $this->assertNull(McpVerifiedOauthClaims::attributeFor([
@@ -146,8 +128,6 @@ final class McpVerifiedOauthClaimsTest extends UnitTestCase {
    *
    * Returning NULL here would look like a missing token and lose the
    * actor_claim_collision reason on the denied_access row.
-   *
-   * @covers ::attributeFor
    */
   public function testPrefixedAzpClaimsArePublishedForDenial(): void {
     $published = McpVerifiedOauthClaims::attributeFor([
@@ -168,8 +148,6 @@ final class McpVerifiedOauthClaimsTest extends UnitTestCase {
 
   /**
    * The token audience supplies the client id when azp is absent.
-   *
-   * @covers ::attributeFor
    */
   public function testAudienceSuppliesTheClientId(): void {
     $published = McpVerifiedOauthClaims::attributeFor([

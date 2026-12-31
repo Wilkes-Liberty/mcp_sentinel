@@ -33,10 +33,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * Each test sets a config end-state and collects the rows through the module
  * handler, the way the status report does.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

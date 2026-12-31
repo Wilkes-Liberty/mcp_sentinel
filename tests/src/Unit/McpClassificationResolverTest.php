@@ -22,10 +22,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * (bundle beats type, field beats entity), the deny-more treatment of labels
  * outside the vocabulary, and the empty-map behaviour that lets slice A ship
  * dark (d.o #3616540 part 2).
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpClassificationResolver
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpClassificationResolver::class)]
 #[Group('mcp_sentinel')]
@@ -315,10 +311,6 @@ final class McpClassificationResolverTest extends UnitTestCase {
 
   /**
    * A detector hit may lower the effective ceiling and may never raise it.
-   *
-   * @covers ::observeDetectorHit
-   * @covers ::detectorCeiling
-   * @covers ::effectiveCeiling
    */
   public function testDetectorHitTightensOnly(): void {
     $resolver = $this->resolver([], self::stack('/graphql'));

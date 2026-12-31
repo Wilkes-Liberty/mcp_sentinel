@@ -9,8 +9,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the anomaly rules multi-row editor on the settings form.
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]

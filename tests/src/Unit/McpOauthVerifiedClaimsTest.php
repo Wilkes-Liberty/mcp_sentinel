@@ -18,7 +18,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * Verified claims drive scope checks without a legacy credential fallback.
  *
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpOauthContext
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 final class McpOauthVerifiedClaimsTest extends UnitTestCase {

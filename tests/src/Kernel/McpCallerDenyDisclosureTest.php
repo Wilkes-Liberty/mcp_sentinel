@@ -34,10 +34,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  * Tools/call, JSON:API, and /drupal-mcp/context must return a generic
  * deny. The HMAC audit row still records the rule. GraphQL lives in
  * GraphqlCallerDenyDisclosureTest.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

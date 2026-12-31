@@ -11,10 +11,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Exact scope match; scopes do not nest; untabled family never grants.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Tool\McpScopeSatisfaction
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpScopeSatisfaction::class)]
 #[Group('mcp_sentinel')]
@@ -22,8 +18,6 @@ final class McpScopeSatisfactionTest extends UnitTestCase {
 
   /**
    * A granted name satisfies only that exact required name.
-   *
-   * @covers ::granted
    */
   public function testExactMatchSatisfies(): void {
     $this->assertTrue(McpScopeSatisfaction::granted(['mcp_read'], 'mcp_read'));
@@ -33,8 +27,6 @@ final class McpScopeSatisfactionTest extends UnitTestCase {
 
   /**
    * Config write scope does not include mcp_config_read (DEV-1349).
-   *
-   * @covers ::granted
    */
   public function testScopesDoNotNest(): void {
     $this->assertFalse(
@@ -53,9 +45,6 @@ final class McpScopeSatisfactionTest extends UnitTestCase {
    *
    * A token that lists the sentinel still cannot satisfy it. Dropping
    * this check would let an untabled privileged family through.
-   *
-   * @covers ::granted
-   * @covers ::isUntabledFamilyDenial
    */
   public function testUntabledFamilySentinelIsNeverGranted(): void {
     $sentinel = McpScopeSatisfaction::UNTABLED_FAMILY_SCOPE_DENIAL;
@@ -67,9 +56,6 @@ final class McpScopeSatisfactionTest extends UnitTestCase {
 
   /**
    * An empty required name is unrestricted; grantable() drops the sentinel.
-   *
-   * @covers ::granted
-   * @covers ::grantable
    */
   public function testEmptyRequiredIsUnrestrictedAndGrantableDropsSentinel(): void {
     $this->assertTrue(McpScopeSatisfaction::granted(['mcp_read'], ''));

@@ -41,10 +41,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *   allowed with it, whatever the profile says.
  * - SCMI's update-access hook does not lock the agent out of an entity it
  *   was allowed to schedule.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

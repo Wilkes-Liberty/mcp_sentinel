@@ -15,12 +15,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Mint, verify, and revoke sealed tokens without storing the secret.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpSealedTokenManager
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpSealedTokenManager::class)]
 #[Group('mcp_sentinel')]
@@ -69,11 +63,6 @@ final class McpSealedTokenManagerTest extends KernelTestBase {
 
   /**
    * A designated client can mint a token that verifies and then revokes.
-   *
-   * @covers ::mint
-   * @covers ::verify
-   * @covers ::revoke
-   * @covers ::list
    */
   public function testMintVerifyRevokeAndNoSecretInList(): void {
     $owner = $this->createAgentOwner();
@@ -109,9 +98,6 @@ final class McpSealedTokenManagerTest extends KernelTestBase {
 
   /**
    * A tenant minted into the token comes back as a verified claim.
-   *
-   * @covers ::mint
-   * @covers ::verify
    */
   public function testTenantIsSealedIntoTheToken(): void {
     $owner = $this->createAgentOwner();
@@ -130,8 +116,6 @@ final class McpSealedTokenManagerTest extends KernelTestBase {
 
   /**
    * Undesignated clients cannot mint.
-   *
-   * @covers ::mint
    */
   public function testUndesignatedClientCannotMint(): void {
     $owner = $this->createAgentOwner();
@@ -145,8 +129,6 @@ final class McpSealedTokenManagerTest extends KernelTestBase {
 
   /**
    * An expired token does not verify.
-   *
-   * @covers ::verify
    */
   public function testExpiredTokenDoesNotVerify(): void {
     $owner = $this->createAgentOwner();
@@ -163,8 +145,6 @@ final class McpSealedTokenManagerTest extends KernelTestBase {
 
   /**
    * A disabled or reassigned Consumer cannot verify a previously minted token.
-   *
-   * @covers ::verify
    */
   public function testVerifyRechecksConsumerAndOwner(): void {
     $owner = $this->createAgentOwner();
@@ -205,8 +185,6 @@ final class McpSealedTokenManagerTest extends KernelTestBase {
    * PrivateTempStoreFactory::get() takes only a collection; the expiry is a
    * factory argument. A TTL passed to get() is dropped, and an unrevealed
    * secret then sits in key_value_expire for the site-wide tempstore expiry.
-   *
-   * @covers ::revealTempStore
    */
   public function testRevealStoreExpiresWithinTheRevealTtl(): void {
     $this->container->get('current_user')->setAccount($this->createOperator());

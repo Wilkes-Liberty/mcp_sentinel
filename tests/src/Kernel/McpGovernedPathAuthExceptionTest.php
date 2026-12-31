@@ -18,12 +18,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
  * Kernel: governed /drupal-mcp/* deny is JSON both ways (403 and 401).
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\EventSubscriber\McpReadinessAccessDeniedSubscriber
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpReadinessAccessDeniedSubscriber::class)]
 #[Group('mcp_sentinel')]

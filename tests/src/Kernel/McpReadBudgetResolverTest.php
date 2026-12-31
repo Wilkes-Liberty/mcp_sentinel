@@ -19,10 +19,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * to the finite defaults in mcp_sentinel.settings:read_budget_defaults. An
  * explicit finite profile value always wins. Disabling the requirement is the
  * documented non-production override and restores unlimited behavior.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

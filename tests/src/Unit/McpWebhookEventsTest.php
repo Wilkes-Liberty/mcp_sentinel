@@ -12,10 +12,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The live webhook event allowlist is the only vocabulary that may fire.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\McpWebhookEvents
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpWebhookEvents::class)]
 #[Group('mcp_sentinel')]
@@ -27,9 +23,6 @@ final class McpWebhookEventsTest extends UnitTestCase {
    * Asserts behavior, not LIVE against itself. The live-name cases
    * fail if LIVE is emptied (fail closed). The false cases fail if
    * isLive() starts folding case or treating the retired name as live.
-   *
-   * @covers ::isLive
-   * @dataProvider liveNameBehaviorProvider
    */
   #[DataProvider('liveNameBehaviorProvider')]
   public function testIsLiveBehavior(string $name, bool $expected): void {
@@ -69,9 +62,6 @@ final class McpWebhookEventsTest extends UnitTestCase {
    *
    * The mcp.anomaly.alert name is live for enqueue and false here. That is
    * the dispatch() deny path.
-   *
-   * @covers ::isEntityEvent
-   * @dataProvider entityEventBehaviorProvider
    */
   #[DataProvider('entityEventBehaviorProvider')]
   public function testIsEntityEventBehavior(string $name, bool $expected): void {
@@ -109,10 +99,6 @@ final class McpWebhookEventsTest extends UnitTestCase {
    *
    * The ASCII over-long case fails if the cut is removed. The
    * multibyte cases fail if the cut is still a raw byte substr.
-   *
-   * @covers ::boundName
-   * @covers ::boundText
-   * @dataProvider boundNameProvider
    */
   #[DataProvider('boundNameProvider')]
   public function testBoundNameCutsAtMax(string $input, string $expected): void {
@@ -152,8 +138,6 @@ final class McpWebhookEventsTest extends UnitTestCase {
    * Since PHP 8.3, mb_substr() also replaces invalid bytes, so this
    * assertion stays green without mb_scrub(). The scrub stays as an
    * explicit guard that does not depend on that behaviour.
-   *
-   * @covers ::boundName
    */
   public function testBoundNameScrubsInvalidUtf8(): void {
     $bounded = McpWebhookEvents::boundName("mcp.bad\x80\x80" . str_repeat('x', 200));
@@ -166,8 +150,6 @@ final class McpWebhookEventsTest extends UnitTestCase {
 
   /**
    * Endpoint ids use the same character-safe cut at ENDPOINT_ID_MAX.
-   *
-   * @covers ::boundText
    */
   public function testBoundTextCutsEndpointId(): void {
     $at = str_repeat('é', McpWebhookEvents::ENDPOINT_ID_MAX);

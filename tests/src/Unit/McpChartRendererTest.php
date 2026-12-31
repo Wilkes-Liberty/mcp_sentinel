@@ -13,10 +13,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Unit tests for chart-library detection on the SVG fallback.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpChartRenderer
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpChartRenderer::class)]
 #[Group('mcp_sentinel')]
@@ -24,8 +20,6 @@ final class McpChartRendererTest extends UnitTestCase {
 
   /**
    * Charts enabled with no library plugin must still emit inline SVG.
-   *
-   * @covers ::render
    */
   public function testSvgFallbackWhenChartsHasNoLibraryPlugin(): void {
     $renderer = $this->rendererWithChartsDefinitions([]);
@@ -37,8 +31,6 @@ final class McpChartRendererTest extends UnitTestCase {
 
   /**
    * Charts plus a library plugin still upgrades to `#type => chart`.
-   *
-   * @covers ::render
    */
   public function testChartsElementWhenLibraryPluginExists(): void {
     $renderer = $this->rendererWithChartsDefinitions(['chartjs' => []]);
@@ -51,8 +43,6 @@ final class McpChartRendererTest extends UnitTestCase {
    *
    * Charts_chartjs only adds its sizing wrapper when #height or #width is
    * set. Without one a lone pie is drawn as wide and as tall as the page.
-   *
-   * @covers ::render
    */
   public function testChartsElementHasFixedHeight(): void {
     $renderer = $this->rendererWithChartsDefinitions(['chartjs' => []]);

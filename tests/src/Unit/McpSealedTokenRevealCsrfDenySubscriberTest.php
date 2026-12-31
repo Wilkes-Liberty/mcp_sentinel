@@ -21,10 +21,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
  * CSRF 403 on the reveal POST writes one denied row and stays 403.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\EventSubscriber\McpSealedTokenRevealCsrfDenySubscriber
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpSealedTokenRevealCsrfDenySubscriber::class)]
 #[Group('mcp_sentinel')]
@@ -32,8 +28,6 @@ final class McpSealedTokenRevealCsrfDenySubscriberTest extends UnitTestCase {
 
   /**
    * A privileged CSRF 403 writes exactly one denied row.
-   *
-   * @covers ::onException
    */
   public function testAccessDeniedOnRevealPostWritesDeniedRow(): void {
     $audit = $this->createMock(McpAuditLogger::class);
@@ -60,9 +54,6 @@ final class McpSealedTokenRevealCsrfDenySubscriberTest extends UnitTestCase {
 
   /**
    * Exception then 403 response still write only one row.
-   *
-   * @covers ::onException
-   * @covers ::onResponse
    */
   public function testExceptionAndResponseDoNotDoubleWrite(): void {
     $audit = $this->createMock(McpAuditLogger::class);
@@ -89,8 +80,6 @@ final class McpSealedTokenRevealCsrfDenySubscriberTest extends UnitTestCase {
 
   /**
    * An audit-write failure leaves the 403 in place.
-   *
-   * @covers ::onException
    */
   public function testAuditFailureKeepsAccessDenied(): void {
     $audit = $this->createMock(McpAuditLogger::class);
@@ -112,8 +101,6 @@ final class McpSealedTokenRevealCsrfDenySubscriberTest extends UnitTestCase {
 
   /**
    * Other routes are ignored.
-   *
-   * @covers ::onException
    */
   public function testOtherRouteIsIgnored(): void {
     $audit = $this->createMock(McpAuditLogger::class);
@@ -127,8 +114,6 @@ final class McpSealedTokenRevealCsrfDenySubscriberTest extends UnitTestCase {
 
   /**
    * Permission denials are not csrf_invalid.
-   *
-   * @covers ::onException
    */
   public function testUnprivilegedAccessDeniedIsIgnored(): void {
     $audit = $this->createMock(McpAuditLogger::class);
@@ -142,8 +127,6 @@ final class McpSealedTokenRevealCsrfDenySubscriberTest extends UnitTestCase {
 
   /**
    * Non-403 exceptions are ignored.
-   *
-   * @covers ::onException
    */
   public function testOtherExceptionIsIgnored(): void {
     $audit = $this->createMock(McpAuditLogger::class);

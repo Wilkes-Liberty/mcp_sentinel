@@ -33,10 +33,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  * classification_egress_denied row is written. A control case proves the
  * same probes DO fail once a label and a ceiling are set — so this test can
  * fail (d.o #3616540 part 2).
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

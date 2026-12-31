@@ -13,12 +13,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Admin status strip facts stay secret-free.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAdminStatus
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpAdminStatus::class)]
 #[Group('mcp_sentinel')]
@@ -61,8 +55,6 @@ final class McpAdminStatusTest extends KernelTestBase {
 
   /**
    * The strip reports the master switch and the failing readiness gate.
-   *
-   * @covers ::build
    */
   public function testStripNamesFailingGateAndAddClientLink(): void {
     $this->config('mcp_sentinel.settings')

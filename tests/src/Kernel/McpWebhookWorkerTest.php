@@ -27,9 +27,6 @@ use Symfony\Component\HttpFoundation\Request;
  * Tests the McpWebhookWorker delivery, retry, backoff and SSRF guard.
  *
  * @coversDefaultClass \Drupal\mcp_sentinel\Plugin\QueueWorker\McpWebhookWorker
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

@@ -14,7 +14,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 /**
  * Kernel tests for the McpUrgentConditions evaluation service.
  *
- * @group mcp_sentinel
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpUrgentConditions
  */
 #[Group('mcp_sentinel')]
@@ -134,7 +133,6 @@ class McpUrgentConditionsTest extends KernelTestBase {
    * A stray prefix flag must not hide a different failure.
    *
    * @covers ::evaluate
-   * @dataProvider strayPrefixFlagProvider
    */
   #[DataProvider('strayPrefixFlagProvider')]
   public function testStrayPrefixFlagStaysCritical(array $last): void {

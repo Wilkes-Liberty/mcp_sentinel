@@ -29,9 +29,6 @@ use PHPUnit\Framework\MockObject\MockObject;
  *   - consumer client id: $user->getClient()->getDrupalEntity()->getClientId()
  *
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpOauthContext
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

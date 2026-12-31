@@ -14,9 +14,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Kernel tests for bounded anomaly evidence.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAnomalyEvidence
- * @group mcp_sentinel
  */
 #[CoversClass(McpAnomalyEvidence::class)]
 #[Group('mcp_sentinel')]
@@ -61,9 +58,6 @@ final class McpAnomalyEvidenceTest extends KernelTestBase {
 
   /**
    * Summarize groups by host, client, Origin, IP, and reason.
-   *
-   * @covers ::summarize
-   * @covers ::deniedAccessSummary
    */
   public function testDeniedAccessSummaryGroupsBySourceAndReason(): void {
     $this->config('system.site')->set('name', 'Example MCP site')->save();
@@ -90,8 +84,6 @@ final class McpAnomalyEvidenceTest extends KernelTestBase {
 
   /**
    * Environment comes from settings.php, not config.
-   *
-   * @covers ::siteIdentity
    */
   public function testSiteIdentityReadsEnvironmentFromSettings(): void {
     $this->config('system.site')->set('name', 'Example MCP site')->save();
@@ -105,8 +97,6 @@ final class McpAnomalyEvidenceTest extends KernelTestBase {
 
   /**
    * Top N is a hard cap on groups.
-   *
-   * @covers ::summarize
    */
   public function testSummarizeCapsTopN(): void {
     for ($i = 0; $i < 5; $i++) {
@@ -122,8 +112,6 @@ final class McpAnomalyEvidenceTest extends KernelTestBase {
 
   /**
    * Count is un-capped; scanned stops at the scan cap and truncated is set.
-   *
-   * @covers ::deniedAccessSummary
    */
   public function testDeniedAccessSummaryReportsTruncation(): void {
     $this->seedDenial('missing_bearer', 'example-client', 3);

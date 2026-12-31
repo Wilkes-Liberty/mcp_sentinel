@@ -22,10 +22,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Kernel tests for the time-boxed mcp_admin break-glass model.
  *
  * @coversDefaultClass \Drupal\mcp_sentinel_approval\Service\McpBreakGlassManager
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_approval')]

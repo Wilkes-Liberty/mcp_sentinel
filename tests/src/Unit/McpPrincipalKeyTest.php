@@ -16,10 +16,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Shared principal-key formula against the language-neutral vectors.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpPrincipalKey
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpPrincipalKey::class)]
 #[Group('mcp_sentinel')]
@@ -30,10 +26,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
    *
    * @param array<string, mixed> $vector
    *   One object from principal-key-vectors.json.
-   *
-   * @dataProvider vectorProvider
-   *
-   * @covers ::fromClaims
    */
   #[DataProvider('vectorProvider')]
   public function testSharedVector(array $vector): void {
@@ -113,8 +105,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
    * The actor slot used to copy either claim as a raw string, so a
    * delegated token with act.sub=X shared kill, webhook, and audit
    * identity with a non-delegated token whose azp was X.
-   *
-   * @covers ::fromClaims
    */
   public function testAzpAndActSubDoNotShareTheActorNamespace(): void {
     $iss = 'https://idp.example/realms/agents';
@@ -151,8 +141,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
    * The prefix already separates that identity from azp-only X.
    * Refusing self-actor tokens would be an availability cost, not
    * a namespace requirement.
-   *
-   * @covers ::fromClaims
    */
   public function testAzpEqualToActSubComposesThePrefixedActor(): void {
     $iss = 'https://idp.example/realms/agents';
@@ -176,8 +164,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
 
   /**
    * An azp that already uses the act.sub prefix cannot occupy that namespace.
-   *
-   * @covers ::fromClaims
    */
   public function testAzpUsingActPrefixFailsClosed(): void {
     try {
@@ -198,8 +184,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
 
   /**
    * The prefix guard is case-insensitive (ACT:X is refused).
-   *
-   * @covers ::fromClaims
    */
   public function testAzpUsingUppercaseActPrefixFailsClosed(): void {
     try {
@@ -220,8 +204,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
 
   /**
    * ParsePrincipalKey still accepts the pre-prefix delegated form.
-   *
-   * @covers ::parsePrincipalKey
    */
   public function testParsePrincipalKeyAcceptsLegacyDelegatedForm(): void {
     $legacy = 'https://idp.example/realms/agents|human-1|agent-7';
@@ -230,8 +212,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
 
   /**
    * Parse applies the 256 cap to the raw act.sub, not the prefixed actor.
-   *
-   * @covers ::parsePrincipalKey
    */
   public function testParsePrincipalKeyCapsRawActSubBeforePrefix(): void {
     $iss = 'https://idp.example/realms/agents';
@@ -254,8 +234,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
    * A 256/256/252 token is exactly 770 and stays accepted.
    * A 256/256/253 token is 771 and is refused. A 256/256/256
    * token is 774. The kill and webhook columns stop at 770.
-   *
-   * @covers ::parsePrincipalKey
    */
   public function testParsePrincipalKeyRefusesOverlongComposedDelegatedKey(): void {
     $iss = str_repeat('a', 256);
@@ -288,8 +266,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
 
   /**
    * Operator-supplied ACT: prefix is canonicalized to act:.
-   *
-   * @covers ::parsePrincipalKey
    */
   public function testParsePrincipalKeyCanonicalizesActPrefixCase(): void {
     $this->assertSame(
@@ -309,8 +285,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
    * stops azp=X, and a new act:X stop also stops act.sub=X.
    * Exact sha256 of the two spellings differs, so without
    * aliases either spelling would fail open.
-   *
-   * @covers ::enforcementAliases
    */
   public function testEnforcementAliasesPairLegacyAndPrefixedForms(): void {
     $iss = 'https://idp.example/realms/agents';
@@ -343,8 +317,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
    * The iss|sub|act:act:X form pairs with iss|sub|act:X, not
    * with iss|sub|X. Operator-supplied ACT:X is canonicalized
    * to act:X and then paired with X.
-   *
-   * @covers ::enforcementAliases
    */
   public function testEnforcementAliasesStripOnePrefixOnly(): void {
     $iss = 'https://idp.example/realms/agents';
@@ -370,8 +342,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
    * exact sha256 matching: an act: stop would miss an
    * unprefixed row, and an unprefixed stop would miss a
    * delegated token.
-   *
-   * @covers ::enforcementAliases
    */
   public function testKillLookupHashesIncludeTheActorSlotTwin(): void {
     $iss = 'https://idp.example/realms/agents';
@@ -396,8 +366,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
 
   /**
    * Frozen-context helpers match fromClaims() for a valid token.
-   *
-   * @covers ::fromClaims
    */
   public function testContextHelpersMatchFromClaims(): void {
     $ctx = new McpPrincipalContext(
@@ -433,9 +401,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
 
   /**
    * Operator-supplied keys use the same codes as fromClaims().
-   *
-   * @covers ::parsePrincipalKey
-   * @covers ::parseHumanKey
    */
   public function testParseKeyUsesVectorErrorCodes(): void {
     $this->assertSame(
@@ -466,8 +431,6 @@ final class McpPrincipalKeyTest extends UnitTestCase {
 
   /**
    * Invalid UTF-8 is rejected (not representable in the JSON vectors).
-   *
-   * @covers ::fromClaims
    */
   public function testInvalidUtf8SubIsRejected(): void {
     $sub = "human\x80";

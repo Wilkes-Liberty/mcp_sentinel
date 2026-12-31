@@ -27,10 +27,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  * seam is defense in depth: an over-ceiling type that survives to
  * serialization is refused with the same structured code, and an at-ceiling
  * body passes byte-identical (d.o #3616540 part 2, §5.1/§5.4/§5.5).
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

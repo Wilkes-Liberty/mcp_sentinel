@@ -15,10 +15,6 @@ use PHPUnit\Framework\Attributes\Group;
  *
  * These assertions read the files in config/install, the same way the
  * connector verifier reads config.example.json in CI.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpInstallVerifier
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpInstallVerifier::class)]
 #[Group('mcp_sentinel')]

@@ -23,9 +23,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Includes node grants and a node-reference field so PostgreSQL nested
  * SELECTs during reference validation are exercised (d.o #3621022 / core
  * #2920527).
- *
- * @group mcp_sentinel
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

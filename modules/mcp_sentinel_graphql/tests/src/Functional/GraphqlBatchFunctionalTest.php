@@ -23,11 +23,6 @@ use Psr\Http\Message\ResponseInterface;
  * the executor runs, so a batched POST and a persisted queryId each
  * produce one denied_access row. Per-operation GraphQL errors are
  * covered by GraphqlModuleEntryPointTest.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_graphql
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_graphql')]

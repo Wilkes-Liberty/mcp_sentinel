@@ -25,10 +25,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  *  - governed requests at/below the cap pass through
  *  - ungoverned requests are not affected
  *  - cap = 0 (unlimited) passes any limit.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

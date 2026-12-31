@@ -14,10 +14,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Role fallback is settings.php / PHPUnit gated and refused on proxies.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpRoleFallbackGate
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpRoleFallbackGate::class)]
 #[Group('mcp_sentinel')]
@@ -33,8 +29,6 @@ final class McpRoleFallbackGateTest extends UnitTestCase {
 
   /**
    * PHPUnit without a proxy header may use fallback.
-   *
-   * @covers ::permitted
    */
   public function testPhpUnitWithoutProxyIsPermitted(): void {
     $this->assertTrue(McpRoleFallbackGate::permitted(Request::create('/')));
@@ -46,8 +40,6 @@ final class McpRoleFallbackGateTest extends UnitTestCase {
    *
    * A php -S, drush runserver, Apache, or FPM process stays closed
    * unless settings.php opts in. cli-server is not a permit.
-   *
-   * @covers ::permitted
    */
   public function testProductionProcessWithoutSettingsFlagIsRefused(): void {
     $environment = new McpRoleFallbackEnvironment(FALSE);
@@ -60,8 +52,6 @@ final class McpRoleFallbackGateTest extends UnitTestCase {
 
   /**
    * A production process with the settings.php flag is permitted.
-   *
-   * @covers ::permitted
    */
   public function testProductionProcessWithSettingsFlagIsPermitted(): void {
     new Settings([McpRoleFallbackGate::SETTINGS_KEY => TRUE]);
@@ -78,9 +68,6 @@ final class McpRoleFallbackGateTest extends UnitTestCase {
    *
    * On the old getClientIp() loopback check this would admit when
    * REMOTE_ADDR is 127.0.0.1.
-   *
-   * @covers ::permitted
-   * @covers ::looksProxied
    */
   public function testReverseProxyIsNotPermitted(): void {
     new Settings(['reverse_proxy' => TRUE]);
@@ -99,9 +86,6 @@ final class McpRoleFallbackGateTest extends UnitTestCase {
    * X-Forwarded-For is fail-closed even on loopback REMOTE_ADDR.
    *
    * On the old getClientIp() loopback check this would admit.
-   *
-   * @covers ::permitted
-   * @covers ::looksProxied
    */
   public function testForwardedForHeaderIsNotPermitted(): void {
     $request = Request::create('/', 'GET', [], [], [], [
@@ -114,8 +98,6 @@ final class McpRoleFallbackGateTest extends UnitTestCase {
 
   /**
    * X-Forwarded-Host is fail-closed.
-   *
-   * @covers ::looksProxied
    */
   public function testForwardedHostHeaderIsProxied(): void {
     $request = Request::create('/', 'GET', [], [], [], [
@@ -128,8 +110,6 @@ final class McpRoleFallbackGateTest extends UnitTestCase {
 
   /**
    * The Forwarded header is fail-closed.
-   *
-   * @covers ::looksProxied
    */
   public function testForwardedHeaderIsProxied(): void {
     $request = Request::create('/', 'GET', [], [], [], [
@@ -142,8 +122,6 @@ final class McpRoleFallbackGateTest extends UnitTestCase {
 
   /**
    * A non-loopback REMOTE_ADDR without proxy headers is not proxied.
-   *
-   * @covers ::looksProxied
    */
   public function testRemoteAddrAloneIsNotProxied(): void {
     $request = Request::create('/', 'GET', [], [], [], [

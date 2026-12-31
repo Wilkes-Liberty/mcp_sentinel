@@ -22,10 +22,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  * responses were unmeasured, so a governed agent could exfiltrate any volume
  * in one request. The subscriber measures governed responses on those paths
  * and replaces an over-budget body with a bounded 413 refusal.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

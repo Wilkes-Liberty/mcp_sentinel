@@ -22,10 +22,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * approval submodule absent): a governed bulk delete deletes the entity. When a
  * subscriber vetoes, the entity must survive and land in the 'queued' results
  * bucket. This validates the decoupling seam used by mcp_sentinel_approval.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

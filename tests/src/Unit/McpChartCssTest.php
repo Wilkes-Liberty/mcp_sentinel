@@ -15,8 +15,6 @@ use PHPUnit\Framework\Attributes\Group;
  * A grid with auto-fit and a 1fr maximum stretches a single chart across
  * the whole row, and Chart.js then draws a canvas as tall as it is wide.
  * Functional tests do not run Chart.js, so the rules are asserted here.
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 final class McpChartCssTest extends UnitTestCase {

@@ -14,11 +14,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * Direct invocation, same approach as McpUpdateHookChainTest: each hook runs
  * on a simulated pre-upgrade schema. Production hooks are not changed here.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_approval')]

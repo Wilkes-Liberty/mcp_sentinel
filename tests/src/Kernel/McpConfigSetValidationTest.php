@@ -25,10 +25,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Covers d.o #3624441. Every refusal must be audited, must leave the active
  * configuration untouched, and must not repeat a submitted value anywhere the
  * caller or a log reader can see it.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

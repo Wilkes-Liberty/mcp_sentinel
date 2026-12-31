@@ -25,10 +25,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * McpDestructiveActionEvent::NAME. A nameless dispatch is delivered under the
  * event's class name instead, so the approval subscriber never fires and the
  * write silently proceeds — the veto seam becomes a no-op.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

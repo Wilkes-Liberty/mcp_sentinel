@@ -23,8 +23,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Proves all shipped Sentinel Tool plugins pass through one final gate.
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpGovernedToolBase::class)]
 #[Group('mcp_sentinel')]

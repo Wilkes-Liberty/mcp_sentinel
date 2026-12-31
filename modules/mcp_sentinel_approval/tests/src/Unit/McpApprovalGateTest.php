@@ -14,11 +14,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Boolean gate for always-gated, configured, and ungated operations.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel_approval\Service\McpApprovalGate
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_approval
  */
 #[CoversClass(McpApprovalGate::class)]
 #[Group('mcp_sentinel')]
@@ -66,8 +61,6 @@ final class McpApprovalGateTest extends UnitTestCase {
    *   Configured gated operations.
    * @param bool $expected
    *   Whether approval is required.
-   *
-   * @dataProvider approvalProvider
    */
   #[DataProvider('approvalProvider')]
   public function testRequiresApproval(

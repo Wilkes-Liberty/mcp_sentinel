@@ -26,10 +26,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * is injected and pass when the guard is on.
  *
  * @coversDefaultClass \Drupal\mcp_sentinel_graphql\EventSubscriber\GraphqlGovernanceSubscriber
- * @group mcp_sentinel
- * @group mcp_sentinel_graphql
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_graphql')]

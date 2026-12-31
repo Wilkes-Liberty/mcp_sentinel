@@ -14,10 +14,6 @@ use PHPUnit\Framework\Attributes\Group;
  *
  * Value equality against the class constants is a tautology PHPStan already
  * proves. These tests read the callers so a copied private list fails.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Draft\McpDraftFieldLocks
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpDraftFieldLocks::class)]
 #[Group('mcp_sentinel')]

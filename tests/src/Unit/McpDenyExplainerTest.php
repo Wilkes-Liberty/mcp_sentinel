@@ -12,10 +12,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Deny explanations name a rule and never auto-widen.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpDenyExplainer
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpDenyExplainer::class)]
 #[Group('mcp_sentinel')]
@@ -23,8 +19,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * Credential entity types must stay denied.
-   *
-   * @covers ::explain
    */
   public function testUserDenylistMustStayDenied(): void {
     $explained = (new McpDenyExplainer())->explain(
@@ -38,9 +32,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * Editorial allowlist misses may be widened by a human only.
-   *
-   * @covers ::explain
-   * @covers ::annotate
    */
   public function testAllowlistMissMayBeWidenedByHuman(): void {
     $explainer = new McpDenyExplainer();
@@ -57,8 +48,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * Response-size refusals name the cap rule and stay human-only.
-   *
-   * @covers ::explain
    */
   public function testResponseSizeCapIsNamed(): void {
     $explained = (new McpDenyExplainer())->explain(
@@ -71,8 +60,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * Readiness codes stay denied until the named gate is fixed.
-   *
-   * @covers ::explain
    */
   public function testReadinessCodeDoesNotSuggestAllowlistWiden(): void {
     $explained = (new McpDenyExplainer())->explain(
@@ -85,8 +72,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * Spoofed identity arguments stay denied.
-   *
-   * @covers ::explain
    */
   public function testReservedIdentityArgumentStaysDenied(): void {
     $explained = (new McpDenyExplainer())->explain(
@@ -98,8 +83,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * A missing tenant claim on a network call stays denied.
-   *
-   * @covers ::explain
    */
   public function testMissingTenantClaimStaysDenied(): void {
     $explained = (new McpDenyExplainer())->explain(
@@ -112,8 +95,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * A missing required OAuth scope stays denied.
-   *
-   * @covers ::explain
    */
   public function testRequiredScopeMissingStaysDenied(): void {
     $explained = (new McpDenyExplainer())->explain(
@@ -125,8 +106,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * An untabled privileged family stays denied.
-   *
-   * @covers ::explain
    */
   public function testUntabledPrivilegedFamilyStaysDenied(): void {
     $explained = (new McpDenyExplainer())->explain(
@@ -138,8 +117,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * A failed governed-read audit write stays denied.
-   *
-   * @covers ::explain
    */
   public function testAuditWriteFailedStaysDenied(): void {
     $explained = (new McpDenyExplainer())->explain(
@@ -151,8 +128,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * A missing Spoofchecker stays denied.
-   *
-   * @covers ::explain
    */
   public function testLookalikeCheckUnavailableStaysDenied(): void {
     $explained = (new McpDenyExplainer())->explain(
@@ -164,9 +139,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * Callers receive a generic deny; annotate stays operator-only.
-   *
-   * @covers ::refuse
-   * @covers ::annotate
    */
   public function testRefuseHidesTheRuleSuffix(): void {
     $explainer = new McpDenyExplainer();
@@ -191,8 +163,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
    * drupal:12.0.0 (https://www.drupal.org/node/3545276); composer.json
    * already declares ^12, where UnitTestCase no longer has that API.
    * The compared string must stay exact so a silent getter fails.
-   *
-   * @covers ::callerMessage
    */
   public function testCallerMessageIsDeprecated(): void {
     $triggered = NULL;
@@ -224,8 +194,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
    * Removing the else branch in writeDeniedAccess() fails this
    * test: the row would omit principal_key / human_key instead of
    * recording that no sealed context was available.
-   *
-   * @covers ::refuse
    */
   public function testRefuseStampsUnverifiedWhenHolderIsMissing(): void {
     $audit = $this->createMock(McpAuditLogger::class);
@@ -248,8 +216,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * Refuse() logs the explainer and returns only the generic caller deny.
-   *
-   * @covers ::refuse
    */
   public function testRefuseReturnsCallerMessageOnly(): void {
     $explainer = new McpDenyExplainer();
@@ -269,8 +235,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * A NULL dispatcher is named separately from a missing caller token.
-   *
-   * @covers ::explain
    */
   public function testMissingDispatcherIsDistinctFromMissingPrincipal(): void {
     $explainer = new McpDenyExplainer();
@@ -291,8 +255,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * An azp / act.sub collision is named, not folded into missing_principal.
-   *
-   * @covers ::explain
    */
   public function testActorClaimCollisionIsNamed(): void {
     $explained = (new McpDenyExplainer())->explain(
@@ -312,8 +274,6 @@ final class McpDenyExplainerTest extends UnitTestCase {
 
   /**
    * An unsupported GraphQL operation kind is named, not unspecified.
-   *
-   * @covers ::explain
    */
   public function testGraphqlOperationTypeIsNamed(): void {
     $explained = (new McpDenyExplainer())->explain('graphql_operation_type');

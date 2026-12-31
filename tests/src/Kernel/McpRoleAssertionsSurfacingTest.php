@@ -20,10 +20,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * violation has to appear — the dashboard banner, the status report, and the
  * deploy-time exit code — plus the recurrence guard on role save, which is what
  * stops the original incident silently coming back.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

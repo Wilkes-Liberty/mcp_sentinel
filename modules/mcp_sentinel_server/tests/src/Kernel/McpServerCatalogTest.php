@@ -21,12 +21,7 @@ use Symfony\Component\ErrorHandler\DebugClassLoader;
  * not discovered by plugin.manager.mcp_server.tool. This test asks that
  * manager after mcp-sentinel:setup writes the bridge configs.
  *
- * @group mcp_sentinel
- * @group mcp_sentinel_server
- *
  * @see https://www.drupal.org/project/mcp_sentinel/issues/3624392
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_server')]

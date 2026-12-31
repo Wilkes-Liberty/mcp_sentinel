@@ -13,7 +13,6 @@ use PHPUnit\Framework\TestCase;
  * Unit tests for the McpWebhookWorker SSRF guard and backoff schedule.
  *
  * @coversDefaultClass \Drupal\mcp_sentinel\Plugin\QueueWorker\McpWebhookWorker
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 final class McpWebhookWorkerTest extends TestCase {
@@ -38,7 +37,6 @@ final class McpWebhookWorkerTest extends TestCase {
    * Private, loopback, link-local and reserved IPs are flagged internal.
    *
    * @covers ::ipIsInternal
-   * @dataProvider internalIpProvider
    */
   #[DataProvider('internalIpProvider')]
   public function testInternalIpsBlocked(string $ip): void {
@@ -52,7 +50,6 @@ final class McpWebhookWorkerTest extends TestCase {
    * Public, routable IPs are not flagged internal.
    *
    * @covers ::ipIsInternal
-   * @dataProvider publicIpProvider
    */
   #[DataProvider('publicIpProvider')]
   public function testPublicIpsAllowed(string $ip): void {
@@ -71,7 +68,6 @@ final class McpWebhookWorkerTest extends TestCase {
    * without mocking DNS.
    *
    * @covers ::classifyResolvedIps
-   * @dataProvider internalIpv6ResolutionProvider
    */
   #[DataProvider('internalIpv6ResolutionProvider')]
   public function testInternalIpv6ResolutionBlocked(array $ips): void {

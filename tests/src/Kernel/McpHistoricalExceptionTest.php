@@ -24,9 +24,6 @@ use Psr\Log\NullLogger;
  * reports that case as a documented warning only while the successor
  * verifies and the break is the disclosed one. Every other failure stays
  * the critical chain_broken condition.
- *
- * @group mcp_sentinel
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

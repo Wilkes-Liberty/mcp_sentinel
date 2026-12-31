@@ -20,9 +20,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Tests the webhook delivery log table and queue manager dispatch.
  *
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpWebhookQueueManager
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

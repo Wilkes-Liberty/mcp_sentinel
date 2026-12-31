@@ -29,10 +29,6 @@ use Symfony\Component\HttpFoundation\Request;
  * - McpContextController::context() returns 403 from a disallowed IP, and
  *   200 from an allowed IP.
  * - Ungoverned accounts are never blocked by the IP gate.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

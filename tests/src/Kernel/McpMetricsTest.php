@@ -17,7 +17,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * This class runs WITHOUT the approval submodule to prove approvalSummary()
  * degrades gracefully when mcp_approval_request is undefined.
  *
- * @group mcp_sentinel
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpMetrics
  */
 #[Group('mcp_sentinel')]

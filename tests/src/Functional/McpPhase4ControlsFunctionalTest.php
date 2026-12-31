@@ -37,10 +37,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *   X-Forwarded-For harness would require Drupal's reverse_proxy settings,
  *   which are not available in BrowserTestBase; the loopback-vs-non-loopback
  *   approach is the maximal feasible subset per the plan.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

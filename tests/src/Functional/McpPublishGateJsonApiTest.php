@@ -24,10 +24,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * These requests travel the real Drupal HTTP stack via HTTP Basic auth, exactly
  * as the connector hits the site.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

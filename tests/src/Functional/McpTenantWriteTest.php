@@ -32,10 +32,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *  - A draft that was just created or updated is missing from the listing.
  *  - Cron, a terminate subscriber or a destructable service that runs after a
  *    request of a tenant is limited to that tenant.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

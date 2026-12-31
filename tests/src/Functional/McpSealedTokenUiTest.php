@@ -16,8 +16,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Functional coverage for the sealed-token mint UI (DEV-762).
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]

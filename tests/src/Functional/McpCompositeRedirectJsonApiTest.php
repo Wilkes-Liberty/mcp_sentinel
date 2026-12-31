@@ -24,10 +24,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * moderation). The gate now redirects a redirectable edit to a host draft
  * (leaving the published pin untouched) and denies a non-redirectable one with
  * a 422 — nothing goes live either way.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

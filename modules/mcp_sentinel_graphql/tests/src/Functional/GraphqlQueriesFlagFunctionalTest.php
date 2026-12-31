@@ -25,11 +25,6 @@ use Psr\Http\Message\ResponseInterface;
  *  - A GET response in the dynamic page cache is served after the refusal
  *    should apply.
  *  - Traffic that is not governed is refused too.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_graphql
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_graphql')]

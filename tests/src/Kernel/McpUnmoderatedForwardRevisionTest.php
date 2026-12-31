@@ -28,10 +28,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * (forward) revision and the live default revision is byte-for-byte unchanged;
  * where the entity type cannot carry a forward revision, the write is denied
  * with a stable reason instead of ever touching the live revision.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

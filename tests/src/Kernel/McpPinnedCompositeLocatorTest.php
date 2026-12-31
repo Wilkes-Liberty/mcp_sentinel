@@ -24,8 +24,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * out across multiple published hosts (deny), a nested paragraph chain (deny),
  * and a pin that exists only on a non-default host revision (ignored).
  *
- * @group mcp_sentinel
- *
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpPinnedCompositeLocator
  */
 #[Group('mcp_sentinel')]

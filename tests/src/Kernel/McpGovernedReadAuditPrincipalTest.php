@@ -24,10 +24,6 @@ use Symfony\Component\HttpFoundation\Request;
  * fields. Missing or spoofed subject/tenant fail closed and are
  * audited. Identity is never taken from tool arguments or the HTTP
  * body.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

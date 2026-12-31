@@ -14,8 +14,6 @@ use PHPUnit\Framework\Attributes\Group;
  * An agent holding the mcp_api role is write-gated by the resolved policy
  * profile when governed_role_fallback is enabled — with no MCP header present.
  * A regular user without a governed role resolves to NULL and is ungated.
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]

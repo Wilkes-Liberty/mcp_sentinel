@@ -19,10 +19,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
  * JSON:API collection reads emit entity_read rows for bulk-read (#3616612).
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

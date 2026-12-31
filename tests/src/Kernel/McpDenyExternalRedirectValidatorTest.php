@@ -27,10 +27,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * These tests drive the constraint through $entity->validate() and assert only
  * on the constraint's own message so unrelated core violations never mask the
  * result.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

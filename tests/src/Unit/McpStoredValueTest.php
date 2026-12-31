@@ -11,10 +11,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Strict mixed-to-scalar readers for stored rows.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Value\McpStoredValue
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpStoredValue::class)]
 #[Group('mcp_sentinel')]
@@ -22,8 +18,6 @@ final class McpStoredValueTest extends UnitTestCase {
 
   /**
    * Strings and numbers become strings; everything else is empty.
-   *
-   * @covers ::string
    */
   public function testStringKeepsScalars(): void {
     $this->assertSame('held', McpStoredValue::string('held'));
@@ -36,8 +30,6 @@ final class McpStoredValueTest extends UnitTestCase {
 
   /**
    * Ints and numeric values become ints; bools and objects are 0.
-   *
-   * @covers ::int
    */
   public function testIntKeepsNumericValues(): void {
     $this->assertSame(7, McpStoredValue::int(7));
@@ -50,9 +42,6 @@ final class McpStoredValueTest extends UnitTestCase {
 
   /**
    * Row helpers read the named column through the same rules.
-   *
-   * @covers ::rowString
-   * @covers ::rowInt
    */
   public function testRowHelpersReadNamedColumns(): void {
     $row = [
@@ -69,8 +58,6 @@ final class McpStoredValueTest extends UnitTestCase {
 
   /**
    * A non-array or a non-string key makes the whole row unreadable.
-   *
-   * @covers ::stringKeyedRow
    */
   public function testStringKeyedRowRejectsBadKeys(): void {
     $this->assertNull(McpStoredValue::stringKeyedRow(NULL));

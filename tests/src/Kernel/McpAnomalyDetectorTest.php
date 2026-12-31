@@ -15,7 +15,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 /**
  * Kernel tests for the McpAnomalyDetector service.
  *
- * @group mcp_sentinel
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAnomalyDetector
  */
 #[Group('mcp_sentinel')]

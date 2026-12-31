@@ -23,9 +23,6 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * Verifies unpublished paragraph translations against real JSON:API storage.
- *
- * @group mcp_sentinel
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

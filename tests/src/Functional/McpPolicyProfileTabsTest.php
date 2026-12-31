@@ -14,8 +14,6 @@ use PHPUnit\Framework\Attributes\Group;
  * - the add/edit form renders vertical tabs with the expected section titles,
  * - saving the form round-trips all profile entity fields byte-identically,
  * - the existing McpPolicyProfileUiTest create flow still passes.
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]

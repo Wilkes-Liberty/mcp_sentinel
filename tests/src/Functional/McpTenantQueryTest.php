@@ -29,10 +29,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *  - A page without rows has no entity to make it uncacheable, and answers
  *    the same account for another tenant.
  *  - Tenants that differ only in case count as one.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

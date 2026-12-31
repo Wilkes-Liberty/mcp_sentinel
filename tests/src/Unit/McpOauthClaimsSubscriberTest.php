@@ -19,10 +19,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
  * The stamp subscriber publishes only a verified non-uid principal.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\EventSubscriber\McpOauthClaimsSubscriber
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpOauthClaimsSubscriber::class)]
 #[Group('mcp_sentinel')]
@@ -30,8 +26,6 @@ final class McpOauthClaimsSubscriberTest extends UnitTestCase {
 
   /**
    * A subrequest and a session user are not stamped.
-   *
-   * @covers ::onRequest
    */
   public function testSubrequestAndSessionUserAreIgnored(): void {
     $claims = $this->createMock(McpValidatedBearerClaimsInterface::class);
@@ -54,8 +48,6 @@ final class McpOauthClaimsSubscriberTest extends UnitTestCase {
 
   /**
    * An attribute already on the request is left alone.
-   *
-   * @covers ::onRequest
    */
   public function testExistingClaimsAreNotReplaced(): void {
     $claims = $this->createMock(McpValidatedBearerClaimsInterface::class);
@@ -77,8 +69,6 @@ final class McpOauthClaimsSubscriberTest extends UnitTestCase {
 
   /**
    * A rejected bearer and a Drupal uid subject are not stamped.
-   *
-   * @covers ::onRequest
    */
   public function testRejectedBearerAndUidSubjectAreNotStamped(): void {
     $account = $this->tokenUser('7');
@@ -104,8 +94,6 @@ final class McpOauthClaimsSubscriberTest extends UnitTestCase {
 
   /**
    * A verified non-uid principal is stamped, without extra claims.
-   *
-   * @covers ::onRequest
    */
   public function testVerifiedPrincipalIsStamped(): void {
     $claims = $this->createMock(McpValidatedBearerClaimsInterface::class);

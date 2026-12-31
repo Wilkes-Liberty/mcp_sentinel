@@ -21,10 +21,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Portable policy bundle digest, verify, activate, revoke and simulate.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Value\McpPolicyBundle
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpPolicyBundle::class)]
 #[CoversClass(McpCanonicalJson::class)]
@@ -41,9 +37,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * Digest is stable across key order.
-   *
-   * @covers ::digestOf
-   * @covers ::canonicalJson
    */
   public function testDigestIsStableAcrossKeyOrder(): void {
     $a = ['v' => 1, 'denials' => ['operations' => ['delete']], 'id' => 'x', 'issued' => 1, 'expires' => 10];
@@ -53,10 +46,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * Canonical JSON bytes are pinned so a sorter drift fails this test.
-   *
-   * @covers ::digestOf
-   * @covers ::canonicalJson
-   * @covers ::normalize
    */
   public function testCanonicalJsonBytesArePinned(): void {
     $claims = [
@@ -90,8 +79,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
    * at the visited set or MAX_NODES. This calls normalize()
    * directly so json_encode()'s own depth cap cannot hide a
    * missing assertDepth().
-   *
-   * @covers \Drupal\mcp_sentinel\Value\McpCanonicalJson::normalize
    */
   public function testNormalizeRejectsGraphDeeperThanMaxDepth(): void {
     $value = 'leaf';
@@ -105,8 +92,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * A nest of exactly MAX_DEPTH arrays is accepted.
-   *
-   * @covers \Drupal\mcp_sentinel\Value\McpCanonicalJson::normalize
    */
   public function testNormalizeAcceptsGraphAtMaxDepth(): void {
     $value = 'leaf';
@@ -127,10 +112,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
    *
    * Node and byte budgets are identity-only. More than 4096
    * operation strings verified on 1.x and must still verify.
-   *
-   * @covers ::digestOf
-   * @covers ::canonicalJson
-   * @covers ::normalize
    */
   public function testNormalizeAcceptsPolicyBundleWiderThanNodeBudget(): void {
     $operations = [];
@@ -153,10 +134,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
    *
    * MAX_BYTES is 64 KiB on the identity path only. A single
    * 70 KiB operation verified on 1.x and must still verify.
-   *
-   * @covers ::digestOf
-   * @covers ::canonicalJson
-   * @covers ::normalize
    */
   public function testNormalizeAcceptsPolicyStringOverByteBudget(): void {
     $claims = $this->widePolicyClaims([str_repeat('x', 70 * 1024)]);
@@ -177,8 +154,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
    * verify() path must catch that and return NULL so
    * simulate() can emit bundle_unverified instead of an
    * unaudited exception.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::verify
    */
   public function testVerifyReturnsNullForOverDepthDocument(): void {
     $nested = 'leaf';
@@ -203,8 +178,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
    *
    * Object expansion is identity-only. The shared sorter must
    * not newly accept `{}` or change this message.
-   *
-   * @covers ::normalize
    */
   public function testNormalizeStillRejectsEmptyObject(): void {
     $this->expectException(\InvalidArgumentException::class);
@@ -216,9 +189,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * A missing signing key cannot mint or verify.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::mint
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::verify
    */
   public function testMissingKeyCannotMintOrVerify(): void {
     $registry = $this->registry(NULL);
@@ -228,8 +198,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * Verify rejects a tampered document and an expired one.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::verify
    */
   public function testVerifyRejectsInvalidExpiredAndRevoked(): void {
     $registry = $this->registry('secret');
@@ -252,9 +220,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * Activation attests the digest; rollback restores last-known-good.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::activate
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::rollback
    */
   public function testActivateAttestsAndRollbackRestores(): void {
     $registry = $this->registry('secret');
@@ -273,8 +238,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * Local deny cannot be widened by an upstream allow.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::simulate
    */
   public function testLocalDenyCannotBeWidened(): void {
     $registry = $this->registry('secret');
@@ -288,9 +251,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * Bundle deny and emergency deny refuse; simulate does not mutate.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::simulate
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::emergencyDeny
    */
   public function testSimulateDoesNotExecuteAndEmergencyDenies(): void {
     $registry = $this->registry('secret');
@@ -311,8 +271,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * An active attestation that will not verify is a deny, not an allow.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::simulate
    */
   public function testActiveUnverifiableAttestationFailsClosed(): void {
     $registry = $this->registry('secret');
@@ -329,8 +287,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * Remaining TTL is the minted lifetime, then zero after expiry.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::remainingTtl
    */
   public function testRemainingTtlFollowsExpiry(): void {
     $registry = $this->registry('secret');
@@ -345,10 +301,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * Activate, revoke, rollback and emergency deny drop cached access results.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::activate
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::revoke
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::emergencyDeny
    */
   public function testMutationsInvalidateAccessCacheTag(): void {
     $invalidator = $this->createMock(CacheTagsInvalidatorInterface::class);
@@ -365,8 +317,6 @@ final class McpPolicyBundleTest extends UnitTestCase {
 
   /**
    * Disconnected operation (no key) cannot mint new authority.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpPolicyBundleRegistry::activate
    */
   public function testDisconnectedCannotMintNewAuthority(): void {
     $sealed = $this->registry('secret')->mint(['delete']);

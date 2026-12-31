@@ -13,12 +13,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel coverage for the portable role-permission grant helper.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\McpRolePermissions
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpRolePermissions::class)]
 #[Group('mcp_sentinel')]

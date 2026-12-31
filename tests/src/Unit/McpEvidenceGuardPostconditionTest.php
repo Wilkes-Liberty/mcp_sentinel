@@ -17,10 +17,6 @@ use PHPUnit\Framework\Attributes\Group;
  * happened (target id/uuid/revision, outcome). A discrepancy against
  * the sealed expectation is detectable without a second evidence
  * subsystem.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpEvidenceGuard
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpEvidenceGuard::class)]
 #[Group('mcp_sentinel')]
@@ -28,8 +24,6 @@ final class McpEvidenceGuardPostconditionTest extends UnitTestCase {
 
   /**
    * Matching expected and observed postconditions are not a discrepancy.
-   *
-   * @covers ::postconditionDiscrepancy
    */
   public function testMatchingPostconditionsHaveNoDiscrepancy(): void {
     $postconditions = [
@@ -48,8 +42,6 @@ final class McpEvidenceGuardPostconditionTest extends UnitTestCase {
 
   /**
    * Extra observed fields do not invent a discrepancy.
-   *
-   * @covers ::postconditionDiscrepancy
    */
   public function testObserverMayRecordMoreThanTheSealRequired(): void {
     $this->assertNull(McpEvidenceGuard::postconditionDiscrepancy(
@@ -68,8 +60,6 @@ final class McpEvidenceGuardPostconditionTest extends UnitTestCase {
 
   /**
    * Null or new identities are not compared.
-   *
-   * @covers ::postconditionDiscrepancy
    */
   public function testUnassignedIdentityIsNotCompared(): void {
     $this->assertNull(McpEvidenceGuard::postconditionDiscrepancy(
@@ -89,10 +79,6 @@ final class McpEvidenceGuardPostconditionTest extends UnitTestCase {
    *   Sealed or intended postconditions.
    * @param array<string, mixed> $observed
    *   What the live target actually is.
-   *
-   * @dataProvider discrepancyProvider
-   *
-   * @covers ::postconditionDiscrepancy
    */
   #[DataProvider('discrepancyProvider')]
   public function testDisagreeingFieldIsDetectable(array $expected, array $observed): void {

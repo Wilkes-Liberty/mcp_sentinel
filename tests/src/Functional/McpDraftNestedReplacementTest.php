@@ -28,9 +28,6 @@ use Psr\Http\Message\ResponseInterface;
  * The published node and the paragraphs it already pins stay in place. A
  * new unpublished parent is pinned only from the new draft. A child left
  * off the new list stays on the published parent.
- *
- * @group mcp_sentinel
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

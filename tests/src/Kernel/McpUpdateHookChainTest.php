@@ -21,10 +21,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * must update to 2.34.1 or 3.0.0 first. These tests call each remaining
  * hook on a fresh install, including a second call, and check that the
  * audit chain still verifies.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

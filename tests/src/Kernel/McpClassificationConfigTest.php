@@ -16,10 +16,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Slice A of d.o #3616540 part 2 ships dark: the shipped settings label the
  * identity/credential types `restricted`, and no profile carries a ceiling,
  * so installing the module changes no read decision.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

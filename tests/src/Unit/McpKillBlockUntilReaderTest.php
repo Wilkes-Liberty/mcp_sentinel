@@ -12,10 +12,6 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Typed block_until reader and the test-module decorator.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpKillBlockUntilReader
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpKillBlockUntilReader::class)]
 #[CoversClass(McpTestKillBlockUntilReader::class)]
@@ -24,9 +20,6 @@ final class McpKillBlockUntilReaderTest extends UnitTestCase {
 
   /**
    * Production reads integers and numeric strings; garbage is NULL.
-   *
-   * @covers ::read
-   * @covers ::parse
    */
   public function testProductionRead(): void {
     $reader = new McpKillBlockUntilReader();
@@ -44,9 +37,6 @@ final class McpKillBlockUntilReaderTest extends UnitTestCase {
 
   /**
    * The decorator fails closed for one batch, then the rest stay typed.
-   *
-   * @covers \Drupal\mcp_sentinel_test\Service\McpTestKillBlockUntilReader::injectUnreadable
-   * @covers \Drupal\mcp_sentinel_test\Service\McpTestKillBlockUntilReader::read
    */
   public function testDecoratorHonoursBatchId(): void {
     $reader = new McpTestKillBlockUntilReader(new McpKillBlockUntilReader());

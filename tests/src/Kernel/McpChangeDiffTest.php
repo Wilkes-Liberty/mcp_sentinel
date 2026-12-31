@@ -22,11 +22,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Verifies that mcp_sentinel_entity_presave captures a 'changes' diff in the
  * audit log metadata for governed updates, that redacted fields are stored as
  * '[REDACTED]', and that unchanged fields are absent.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAuditLogger
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(\Drupal\mcp_sentinel\Service\McpAuditLogger::class)]
 #[Group('mcp_sentinel')]
@@ -139,8 +134,6 @@ final class McpChangeDiffTest extends KernelTestBase {
 
   /**
    * An update by a governed agent records 'changes' with old/new title values.
-   *
-   * @covers ::computeChangeDiff
    */
   public function testChangeDiffCapturesTitleChange(): void {
     $this->setGovernedCurrentUser();
@@ -180,8 +173,6 @@ final class McpChangeDiffTest extends KernelTestBase {
 
   /**
    * Redacted fields appear as '[REDACTED]' in the diff, never their values.
-   *
-   * @covers ::computeChangeDiff
    */
   public function testChangeDiffRedactsConfiguredFields(): void {
     $this->setGovernedCurrentUser();
@@ -223,8 +214,6 @@ final class McpChangeDiffTest extends KernelTestBase {
 
   /**
    * Unchanged fields must not appear in the diff.
-   *
-   * @covers ::computeChangeDiff
    */
   public function testChangeDiffOmitsUnchangedFields(): void {
     $this->setGovernedCurrentUser();
@@ -257,8 +246,6 @@ final class McpChangeDiffTest extends KernelTestBase {
 
   /**
    * A 'create' operation does NOT produce a 'changes' key.
-   *
-   * @covers ::computeChangeDiff
    */
   public function testChangeDiffAbsentOnCreate(): void {
     $this->setGovernedCurrentUser();
@@ -287,8 +274,6 @@ final class McpChangeDiffTest extends KernelTestBase {
    *
    * Loads the logger directly and passes a mocked entity pair to verify the
    * helper returns the expected structure without a full presave flow.
-   *
-   * @covers ::computeChangeDiff
    */
   public function testComputeChangeDiffDirectly(): void {
     $logger = $this->container->get('mcp_sentinel.audit_logger');

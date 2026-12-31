@@ -27,10 +27,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * same owner-aware lock check and stale-default-version check before anything
  * mutates, fails with a stable reason on conflict, and records the checked
  * precondition in the evidence row when it passes.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

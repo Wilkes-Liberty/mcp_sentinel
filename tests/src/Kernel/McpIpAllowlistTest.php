@@ -27,9 +27,6 @@ use Symfony\Component\HttpFoundation\Request;
  *   are configured — proving getClientIp() is used, not raw header reads.
  *
  * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpAccessChecker
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

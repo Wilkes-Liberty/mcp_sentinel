@@ -33,8 +33,6 @@ use PHPUnit\Framework\Attributes\Group;
  * stays off (fail closed). Git is invoked with safe.directory
  * set to the walk root so an ownership mismatch cannot turn the
  * skip off and walk core again.
- *
- * @group mcp_sentinel
  */
 #[Group('mcp_sentinel')]
 final class McpCoreCompatibilityTest extends UnitTestCase {

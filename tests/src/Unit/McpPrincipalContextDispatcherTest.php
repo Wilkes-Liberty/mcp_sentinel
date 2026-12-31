@@ -26,10 +26,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Dispatcher refuses under a deny-only job overlay.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpPrincipalContextDispatcher
- *
- * @group mcp_sentinel
  */
 #[CoversClass(McpPrincipalContextDispatcher::class)]
 #[Group('mcp_sentinel')]
@@ -37,8 +33,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * A second leftover CLI item under its own overlay does not reseal-refuse.
-   *
-   * @covers ::admit
    */
   public function testSecondCliItemUnderOwnScopeDoesNotResealRefuse(): void {
     $stack = new RequestStack();
@@ -91,8 +85,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
    *
    * An empty catch (silent drop) fails this test: critical must
    * fire with denied_access_write_failed. The caller stays denied.
-   *
-   * @covers ::deny
    */
   public function testDenyLogsAuditWriteFailure(): void {
     $stack = new RequestStack();
@@ -170,8 +162,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
    * Depth, cycle, and budget guards protect other logAlways()
    * callers and the public helper. This test pins that
    * string-only contract through deny().
-   *
-   * @covers ::deny
    */
   public function testDenyPathPinsStringOnlyIdentity(): void {
     $deny = new \ReflectionMethod(McpPrincipalContextDispatcher::class, 'deny');
@@ -229,8 +219,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * A killed principal is refused with a generic deny; the row names the kill.
-   *
-   * @covers ::admit
    */
   public function testKilledPrincipalIsGenericDenyWithKillReasonOnRow(): void {
     $stack = new RequestStack();
@@ -279,8 +267,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * Overlay and kill refusals are the same code, message, and exception class.
-   *
-   * @covers ::admit
    */
   public function testKilledAndOverlayRefusalsAreIndistinguishable(): void {
     $stack = new RequestStack();
@@ -351,8 +337,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
    * The caller sees the generic missing-principal refusal so a
    * prefix collision is not a distinct agent-facing signal. The
    * denied_access row names actor_claim_collision.
-   *
-   * @covers ::assertDispatchAllowed
    */
   public function testAzpUsingActPrefixIsDeniedAndAudited(): void {
     $stack = new RequestStack();
@@ -409,8 +393,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * A token that omits the required surface scope is refused and audited.
-   *
-   * @covers ::assertDispatchAllowed
    */
   public function testRequiredScopeMissingIsRefused(): void {
     $stack = new RequestStack();
@@ -456,8 +438,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
    * An untabled privileged family is refused even when the token lists it.
    *
    * Treating the sentinel as a granted exact match fails this test.
-   *
-   * @covers ::assertDispatchAllowed
    */
   public function testUntabledPrivilegedFamilyIsRefused(): void {
     $sentinel = McpScopeSatisfaction::UNTABLED_FAMILY_SCOPE_DENIAL;
@@ -497,8 +477,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * A Paladin token that lists no scopes is refused.
-   *
-   * @covers ::assertDispatchAllowed
    */
   public function testPaladinEmptyScopesAreRefused(): void {
     $stack = new RequestStack();
@@ -535,8 +513,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * Verified denial rows carry source, azp, and scope fields.
-   *
-   * @covers ::denialAuditMetadata
    */
   public function testVerifiedDenialMetadataCarriesRemainingPrincipalFields(): void {
     $ctx = new McpPrincipalContext(
@@ -576,8 +552,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * Role-fallback denial rows name principal_source, not an empty source.
-   *
-   * @covers ::denialAuditMetadata
    */
   public function testRoleFallbackDenialMetadataCarriesPrincipalSource(): void {
     $ctx = new McpPrincipalContext(
@@ -610,8 +584,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * Unverified claim values use claimed_* keys, never the verified names.
-   *
-   * @covers ::denialAuditMetadata
    */
   public function testUnverifiedDenialMetadataUsesClaimedFieldNames(): void {
     $ctx = new McpPrincipalContext(
@@ -651,8 +623,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * Governed-tool admit pins Paladin iss when settings.php names one.
-   *
-   * @covers ::admit
    */
   public function testGovernedToolPathPinsPaladinIssuer(): void {
     new Settings([
@@ -689,8 +659,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * Governed-read rows stamp frozen Paladin fields, not caller metadata.
-   *
-   * @covers ::stampGovernedReadFields
    */
   public function testStampGovernedReadFieldsUsesFrozenPrincipalNotCallerMeta(): void {
     $stack = new RequestStack();
@@ -732,8 +700,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * A governed-read stamp without a sealed principal fails closed.
-   *
-   * @covers ::stampGovernedReadFields
    */
   public function testStampGovernedReadFieldsRefusesMissingPrincipal(): void {
     $stack = new RequestStack();
@@ -758,8 +724,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * A network governed-read stamp without a tenant fails closed.
-   *
-   * @covers ::stampGovernedReadFields
    */
   public function testStampGovernedReadFieldsRefusesMissingTenant(): void {
     $stack = new RequestStack();
@@ -800,8 +764,6 @@ final class McpPrincipalContextDispatcherTest extends UnitTestCase {
 
   /**
    * Role-fallback contexts skip the Paladin issuer pin.
-   *
-   * @covers ::admit
    */
   public function testRoleFallbackSkipsIssuerPin(): void {
     new Settings([

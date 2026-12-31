@@ -29,12 +29,6 @@ use Symfony\Component\HttpFoundation\Request;
  * a ServiceCircularReferenceException on authentication_subscriber
  * on downstream sites whose DLP graph reaches that subscriber
  * (DEV-1014).
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Authentication\McpSealedTokenAuthProvider
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpSealedTokenAuthProvider::class)]
 #[Group('mcp_sentinel')]
@@ -69,9 +63,6 @@ final class McpSealedTokenAuthProviderTest extends KernelTestBase {
 
   /**
    * Resolving the collector does not instantiate manager, audit, or DLP.
-   *
-   * @covers ::__construct
-   * @covers ::applies
    */
   public function testCollectorDoesNotConstructManagerAuditOrDlp(): void {
     $this->rebuildServiceContainer();
@@ -96,9 +87,6 @@ final class McpSealedTokenAuthProviderTest extends KernelTestBase {
 
   /**
    * A blank Authorization header does not apply and never authenticates.
-   *
-   * @covers ::applies
-   * @covers ::authenticate
    */
   public function testBlankAuthorizationDoesNotApplyAndDenies(): void {
     $provider = $this->provider();
@@ -115,9 +103,6 @@ final class McpSealedTokenAuthProviderTest extends KernelTestBase {
 
   /**
    * A forged mcs1. bearer applies and is denied.
-   *
-   * @covers ::applies
-   * @covers ::authenticate
    */
   public function testForgedMcs1BearerIsDenied(): void {
     $provider = $this->provider();
@@ -136,9 +121,6 @@ final class McpSealedTokenAuthProviderTest extends KernelTestBase {
 
   /**
    * A closure that returns the wrong type never authenticates.
-   *
-   * @covers ::authenticate
-   * @covers ::tokenManager
    */
   public function testWrongClosureTypeNeverAuthenticates(): void {
     $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
@@ -179,9 +161,6 @@ final class McpSealedTokenAuthProviderTest extends KernelTestBase {
 
   /**
    * A closure that throws never authenticates and records the class only.
-   *
-   * @covers ::authenticate
-   * @covers ::tokenManager
    */
   public function testThrowingClosureNeverAuthenticates(): void {
     $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
@@ -222,8 +201,6 @@ final class McpSealedTokenAuthProviderTest extends KernelTestBase {
    *
    * Deleting the `$claims === NULL` guard in authenticate() turns this
    * red: the provider would call getStorage() on a deny.
-   *
-   * @covers ::authenticate
    */
   public function testVerifyFailureDoesNotLoadUser(): void {
     $this->installTokenTables();
@@ -262,8 +239,6 @@ final class McpSealedTokenAuthProviderTest extends KernelTestBase {
 
   /**
    * A verified token still stamps the same sealed claims.
-   *
-   * @covers ::authenticate
    */
   public function testValidTokenWritesSealedClaims(): void {
     $this->installTokenTables();

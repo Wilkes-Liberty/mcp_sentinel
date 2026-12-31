@@ -34,11 +34,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * output scanning is provided by hook_graphql_compose_field_results_alter
  * in mcp_sentinel_graphql.module. JSON:API per-value scanning is the
  * named residual dlp_jsonapi_unscanned.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Service\McpDlp
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(\Drupal\mcp_sentinel\Service\McpDlp::class)]
 #[Group('mcp_sentinel')]
@@ -191,8 +186,6 @@ final class McpDlpKernelTest extends KernelTestBase {
 
   /**
    * The mcp_sentinel.dlp service is registered and returns an McpDlp instance.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpDlp::createFromConfig
    */
   public function testDlpServiceIsRegistered(): void {
     $dlp = $this->container->get('mcp_sentinel.dlp');
@@ -204,8 +197,6 @@ final class McpDlpKernelTest extends KernelTestBase {
 
   /**
    * When DLP is disabled (the default), scan() is a no-op.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpDlp::scan
    */
   public function testDlpDisabledByDefault(): void {
     /** @var \Drupal\mcp_sentinel\Service\McpDlp $dlp */
@@ -223,8 +214,6 @@ final class McpDlpKernelTest extends KernelTestBase {
    * A governed agent updates a node title that contains an email address.
    * The change-diff entry for 'title' must not contain the raw email — it
    * must contain '[REDACTED]' instead.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpDlp::scan
    */
   public function testDlpMasksEmailInAuditDiff(): void {
     $this->enableDlpRedact();
@@ -275,8 +264,6 @@ final class McpDlpKernelTest extends KernelTestBase {
    *
    * The last 4 chars of the email match ('.com') are kept; the rest is '*'.
    * '[REDACTED]' must NOT appear.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpDlp::scan
    */
   public function testDlpPartialMaskInAuditDiff(): void {
     $this->enableDlpPartial();
@@ -317,8 +304,6 @@ final class McpDlpKernelTest extends KernelTestBase {
    * The presave hook only fires for governed requests; a non-governed save
    * produces no audit row. This also verifies the boundary: an ungoverned
    * user can save a node with PII in the title without any masking or audit.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpDlp::scan
    */
   public function testDlpNotAppliedForNonGovernedRequest(): void {
     $this->enableDlpRedact();
@@ -347,8 +332,6 @@ final class McpDlpKernelTest extends KernelTestBase {
 
   /**
    * When DLP is disabled, raw email values appear unmasked in the audit diff.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpDlp::scan
    */
   public function testDlpDisabledDoesNotMaskAuditDiff(): void {
     // Ensure DLP is explicitly off.
@@ -391,8 +374,6 @@ final class McpDlpKernelTest extends KernelTestBase {
    * Saves a custom pattern directly into config (mimicking what the settings
    * form submitForm() now does) and verifies that McpDlp picks it up after a
    * container rebuild.
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpDlp::scan
    */
   public function testCustomPatternPersistsAndIsApplied(): void {
     // Store a custom pattern via config (as the form would do).
@@ -429,8 +410,6 @@ final class McpDlpKernelTest extends KernelTestBase {
    *
    * When the operator saves an empty textarea, dlp_patterns is stored as []
    * and createFromConfig() must fall back to defaultPatterns().
-   *
-   * @covers \Drupal\mcp_sentinel\Service\McpDlp::scan
    */
   public function testEmptyPatternsConfigFallsBackToDefaults(): void {
     $this->config('mcp_sentinel.settings')

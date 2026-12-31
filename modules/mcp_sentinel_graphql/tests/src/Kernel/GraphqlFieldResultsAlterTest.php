@@ -38,11 +38,6 @@ use Symfony\Component\HttpFoundation\Request;
  * The hook is a procedural function in mcp_sentinel_graphql.module. Each test
  * invokes it directly, passing a captured FieldContext (spy) so that
  * addCacheContexts() calls can be inspected.
- *
- * @group mcp_sentinel
- * @group mcp_sentinel_graphql
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[Group('mcp_sentinel_graphql')]

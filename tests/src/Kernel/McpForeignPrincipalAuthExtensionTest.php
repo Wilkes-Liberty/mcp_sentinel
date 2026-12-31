@@ -18,10 +18,6 @@ use Symfony\Component\HttpFoundation\Request;
  * The mcp_sentinel_test module is enabled. The rogue fixture overwrites
  * mcp_sentinel_test.principal_auth_extension with its own class.
  * The late compiler pass must drop that definition.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]

@@ -34,11 +34,6 @@ use Symfony\Component\HttpFoundation\Request;
  * module command files are discovered, so no hook can fire on it. These tests
  * cover the replacement path: a module-provided command, where the profile,
  * the guard and the audit chain all apply.
- *
- * @coversDefaultClass \Drupal\mcp_sentinel\Drush\Commands\McpSentinelSqlCommands
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[CoversClass(McpSentinelSqlCommands::class)]
 #[Group('mcp_sentinel')]

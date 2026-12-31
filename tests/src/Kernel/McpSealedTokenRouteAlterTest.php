@@ -14,10 +14,6 @@ use Symfony\Component\Routing\RouteCollection;
 
 /**
  * Sealed-token auth is not attached to unrelated oauth2 routes.
- *
- * @group mcp_sentinel
- *
- * @runTestsInSeparateProcesses
  */
 #[Group('mcp_sentinel')]
 #[RunTestsInSeparateProcesses]
