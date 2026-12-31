@@ -9,8 +9,10 @@ use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityPublishedInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\mcp_sentinel\McpPolicyProfileInterface;
 use Drupal\mcp_sentinel\Service\McpCompositeRedirect;
 use Drupal\mcp_sentinel\Service\McpDenyExplainer;
+use Drupal\mcp_sentinel\Service\McpModerationCeiling;
 use Drupal\mcp_sentinel\Service\McpModerationGate;
 use Drupal\mcp_sentinel\Service\McpPolicyResolver;
 use Drupal\mcp_sentinel\Service\McpUnmoderatedForwardRevision;
@@ -45,9 +47,11 @@ use Symfony\Component\Validator\ConstraintValidator;
  * success, and neither can anything built on top of it. A violation surfaces as
  * a 422 through JSON:API and REST, matching the moderated path.
  *
- * The validator early-returns for every non-governed entity, every profile that
- * permits publishing, and every entity the gate does not govern, so the
- * site-wide constraint attachment is cheap.
+ * The validator early-returns for every non-governed entity and every entity
+ * the publish gate does not govern, so the site-wide constraint attachment is
+ * cheap. The moderation ceiling is applied before the early return for
+ * profiles that permit publishing, so JSON:API and REST writes cannot step
+ * over max_moderation_state on those profiles either.
  */
 final class McpDenyPublishValidator extends ConstraintValidator implements ContainerInjectionInterface {
 
@@ -108,15 +112,18 @@ final class McpDenyPublishValidator extends ConstraintValidator implements Conta
     }
 
     // Governance scoping — identical to the module's other gates. Ungoverned
-    // (cookie-session) traffic and profiles that permit publishing are never
-    // gated here.
+    // (cookie-session) traffic is never gated here. The moderation ceiling
+    // applies even when the profile permits publishing; deny-publish runs
+    // only after that check.
     if (!$this->policyResolver->isGoverned()) {
       return;
     }
     $profile = $this->policyResolver->resolve();
-    if ($profile === NULL
-      || !$profile->deniesPublishForEntityType($value->getEntityTypeId())
-    ) {
+    if ($profile === NULL) {
+      return;
+    }
+    $this->validateModerationCeiling($value, $constraint, $profile);
+    if (!$profile->deniesPublishForEntityType($value->getEntityTypeId())) {
       return;
     }
 
@@ -182,6 +189,56 @@ final class McpDenyPublishValidator extends ConstraintValidator implements Conta
     $this->context->buildViolation($constraint->message)
       ->atPath('moderation_state')
       ->addViolation();
+  }
+
+  /**
+   * Refuses a target moderation state above the profile ceiling.
+   *
+   * Independent of deny-publish: a profile that allows publishing still
+   * cannot move content past max_moderation_state. Reported at the entity
+   * level so JSON:API's filterByFields() cannot drop the violation when
+   * moderation_state is absent from the payload.
+   *
+   * @param \Drupal\Core\Entity\ContentEntityInterface $entity
+   *   The entity being validated.
+   * @param \Drupal\mcp_sentinel\Plugin\Validation\Constraint\McpDenyPublish $constraint
+   *   The constraint carrying the ceiling message.
+   * @param \Drupal\mcp_sentinel\McpPolicyProfileInterface $profile
+   *   The resolved governance profile.
+   */
+  private function validateModerationCeiling(
+    ContentEntityInterface $entity,
+    McpDenyPublish $constraint,
+    McpPolicyProfileInterface $profile,
+  ): void {
+    if ($this->moderationInformation === NULL
+      || !$this->moderationInformation->isModeratedEntity($entity)
+    ) {
+      return;
+    }
+    $target = $entity->get('moderation_state')->value;
+    if (!is_string($target) || $target === '') {
+      return;
+    }
+    $workflow = $this->moderationInformation->getWorkflowForEntity($entity);
+    if ($workflow === NULL) {
+      return;
+    }
+    $type = $workflow->getTypePlugin();
+    if (!$type->hasState($target)) {
+      return;
+    }
+    $ceiling = McpModerationCeiling::resolve($profile, $type);
+    if ($ceiling === NULL) {
+      return;
+    }
+    if ($type->getState($target)->weight() <= $ceiling->weight()) {
+      return;
+    }
+    $this->context->buildViolation($constraint->ceilingMessage, [
+      '%state' => $target,
+      '%ceiling' => $ceiling->id(),
+    ])->addViolation();
   }
 
   /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_sentinel\Kernel;
 
 use Drupal\Tests\mcp_sentinel\Traits\McpAuditSchemaTestTrait;
+use Drupal\Tests\mcp_sentinel\Traits\McpEditorialReviewStateTrait;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
@@ -28,7 +29,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * it can compare target against stored state and deny only a go-live.
  *
  * These tests drive the constraint through $entity->validate() — the same seam
- * JSON:API and REST use — and assert only on the constraint's own message so
+ * JSON:API and REST use — and assert only on the constraint's own messages so
  * unrelated core violations (e.g. transition access) never mask the result.
  */
 #[Group('mcp_sentinel')]
@@ -36,6 +37,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 final class McpDenyPublishValidatorTest extends KernelTestBase {
 
   use McpAuditSchemaTestTrait;
+  use McpEditorialReviewStateTrait;
 
   use UserCreationTrait;
   use ContentModerationTestTrait;
@@ -87,6 +89,11 @@ final class McpDenyPublishValidatorTest extends KernelTestBase {
   private const DENY_MESSAGE = 'Publishing is denied by MCP Sentinel.';
 
   /**
+   * Shared phrase of the moderation-ceiling refusal.
+   */
+  private const CEILING_MESSAGE = 'exceeds the maximum permitted state';
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -132,6 +139,7 @@ final class McpDenyPublishValidatorTest extends KernelTestBase {
     // Only the article bundle joins the workflow; the page bundle stays
     // unmoderated so its published status is the status flag itself.
     $workflow = $this->createEditorialWorkflow();
+    $this->addNeedsReviewState($workflow);
     $this->addEntityTypeAndBundleToWorkflow($workflow, 'node', self::MODERATED_TYPE);
   }
 
@@ -155,12 +163,53 @@ final class McpDenyPublishValidatorTest extends KernelTestBase {
    * Whether validating the entity yields a violation containing the text.
    */
   private function hasViolationContaining(ContentEntityInterface $entity, string $text): bool {
+    return $this->violationsContaining($entity, $text) !== [];
+  }
+
+  /**
+   * Violations whose message contains the given text.
+   *
+   * @return \Symfony\Component\Validator\ConstraintViolationInterface[]
+   *   Matching violations, possibly empty.
+   */
+  private function violationsContaining(ContentEntityInterface $entity, string $text): array {
+    $matches = [];
     foreach ($entity->validate() as $violation) {
       if (str_contains((string) $violation->getMessage(), $text)) {
-        return TRUE;
+        $matches[] = $violation;
       }
     }
-    return FALSE;
+    return $matches;
+  }
+
+  /**
+   * Sets fields on the default profile and clears the entity cache.
+   *
+   * @param array<string, mixed> $values
+   *   Profile field values to write.
+   */
+  private function configureDefaultProfileValues(array $values): void {
+    $config = \Drupal::configFactory()
+      ->getEditable('mcp_sentinel.mcp_policy_profile.default');
+    foreach ($values as $key => $value) {
+      $config->set($key, $value);
+    }
+    $config->save();
+    \Drupal::entityTypeManager()->getStorage('mcp_policy_profile')->resetCache();
+  }
+
+  /**
+   * A saved draft article owned by uid 1.
+   */
+  private function createDraftArticle(): Node {
+    $node = Node::create([
+      'type' => self::MODERATED_TYPE,
+      'title' => 'Draft article',
+      'moderation_state' => 'draft',
+      'uid' => 1,
+    ]);
+    $node->save();
+    return $node;
   }
 
   /**
@@ -543,6 +592,110 @@ final class McpDenyPublishValidatorTest extends KernelTestBase {
       ->fetchField();
     $this->assertSame(1, $count,
       'The backstop must write an audit row when it forces an entity unpublished.');
+  }
+
+  /**
+   * A deny-publish profile with a draft ceiling refuses needs_review.
+   *
+   * The publish gate does not cover this transition. The ceiling must.
+   */
+  public function testDraftToReviewDeniedByCeilingWhenPublishDenied(): void {
+    $this->configureDefaultProfileValues([
+      'deny_publish' => TRUE,
+      'max_moderation_state' => 'draft',
+    ]);
+    $this->createGovernedAccount();
+    $node = $this->createDraftArticle();
+    $node->set('moderation_state', 'needs_review');
+
+    $this->assertTrue(
+      $this->hasViolationContaining($node, self::CEILING_MESSAGE),
+      'A draft ceiling must refuse needs_review even when deny_publish '
+      . 'already covers publishing.');
+    $this->assertFalse($this->hasDenyViolation($node),
+      'needs_review is not a go-live; the publish gate must not be the refusal.');
+  }
+
+  /**
+   * A publish-allowed profile with a draft ceiling refuses published.
+   *
+   * Without the ceiling the publish gate would return early and allow it.
+   */
+  public function testDraftToPublishedDeniedByCeilingWhenPublishAllowed(): void {
+    $this->configureDefaultProfileValues([
+      'deny_publish' => FALSE,
+      'max_moderation_state' => 'draft',
+    ]);
+    $this->createGovernedAccount();
+    $node = $this->createDraftArticle();
+    $node->set('moderation_state', 'published');
+
+    $this->assertTrue(
+      $this->hasViolationContaining($node, self::CEILING_MESSAGE),
+      'A draft ceiling must refuse published when the profile otherwise '
+      . 'allows publishing.');
+  }
+
+  /**
+   * A draft that stays draft is at the ceiling, not above it: allowed.
+   */
+  public function testDraftStaysDraftAllowedWithCeiling(): void {
+    $this->configureDefaultProfileValues([
+      'deny_publish' => TRUE,
+      'max_moderation_state' => 'draft',
+    ]);
+    $this->createGovernedAccount();
+    $node = $this->createDraftArticle();
+    $node->set('moderation_state', 'draft');
+
+    $this->assertFalse(
+      $this->hasViolationContaining($node, self::CEILING_MESSAGE),
+      'Staying at the ceiling state must be allowed.');
+  }
+
+  /**
+   * The ceiling refusal is attached to the entity, not moderation_state.
+   *
+   * JSON:API PATCH filterByFields() drops field-level violations for fields
+   * absent from the payload. An entity-level violation survives every path.
+   */
+  public function testCeilingViolationIsEntityLevel(): void {
+    $this->configureDefaultProfileValues([
+      'deny_publish' => FALSE,
+      'max_moderation_state' => 'draft',
+    ]);
+    $this->createGovernedAccount();
+    $node = $this->createDraftArticle();
+    $node->set('moderation_state', 'published');
+
+    $violations = $this->violationsContaining($node, self::CEILING_MESSAGE);
+    $this->assertNotEmpty($violations, 'A ceiling refusal must be reported.');
+    foreach ($violations as $violation) {
+      $this->assertSame('', $violation->getPropertyPath(),
+        'A ceiling refusal must be entity-level so JSON:API cannot filter it '
+        . 'out.');
+    }
+  }
+
+  /**
+   * Creating already in needs_review is refused when the ceiling is draft.
+   */
+  public function testCreateAtReviewDeniedByCeiling(): void {
+    $this->configureDefaultProfileValues([
+      'deny_publish' => TRUE,
+      'max_moderation_state' => 'draft',
+    ]);
+    $this->createGovernedAccount();
+    $node = Node::create([
+      'type' => self::MODERATED_TYPE,
+      'title' => 'Born in review',
+      'moderation_state' => 'needs_review',
+      'uid' => 1,
+    ]);
+
+    $this->assertTrue(
+      $this->hasViolationContaining($node, self::CEILING_MESSAGE),
+      'Creating content already above the ceiling must be refused.');
   }
 
 }
