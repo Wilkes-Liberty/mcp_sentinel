@@ -7,8 +7,8 @@ namespace Drupal\mcp_sentinel\Tool;
 /**
  * Exact OAuth scope satisfaction for governed Paladin calls.
  *
- * A granted scope satisfies a required scope by string equality only
- * (DEV-1349). Scopes do not nest: mcp_config does not include
+ * A granted scope satisfies a required scope by string equality only.
+ * Scopes do not nest: mcp_config does not include
  * mcp_config_read. The untabled privileged-family sentinel is never
  * grantable, even when a token lists that string. Matches the
  * connector grantedScopesSatisfy / principalHasScope rule so a
