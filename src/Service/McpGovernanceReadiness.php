@@ -149,8 +149,8 @@ final class McpGovernanceReadiness {
    * admitted here when the module is on, the audit chain is wired,
    * the client is designated, the token carries an exact required
    * scope, and an active profile applies — even when the MCP server
-   * stack is incomplete or the development role fallback is on
-   * (DEV-966). Ordinary JSON:API/GraphQL traffic remains neutral.
+   * stack is incomplete or the development role fallback is on.
+   * Ordinary JSON:API/GraphQL traffic remains neutral.
    * Dedicated Tool/context paths always require a designated Paladin
    * principal or the explicit development role fallback. Sealed and
    * hatch tokens stay fail-closed even when the MCP OAuth provider
