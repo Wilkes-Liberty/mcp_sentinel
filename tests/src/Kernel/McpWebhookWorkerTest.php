@@ -664,7 +664,7 @@ final class McpWebhookWorkerTest extends KernelTestBase {
   /**
    * A newly queued body includes a signed delivery_id.
    *
-   * The HMAC covers that field, and a retry resends the same bytes.
+   * The HMAC covers that field. Each retry sends the same bytes.
    *
    * @covers ::processItem
    */
