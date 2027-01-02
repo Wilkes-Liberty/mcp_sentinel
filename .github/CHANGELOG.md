@@ -38,7 +38,7 @@ the consumed files. Earlier archives stay unchanged. Review and commit the
 archive plus deletions together, then verify the committed diff:
 
 ```sh
-python3 -I "$SHARED_CHANGELOG_TOOL" check --preserve-history --extra-sections Docs,Documentation,Dependencies,Tests --enforce-fragments --base origin/1.x
+python3 -I "$SHARED_CHANGELOG_TOOL" check --preserve-history --extra-sections Docs,Documentation,Dependencies,Tests --enforce-fragments --base origin/3.x
 ```
 
 Use the repository's GitHub remote name if it is not `origin`. Complete existing

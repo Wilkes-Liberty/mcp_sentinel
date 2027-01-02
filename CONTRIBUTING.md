@@ -24,14 +24,17 @@ duplicate it as a second GitHub issue.
 
 ## Branches
 
-- `1.x` is the active development and release branch.
-- Branch your work off `1.x` with a short, descriptive name:
+- `3.x` is the active development and release branch.
+- Branch your work off `3.x` with a short, descriptive name:
   `feature/<slug>`, `fix/<slug>`, or `chore/<slug>` (lowercase, hyphenated).
-- Open your pull request against `1.x`.
+- Open your pull request against `3.x`.
+
+The old `1.x` tip already contains 3.x code. For a backport, agree on a
+base with a maintainer before starting work.
 
 ## Making a change
 
-1. Fork and branch off `1.x`.
+1. Fork and branch off `3.x`.
 2. Make your change, following Drupal coding standards (see below).
 3. Add or update tests for any behavior change.
 4. Add a unique `changelog.d/<issue>-<slug>.md` fragment for anything users
