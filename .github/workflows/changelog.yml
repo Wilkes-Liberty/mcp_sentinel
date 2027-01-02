@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
-    branches: [1.x]
+    branches: ['3.x', '1.x']
 permissions:
   contents: read
   pull-requests: read

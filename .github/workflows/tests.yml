@@ -1,10 +1,8 @@
 name: Tests
 
-# Runs the PHPUnit suite on pull requests and on push to 1.x. A docs-only
-# pull request skips the heavy jobs below (DEV-735); see the `changes` job.
-# A push to 1.x always runs them: that commit is what ships, and a release
-# commit usually touches only CHANGELOG.md, so skipping it reported a green
-# run that tested nothing while 1.x was red (#255).
+# Run the full suite on every push to 3.x or 1.x, including release
+# commits that only update the changelog (#255). Only documentation
+# pull requests may skip the heavy jobs.
 #
 # Until this existed, nothing ran the tests: a PR could go green, merge, and
 # ship while the suite was broken, and the only thing between a regression and a
@@ -14,14 +12,14 @@ name: Tests
 # Unit + Kernel run across the support matrix; Functional runs as its own
 # blocking job on the ceiling leg (#58, restored in #169). One functional
 # leg is a deliberate cost/coverage trade: the drupalcode GitLab pipeline
-# still runs the full suite per push to 1.x and per release commit, and
+# still runs the full suite per branch push and per release commit, and
 # 1.12.0 proved a GitHub-only green is not a release gate — the JSON:API
 # publish-gate fix shipped inert because only the functional suite could
 # see it. Expanding GitHub Functional to the 10.6/11.3/11 matrix made
 # PRs wait ~32 minutes on Drupal 10.6 BrowserTestBase.
 on:
   pull_request: { branches: ['**'] }
-  push: { branches: ['1.x'] }
+  push: { branches: ['3.x', '1.x'] }
 
 permissions:
   contents: read
@@ -80,7 +78,7 @@ env:
 jobs:
   # Detect whether this PR/push touches anything other than documentation. The
   # heavy jobs below are gated on this so a docs-only change doesn't burn CI
-  # minutes (DEV-735). Gating is job-level `if:` — a skipped required job is
+  # minutes. Gating is job-level `if:` — a skipped required job is
   # treated as a passing status check — not workflow-level `paths-ignore`,
   # which would leave a required check pending and block merges.
   changes:
@@ -89,7 +87,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      # Pushes to 1.x always count as code changes (#255); only pull requests
+      # Branch pushes always count as code changes (#255); only pull requests
       # may skip on docs-only changes.
       code: ${{ github.event_name == 'push' || steps.filter.outputs.code == 'true' }}
     steps:
@@ -111,7 +109,7 @@ jobs:
               - '!LICENSE'
 
   # Cheap, always-on: a swallowed `composer show` must fail this job,
-  # not the later scaffold. Docs-only PRs still run it (DEV-1022).
+  # not the later scaffold. Docs-only PRs still run it.
   refresh-latest-contrib-fail-closed:
     name: Latest-stable refresh fails closed
     runs-on: ubuntu-latest
@@ -259,7 +257,7 @@ jobs:
           #
           # That is still not latest-stable contrib. d.o expand_composer_json
           # + composer install has no recommended-project lock, so it resolved
-          # audit_chain 1.12.2 while this job stayed on 1.12.1 (DEV-1022).
+          # audit_chain 1.12.2 while this job stayed on 1.12.1.
           # refresh-latest-contrib.sh updates locked drupal/* except core*.
           #
           # Drupal 10.6.18, 11.3.18, and 11.4.8 register their own escape
@@ -351,7 +349,7 @@ jobs:
           # A dropped suite must fail the build, not pass quietly. See the count
           # guard below.
           #
-          # 1610 collect (latest 1.x / this PR matrix). The floor
+          # 1610 collect (the branch / this PR matrix). The floor
           # sits just under that, so losing any one submodule
           # suite — the smallest is 10 tests — trips it.
           MIN_TESTS: '1601'
@@ -922,8 +920,8 @@ jobs:
             /tmp/*.html
           if-no-files-found: ignore
 
-  # MySQL kernel coverage for the unique uid index, update 10037
-  # (DEV-986), overlong denied_access entity_id (DEV-1180), and
+  # MySQL kernel coverage for the unique uid index, update 10037,
+  # overlong denied_access entity_id, and
   # the dispatcher deny path that must still write one row.
   phpunit-mysql-operator-binding:
     name: PHPUnit — MySQL operator binding (Drupal 11, PHP 8.4)
@@ -1036,7 +1034,7 @@ jobs:
             || status=1
           exit "${status}"
 
-  # PostgreSQL kernel coverage for pg_indexes / partial WHERE uid > 0 (DEV-986).
+  # PostgreSQL kernel coverage for pg_indexes / partial WHERE uid > 0.
   phpunit-pgsql-operator-binding:
     name: PHPUnit — PostgreSQL operator binding (Drupal 11, PHP 8.4)
     needs: changes
