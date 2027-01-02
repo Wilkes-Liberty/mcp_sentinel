@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_sentinel\Value;
 
 /**
- * Immutable sealed action manifest (slice 2 of #3616538).
+ * Immutable sealed action manifest.
  *
  * The claims plus an HMAC over their canonical JSON. The seal is the
  * contract that approval and execution bind to.

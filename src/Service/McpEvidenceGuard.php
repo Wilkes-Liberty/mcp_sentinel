@@ -356,7 +356,7 @@ class McpEvidenceGuard {
    * existing evidence object. An expected map — passed in or stashed
    * at precommit — is compared; a discrepancy is written onto the
    * receipt and then refused. This is the same receipt, not a second
-   * evidence subsystem (#3616538 slice 3/6).
+   * evidence subsystem.
    *
    * @param string $correlation
    *   The correlation id the precommit minted.

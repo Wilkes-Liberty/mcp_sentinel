@@ -180,7 +180,7 @@ final class McpReviewerContext {
   /**
    * Obligations from the sealed arguments only.
    *
-   * The request payload can be edited after queue; slice 3 executes the seal.
+   * The request payload can be edited after queue; execution uses the seal.
    *
    * @return list<string>
    *   Obligation codes.

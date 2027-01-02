@@ -17,8 +17,7 @@ use Psr\Log\LoggerInterface;
  * Alert channels are selected globally via settings:
  *   - anomaly_alert_log (boolean): write a warning to the mcp_sentinel logger.
  *   - anomaly_alert_email (string): send an email if non-empty; empty = skip.
- *   - anomaly_alert_webhook (boolean): enqueue via the F9 webhook queue
- *     manager.
+ *   - anomaly_alert_webhook (boolean): enqueue via the webhook queue manager.
  *
  * Debounce is handled upstream in McpAnomalyDetector; this dispatcher fires for
  * every rule result it receives without additional suppression. Every channel
@@ -38,7 +37,7 @@ final class McpAlertDispatcher {
    * @param \Drupal\Core\Mail\MailManagerInterface $mailManager
    *   The mail manager.
    * @param \Drupal\mcp_sentinel\Service\McpWebhookQueueManager $webhookQueueManager
-   *   The F9 webhook queue manager (for enqueuing webhook alerts).
+   *   The webhook queue manager (for enqueuing webhook alerts).
    * @param \Drupal\Core\Language\LanguageManagerInterface $languageManager
    *   The language manager (for mail langcode).
    * @param \Drupal\mcp_sentinel\Service\McpAuditLogger $auditLogger
@@ -176,7 +175,7 @@ final class McpAlertDispatcher {
         );
       }
 
-      // Webhook alert: enqueue via the F9 queue manager with
+      // Webhook alert: enqueue via the webhook queue manager with
       // McpWebhookEvents::ANOMALY_ALERT so configured endpoints whose
       // events filter includes that live name receive it.
       if ($alertWebhook) {
