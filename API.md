@@ -5,9 +5,9 @@ extend MCP Sentinel: the events you can subscribe to, the Tool plugin contract,
 the policy-profile config entity, and the services other modules may call. For
 installation see `INSTALL.md`; for feature configuration see `README.md`.
 
-> Stability: MCP Sentinel follows Semantic Versioning once a stable release is
-> tagged. The seams below are the supported public surface; internal helpers
-> (private/protected methods, trait internals) may change between minor versions.
+> Stability: MCP Sentinel follows Semantic Versioning. The public seams below
+> are SemVer-stable; internal helpers (private/protected methods, trait
+> internals) may change between minor versions.
 
 ## Events
 
