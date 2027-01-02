@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_sentinel\Functional;
 
-use Drupal\node\Entity\Node;
+use Drupal\node\NodeInterface;
 use Drupal\rest\Entity\RestResourceConfig;
 use Drupal\rest\RestResourceConfigInterface;
 use Drupal\Tests\BrowserTestBase;
@@ -131,10 +131,10 @@ final class McpModerationCeilingWriteTest extends BrowserTestBase {
   /**
    * Reloads the default revision of a node fresh from storage.
    */
-  private function reloadNode(int $id): Node {
+  private function reloadNode(int $id): NodeInterface {
     $storage = \Drupal::entityTypeManager()->getStorage('node');
     $storage->resetCache([$id]);
-    /** @var \Drupal\node\Entity\Node $node */
+    /** @var \Drupal\node\NodeInterface $node */
     $node = $storage->load($id);
     return $node;
   }
@@ -158,7 +158,7 @@ final class McpModerationCeilingWriteTest extends BrowserTestBase {
   /**
    * A saved draft article.
    */
-  private function createDraftNode(): Node {
+  private function createDraftNode(): NodeInterface {
     return $this->drupalCreateNode([
       'type' => self::MODERATED_TYPE,
       'title' => 'Pending page',
@@ -169,7 +169,7 @@ final class McpModerationCeilingWriteTest extends BrowserTestBase {
   /**
    * JSON:API PATCH of a node moderation state.
    */
-  private function jsonApiPatchState(Node $node, string $state): ResponseInterface {
+  private function jsonApiPatchState(NodeInterface $node, string $state): ResponseInterface {
     return $this->governedJsonApiRequest(
       'PATCH',
       '/jsonapi/node/article/' . $node->uuid(),
@@ -188,7 +188,7 @@ final class McpModerationCeilingWriteTest extends BrowserTestBase {
   /**
    * REST PATCH of a node moderation state.
    */
-  private function restPatchState(Node $node, string $state): ResponseInterface {
+  private function restPatchState(NodeInterface $node, string $state): ResponseInterface {
     /** @var \GuzzleHttp\ClientInterface $client */
     // @phpstan-ignore-next-line
     $client = $this->getHttpClient();
