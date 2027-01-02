@@ -26,7 +26,7 @@ use Psr\Log\LoggerInterface;
  * faithful replay), then enqueues the item for the McpWebhookWorker QueueWorker
  * plugin to process. After the row is inserted, the stored body gains a
  * string delivery_id equal to that row id so receivers can tell deliveries
- * apart. The worker signs and resends that stored body unchanged. A fast
+ * apart. The worker signs and sends that stored body unchanged. A fast
  * (DNS-free) SSRF check runs here (Layer 1); the worker re-validates with
  * DNS resolution (Layer 2) at send time, since DNS can rebind between
  * enqueue and delivery. Each row stores principal_key,
